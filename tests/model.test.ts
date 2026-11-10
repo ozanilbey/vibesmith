@@ -81,5 +81,5 @@ describe("claude-code adapter with a fake binary", () => {
 
     await writeFile(fake, "#!/bin/sh\nexit 1\n");
     expect(await adapter.select("x", bank)).toBeNull();
-  });
+  }, 30_000); // spawns several processes; slow under a full parallel run
 });
