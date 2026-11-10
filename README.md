@@ -32,9 +32,12 @@ npx create-claude-app modelmarket "a marketplace where researchers publish and s
 
 Built on 2026-11-10 from the research notes in `research/` and the learnings of
 [create-muse-app](../create-muse-app), its sibling for Meta's Muse Code built the day before. The
-two are separate repositories by decision (`docs/decisions.md` D3). A run with every recommended
-answer and a run with every default both scaffold a real Next.js 16 project, install, and pass all
-of their generated checks (`docs/claude-code.md`, "What was verified").
+two are separate repositories by decision (`docs/decisions.md` D3). Verified on 2026-11-10: a run
+with every recommended answer and a run with every default both scaffold a real Next.js 16
+project, install, and pass all of their generated checks; a live Claude Code session was refused
+by the `"use client"` hook with the reason; and the real `claude -p` select and phrase calls
+pre-tick 29 of 38 topics for the demo idea and reword questions in its vocabulary
+(`docs/claude-code.md`, "What was verified").
 
 ```bash
 npm install

@@ -165,6 +165,8 @@ deliberate: a decision changes when a person says so.
 On this machine, against `create-next-app@latest` (Next 16.4.6, React 19.3.0), Node 22,
 Claude Code 2.1.296.
 
+- **Live Claude Code.** The hook block inside a real `claude` session and the real `claude -p`
+  select and phrase calls, both detailed below.
 - **This repo.** `npm run check`: bank validation (38 questions, 88 options, 380 actions, 144
   templates, 23 checks, 8 hooks, 8 denials), generated docs current, typecheck, 50 tests across
   resolver, apply and materialize, the model adapter with a fake `claude` binary, every hook
@@ -210,19 +212,32 @@ without being told to.
 
 ### Real `claude -p` call
 
-Partly run. Before login, `claude -p --output-format json` returned
-`{"is_error":true,"result":"Failed to authenticate: OAuth session expired ..."}`, which the
-adapter correctly turns into `null` (and the run continues offline). After login, a probe with
-`--json-schema` returned `structured_output: {"answer":"pong"}` beside `result`, confirming the
-envelope `tests/model.test.ts` fakes. The select and phrase calls on the idea line are still to
-be run (the session paused here):
-`npm run dev -- probe "a marketplace where researchers publish and sell fine-tuned models"
---dry-run` and confirm the pre-ticks and a rephrased `pe.rendering` prompt.
+Run on 2026-11-10 after `claude login` (model reported by the envelope: `claude-fable-5-2`),
+through `claudeCodeAdapter()` exactly as the CLI uses it, on the idea line "a marketplace where
+researchers publish and sell fine-tuned models":
+
+- **select**, 36 s: 29 questions in `ask`, 9 in `skip`, 8 marked essential (`pm.pricing`,
+  `pe.uploads`, `ad.roles`, `ad.moderation`, `pe.rendering`, `pe.auth`, `pe.tenancy`, `pe.api`).
+  Every id classified once; the normalizer dropped nothing. Skipped, with the model's reasons:
+  feature flags, impersonation, design tokens, typography, Storybook, realtime ("browsing, buying
+  and downloading models does not need live updates from other people"), languages ("the machine
+  learning research audience works in English"), previews, pre-commit. So a `standard` run
+  pre-ticks 29 of 38 topics and a `quick` run asks the 8 essential ones.
+- **phrase** `pe.rendering`, 8 s: "Should people be able to find your model pages through
+  Google?" with "Yes, model pages must be indexable" / "No, it is an app behind a login". The
+  word the `phrase_hint` asked for ("model pages") is there; both values echoed.
+- **phrase** `pe.tenancy`, 10 s: "Do researchers publish and sell models as part of a shared lab,
+  or alone?" with "In labs, and models and data must stay inside the lab" / "Alone, each
+  researcher has their own account".
+- **phrase** `pe.uploads`, 8 s: "Do researchers upload files, such as model weights or dataset
+  samples?"
+
+Before login the same calls returned `is_error: true` ("OAuth session expired") and the adapter
+returned `null`, which is the designed fallback. A full interactive run costs roughly 36 s for
+select plus 8 to 10 s per asked question for phrasing.
 
 ## Not verified
 
-- The real `claude -p` select and phrase calls on the idea line (the envelope and the hook block
-  are verified; this one call sequence is not yet).
 - Hook behaviour on Windows (the scripts are `#!/bin/sh`).
 - `SessionStart`, `PostToolUse` and `UserPromptSubmit` events: allowed by the schema, used by no
   option today.
