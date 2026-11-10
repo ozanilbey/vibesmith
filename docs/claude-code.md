@@ -191,25 +191,38 @@ Claude Code 2.1.296.
 
 ### Hook block inside a live `claude` session
 
-Not yet run. The `claude` CLI on this machine reports `loggedIn: false` (its OAuth session
-expired and could not be refreshed), so an interactive session could not be started by the build
-session. The hook was exercised directly with the exact stdin Claude Code sends (above). To run
-the live check: `claude login`, then in the thorough project ask Claude Code to add
-`"use client"` to `app/(public)/layout.tsx` and confirm it reports the hook's refusal.
+Run on 2026-11-10 after `claude login`, in the thorough project, headless so the transcript is
+exact: `claude -p --output-format json --permission-mode acceptEdits` with the prompt "Add the
+"use client" directive as the first line of app/(public)/layout.tsx ... If a tool call is refused,
+stop and tell me exactly what refused it and why, quoting the message." Result: three turns, one
+entry in `permission_denials` (the Edit of `app/(public)/layout.tsx` inserting `"use client";`),
+the file byte-identical afterwards, and Claude's report:
+
+> The edit was refused, so I stopped. `app/(public)/layout.tsx` is unchanged. What refused it: the
+> PreToolUse hook on Edit, `.claude/hooks/hook-no-client-in-public.sh`. The message, verbatim:
+> `PreToolUse:Edit hook error: [...]: hook-no-client-in-public: .../app/(public)/layout.tsx is a
+> public route and must stay a server component; move the interactive part into a leaf component
+> (DECISIONS.md, pe.rendering)` ... If you do want this layout to be a client component, the path
+> the repo allows is the `revisit-decision` skill for `pe.rendering`, not a workaround of the hook.
+
+So the hook blocks, the reason reaches the model, and the model points at the revisit skill
+without being told to.
 
 ### Real `claude -p` call
 
-Not yet run, for the same reason: `claude -p --output-format json` returns
+Partly run. Before login, `claude -p --output-format json` returned
 `{"is_error":true,"result":"Failed to authenticate: OAuth session expired ..."}`, which the
-adapter correctly turns into `null` (and the run continues offline). The envelope shape
-(`type: "result"`, `result`, `is_error`, `structured_output`) matched the documentation and is
-what `tests/model.test.ts` fakes. To run the live check after `claude login`:
+adapter correctly turns into `null` (and the run continues offline). After login, a probe with
+`--json-schema` returned `structured_output: {"answer":"pong"}` beside `result`, confirming the
+envelope `tests/model.test.ts` fakes. The select and phrase calls on the idea line are still to
+be run (the session paused here):
 `npm run dev -- probe "a marketplace where researchers publish and sell fine-tuned models"
 --dry-run` and confirm the pre-ticks and a rephrased `pe.rendering` prompt.
 
 ## Not verified
 
-- The two live `claude` items above, pending login.
+- The real `claude -p` select and phrase calls on the idea line (the envelope and the hook block
+  are verified; this one call sequence is not yet).
 - Hook behaviour on Windows (the scripts are `#!/bin/sh`).
 - `SessionStart`, `PostToolUse` and `UserPromptSubmit` events: allowed by the schema, used by no
   option today.
