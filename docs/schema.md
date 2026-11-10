@@ -9,31 +9,37 @@ checks cross-references.
 ```yaml
 domain: product-engineering        # kebab-case id, unique
 title: Product engineering
-order: 10
-gate:                              # omit for always-on domains (security)
+order: 40
+gate:                              # omit for always-on domains (security) and the base
   id: pe.gate
   prompt: Which architecture decisions do you want to handle now?
-  skip_note: Safe minimums applied. Revisit with `create-claude-app revisit product-engineering`.
-rules: []                          # always-on rules, used by domains without questions
-checks: []                         # always-on checks, same
+  skip_note: Safe minimums applied ...
+rules: []                          # always-on rules
+checks: []                         # always-on checks
+hooks: []                          # always-on add_hook actions
+denies: []                         # always-on deny_permission actions
+files: []                          # always-on write_file actions (base may replace scaffold files)
+env: []
+dependencies: []
+scaffold: []                       # base.yaml only: the create-next-app command
 questions: [...]
 ```
 
 The gate is a multiselect, not a yes/no. It lists every question in the domain by its `topic`,
 pre-ticked by the model's select step (all ticked offline), with `all` and `skip all` shortcuts.
 Unticked topics take their `default`. Topics already answered through `implies` from an earlier
-domain are shown as answered, with the source, and are not asked again.
+domain are shown as already decided, with the source, and are not asked again.
 
 ## Question
 
 ```yaml
 - id: pe.rendering                 # <domain-prefix>.<slug>, unique across the bank
-  topic: search                    # short noun shown on the domain multiselect
+  topic: search                    # short noun shown on the domain multiselect (max 24 chars)
   prompt: Should people find your public pages through Google?
   why: >
     One or two sentences for the engineer, shown under the prompt. Technical, honest.
   phrase_hint: >
-    Instruction to Muse for rephrasing. Names which words to replace with the project's
+    Instruction to the model for rephrasing. Names which words to replace with the project's
     own vocabulary. Never changes values, defaults or actions.
   requires:                        # optional: only ask when another answer matches
     question: pe.auth
@@ -55,12 +61,12 @@ domains shrink when earlier ones were answered.
 ## Option
 
 ```yaml
-- value: ssr                       # kebab-case, unique within the question
+- value: ssr                       # kebab-case, unique within the question; never yes/no/on/off
   label: Yes, public pages must be indexable
   recommended: true                # exactly one option per question
   consequence: >
     One line. What this does to the codebase, in engineering terms.
-  verifier: gate                   # gate | advisory
+  verifier: blocked                # blocked | gate | advisory
   implies:                         # optional: auto-answer other questions
     - question: do.hosting
       value: vercel
@@ -71,6 +77,9 @@ domains shrink when earlier ones were answered.
 has, and the values differ, the engine records a conflict in `DECISIONS.md` and keeps the
 engineer's explicit answer. Implied answers are recorded as `implied by <id>`.
 
+The validator ties `verifier` to actions: `blocked` needs a blocking `add_hook` or a
+`deny_permission` and nothing weaker may carry one; `gate` needs an `add_check`.
+
 ## Action
 
 Actions are the only way an answer touches the project. The set is closed; see
@@ -79,11 +88,11 @@ Actions are the only way an answer touches the project. The set is closed; see
 ```yaml
 - type: write_file
   path: app/(public)/layout.tsx
-  template: public-layout          # key in templates/MANIFEST.md
+  template: public-layout          # key in templates/MANIFEST.md, file templates/<key>.tpl
 
 - type: merge_json
-  path: package.json
-  value: { ... }                   # deep-merged; arrays are unioned
+  path: config/next.json
+  value: { output: standalone }    # deep-merged; arrays are unioned
 
 - type: add_dependency
   packages: [better-auth]
@@ -108,6 +117,15 @@ Actions are the only way an answer touches the project. The set is closed; see
 
 - type: record_note
   text: Enable branch protection on main; this needs repository admin rights.
+
+- type: add_hook
+  event: PreToolUse                # PreToolUse | PostToolUse | Stop | SessionStart | UserPromptSubmit
+  matcher: Edit|Write              # tool names for tool events; "*" for the others
+  script: hook-no-client-in-public # template key, rendered to .claude/hooks/<script>.sh
+  blocks: true                     # exits 2 with the reason on a violation
+
+- type: deny_permission
+  rule: Read(./.env)               # Claude Code permission rule syntax
 ```
 
 Ordering: actions run in bank order within an option, options in answer order, domains in file
@@ -115,7 +133,10 @@ order. `write_file` never overwrites a file written earlier in the same run; it 
 conflict instead. The one exception is `files` in `questions/base.yaml`, which may replace files
 that `create-next-app` generated (for example `next.config.ts` and `eslint.config.mjs`), because
 the base rewrites them to read from JSON fragments under `config/` that later options can
-`merge_json` into. `add_rule` and `add_check` deduplicate by text and name.
+`merge_json` into. `add_rule`, `add_check`, `add_hook` and `deny_permission` deduplicate.
+
+YAML pitfalls the validator catches late: a plain scalar containing `: ` becomes a nested key
+(quote it), and bare `yes`/`no`/`on`/`off` parse as booleans (never use them as values).
 
 ## Reserved ids
 

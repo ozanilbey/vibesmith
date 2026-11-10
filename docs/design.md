@@ -2,27 +2,34 @@
 
 `create-claude-app` is a scaffolding CLI for engineers who distrust vibe-coding. It asks the
 decisions that agents otherwise make implicitly mid-build, phrased as product questions, and
-turns every answer into code, rules and checks before the first line of application code is
-written.
+turns every answer into code, rules, checks and Claude Code hooks before the first line of
+application code is written.
 
-Date: 2026-11-09. Status: design approved, question bank authored, CLI not yet built.
+Date: 2026-11-10. Status: built; both demo paths verified on a real Next.js 16 scaffold
+(`docs/claude-code.md`, "What was verified").
 
 ## The one idea
 
-**The model asks, rules decide.**
+**The model asks, rules decide, hooks enforce.**
 
-A Muse model picks which questions apply to the project and phrases them in the project's own
-words. A deterministic engine turns each answer into files, dependencies, scripts, rules and
-checks. The model never chooses a library, a file or a rule. Everything it does is cosmetic to
-the outcome, which is why the CLI also runs without it (offline mode, generic phrasing).
+Claude picks which questions apply to the project and phrases them in the project's own words.
+A deterministic engine turns each answer into files, dependencies, scripts, rules, checks, hooks
+and permission denials. The model never chooses a library, a file or a rule. Everything it does
+is cosmetic to the outcome, which is why the CLI also runs without it (offline mode, generic
+phrasing).
+
+The design is inherited from `create-muse-app`, built the day before at the Muse build event.
+What is new here is the enforcement layer: Claude Code is an agent with hooks and permissions, so
+a decision can become something the agent is refused at the moment it tries, not something a check
+reports afterwards.
 
 ## Why this shape
 
 Vibe-coding fails because the agent decides big things implicitly: client-side rendering when
 SEO mattered, no tenancy boundary when customers must be isolated, pricing enforced only in the
-UI. The engineer discovers it days later. Spec-driven tools (GitHub Spec Kit, Kiro) answer this
-with long markdown that agents still ignore. This tool answers with short rules plus checks that
-fail loudly, and the checks are set up before the build prompt is handed over.
+UI. The engineer discovers it days later. Spec-driven tools answer this with long markdown that
+agents still ignore. This tool answers with short rules, checks that fail loudly, and hooks that
+refuse the action, all set up before the build prompt is handed over.
 
 ## Domains
 
@@ -35,7 +42,7 @@ Six domains. Five are asked; one is always on.
 | 3 | Administration | `questions/20-administration.yaml` | roles, audit log, admin pages, impersonation, exports, moderation, deletion |
 | 4 | Design | `questions/30-design.yaml` | component kit, theming, tokens, typography, accessibility, responsive, storybook |
 | 5 | Product engineering | `questions/40-product-engineering.yaml` | search, sign-in, teams, database, uploads, realtime, languages, public API |
-| 6 | DevOps | `questions/50-devops.yaml` | CI, hosting, previews, migrations, observability, pre-commit, testing, dependency updates |
+| 6 | DevOps | `questions/50-devops.yaml` | CI, hosting, previews, migrations, observability, pre-commit, stop check, testing, dependency updates |
 
 The run opens with the idea, one line. Every asked domain then opens with a multiselect of its
 topics, pre-ticked by what the model thinks applies to the idea. Unticked topics take their safe
@@ -43,9 +50,7 @@ minimum. Skipping all is one keypress.
 
 The order is by dependency. Business and admin answers imply architecture (seat pricing implies
 teams; invite-only signup implies accounts), and architecture answers imply operations
-(WebSockets imply a container). Asking engineering after product means engineering is shorter:
-expect five or six of its eight questions, not zero, because search, database, uploads, realtime,
-languages and public API are product questions in their own right that nothing else answers.
+(WebSockets imply a container). Asking engineering after product means engineering is shorter.
 Where a later question's `requires` points at an unanswered one, the engine pulls it forward.
 
 ## Skipped domains still decide
@@ -54,7 +59,7 @@ However many questions the engineer answers, the tool decides everything. A skip
 takes its `default`, which is the safe minimum, not necessarily the recommended answer. Safe
 minimum means the cheapest choice that is painless to upgrade later and painful to retrofit if
 absent. Skipping administration still adds a role column and an audit log table. Skipping devops
-still adds a lint-and-typecheck CI workflow.
+still adds a lint-and-typecheck CI workflow and a Stop hook that warns when checks fail.
 
 Defaulted decisions are recorded in `DECISIONS.md` as `defaulted, not asked`, so they are
 visible and revisitable. See `docs/defaults.md`.
@@ -63,31 +68,40 @@ visible and revisitable. See `docs/defaults.md`.
 
 1. A Next.js + TypeScript app from `create-next-app` (fixed base, see `questions/base.yaml`).
 2. `DECISIONS.md`: every question, the answer, whether it was asked or defaulted, the reason,
-   and the consequence.
-3. `AGENTS.md`: the rules file any coding agent reads. Short, imperative, one line per rule.
+   and the consequence. `decisions.json` holds the same data for replay and for the revisit skill.
+3. `CLAUDE.md`: the rules file Claude Code loads on every session. Short, imperative, one line
+   per rule, grouped by domain, with the checks, hooks and denials listed. `AGENTS.md` is a
+   pointer to it for other agents, with create-next-app's own framework notes kept below.
 4. Checks wired as npm scripts under `check:*`, with `npm run check` running them all, and a
    GitHub Actions workflow that runs `npm run check` when devops asks for CI.
-5. `BUILD_PROMPT.md`: the MVP build prompt, written by Muse from `DECISIONS.md` and the
-   engineer's one-line idea. Offline mode writes a templated version.
+5. `.claude/settings.json` with hooks and permission denials, `.claude/hooks/*.sh` scripts, and
+   the `.claude/skills/revisit-decision` skill. See `docs/claude-code.md`.
+6. `BUILD_PROMPT.md`: the MVP build prompt, written by Claude from `DECISIONS.md` and the
+   engineer's one-line idea. Offline mode writes a templated version. The run offers to launch
+   `claude` in the project with it, in plan mode.
 
 ## Verifiers
 
-Every option declares how it is enforced:
+Every option declares how it is enforced, from strongest to weakest:
 
+- `blocked`: a PreToolUse hook exits 2 with the reason, or a `permissions.deny` rule removes
+  the action. The agent cannot perform it.
 - `gate`: a check exists that fails when the decision is violated.
-- `advisory`: we can only document it in `AGENTS.md`. The label is honest; it is not hidden.
+- `advisory`: we can only document it in `CLAUDE.md`. The label is honest; it is not hidden.
 
-The pitch depends on this honesty. A rule without a check is a request, not a guarantee.
+The pitch depends on this honesty. The validator enforces each tier's required action
+(`docs/action-types.md`). A rule without a check is a request, not a guarantee; a check without
+a hook is a guarantee the agent finds out about afterwards.
 
-## Where Muse is used
+## Where the model is used
 
-Three calls, all optional, all with Muse models only (see `docs/muse.md`):
+Three calls, all optional, all through the engineer's own Claude Code login (`docs/claude-code.md`):
 
 1. **Select**: given the idea and the bank, return the question ids that apply, with a one-line
-   reason each. The engine still asks every gate; selection only prunes non-gate questions.
-2. **Phrase**: rewrite each selected prompt and its options in the project's vocabulary,
-   guided by the question's `phrase_hint`. Values, actions and defaults are untouched.
-3. **Build prompt**: write `BUILD_PROMPT.md` from `DECISIONS.md` and the idea.
+   reason each and up to eight marked essential. The result only pre-ticks the multiselects.
+2. **Phrase**: rewrite one selected prompt and its options in the project's vocabulary, guided by
+   the question's `phrase_hint`. Values, actions and defaults are untouched.
+3. **Build prompt**: write `BUILD_PROMPT.md` from `DECISIONS.md`, `CLAUDE.md` and the idea.
 
 Structured output is requested as JSON matching a schema. If the response does not validate,
 the engine falls back to the generic phrasing. The model cannot make the run fail.
@@ -101,6 +115,6 @@ listed in `docs/decisions.md`.
 ## Non-goals for this version
 
 - No stack choice. Next.js only.
-- No agent hooks. Muse is a model, not an agent, so enforcement is files, rules and checks.
+- No other agent and no API fallback. Claude Code or offline.
 - No plugin system for third-party domains.
 - No question editing UI. The YAML is the UI.

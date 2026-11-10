@@ -47,7 +47,8 @@ process.stdin.on("end", () => {
     const touchesGuarded = /\.claude\/(settings\.json|hooks\b)/.test(command);
     const writes = /\b(sed\s+-i|tee|mv|rm|cp|chmod|truncate|perl\s+-[a-z]*i|>>?)\b|>>?\s*\S*\.claude\//.test(command);
     if (touchesGuarded && writes) block("refusing a shell command that rewrites .claude/settings.json or a hook script");
-    if (/package\.json/.test(command) && /\b(sed\s+-i|perl\s+-[a-z]*i|npm\s+pkg\s+(set|delete)\s+scripts\.check)/.test(command)) block("refusing a shell command that rewrites scripts in package.json; edit it with the Edit tool so the change can be checked");
+    if (/package\.json/.test(command) && /\b(sed\s+-i|perl\s+-[a-z]*i)\b/.test(command)) block("refusing a shell command that rewrites package.json; edit it with the Edit tool so the change can be checked");
+    if (/\bnpm\s+pkg\s+(set|delete)\b[^;&|]*\bscripts\.check\b/.test(command)) block("refusing to change a check:* script through npm pkg; use the revisit-decision skill to change a decision");
   }
   process.exit(0);
 });

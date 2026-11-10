@@ -1,0 +1,154 @@
+# Decision log for this project
+
+Decisions about create-claude-app itself, newest last. Each has what was decided, why, and what
+would change it. Where a decision is inherited from create-muse-app it says so; the reasoning
+there still holds and is not repeated.
+
+## D1. The model asks, rules decide, hooks enforce (2026-11-10)
+
+Inherited from create-muse-app, with one word added. Claude selects and phrases questions and
+writes the build prompt; a deterministic engine owns every consequence; Claude Code hooks and
+permission denials make the strongest consequences impossible to bypass. **Why:** the value is
+trust. An engineer must be able to read the bank and know exactly what an answer does, and must
+be able to rely on the agent not doing what the bank forbids. **Changes if:** never; this is the
+product.
+
+## D2. The bank, domains, gates, order, depth presets and run UX are inherited (2026-11-10)
+
+Six domains with always-on security; multiselect gates over topics pre-ticked by the model;
+dependency order (product management, administration, design, engineering, devops) with
+pull-forward of `requires` targets; skip means safe-minimum defaults recorded as defaulted; depth
+presets and the flags `--yes --depth --domains --answers --dry-run`; review with re-answer;
+single-key shortcuts; the shrinking progress estimate; config files rewritten by the base to read
+JSON fragments; generated docs committed and checked. All inherited from create-muse-app
+unchanged, including the question bank itself (37 questions) and its 144 templates. **Why:**
+they were designed agent-agnostic on purpose and verified on a real scaffold the day before.
+**Changes if:** the two tools' banks need to diverge; then the bank is forked explicitly, not
+shared (see D3).
+
+## D3. Two separate repositories, no shared package (2026-11-10)
+
+create-claude-app is a single self-contained npm package. Nothing is imported from or shared with
+create-muse-app at runtime or in tooling; the Muse repo was copied from once and adapted. **Why:**
+Ozan's call. The two tools have different owners, audiences and release rhythms, and a shared
+engine package would couple them before either has a second user. The cost is drift between two
+copies of the templates; the benefit is that each repo is readable and shippable on its own.
+**Changes if:** both tools are maintained for months and the drift becomes real work; then
+extract the engine with both as consumers.
+
+## D4. Claude Code or offline, nothing else (2026-11-10)
+
+The model transport is `claude -p --output-format json --json-schema`, reusing the engineer's
+Claude Code login. There is no API adapter, no key in `.env`, no other provider, and no model
+guard (there is nothing to guard against). Offline mode is first class and tested. **Why:** the
+audience already has Claude Code; a second credential path is surface area with no user. Offline
+proves the model only does language and relevance. **Changes if:** someone needs to run the
+questions without Claude Code installed but with a key; then an API adapter behind the same
+`ModelAdapter` interface is a one-file addition.
+
+## D5. Three verifier tiers, enforced both ways by the validator (2026-11-10)
+
+`blocked` (a blocking `add_hook` or a `deny_permission`), `gate` (an `add_check`), `advisory`
+(a `CLAUDE.md` line). Inherited from the Muse version's third tier, with two additions: the
+validator also rejects a blocking hook or denial on an option not marked blocked, and
+`deny_permission` counts as blocking. **Why:** the label must be exact in both directions for the
+pitch to hold. **Changes if:** never.
+
+## D6. `deny_permission` is the tenth action type; skills are plain files (2026-11-10)
+
+A `deny_permission` action adds a rule to `permissions.deny` in `.claude/settings.json`. Claude
+Code enforces denials before any hook runs and in every permission mode, so for anything a
+permission pattern can express a denial is stronger and cheaper than a hook. The research notes
+proposed an `add_skill` type too; it was not added, because a skill is one file at a known path
+and `write_file` already does that. **Why:** keep the action set as small as the bank needs.
+**Changes if:** skills need per-skill supporting files; then an `add_skill` that copies a
+directory earns its place.
+
+## D7. Hooks and denials merge into `.claude/settings.json`; scripts under `.claude/hooks/` (2026-11-10)
+
+The settings file is JSON, so it goes through the same `merge_json` path as the config fragments:
+an existing file keeps its entries, arrays union, a second run is idempotent. Hook commands use
+`"$CLAUDE_PROJECT_DIR"/.claude/hooks/<script>.sh`. Non-tool events get no `matcher`. The format
+is confirmed against the Claude Code docs and cited in `docs/claude-code.md`. **Why:** the
+learnings predicted this would be the one real advantage over the Muse version, and it was.
+**Changes if:** Claude Code changes the hooks schema; only `src/enforce/claude-code.ts` moves.
+
+## D8. `CLAUDE.md` is the rules file; `AGENTS.md` points at it and imports the framework notes (2026-11-10)
+
+Claude Code loads `CLAUDE.md` and ignores `AGENTS.md` when both exist, unless `CLAUDE.md` imports
+it with `@AGENTS.md`. So `CLAUDE.md` carries the rules, checks, hooks and denials, and opens with
+`@AGENTS.md`; `AGENTS.md` is a short pointer for other agents followed by create-next-app's own
+notes. **Why:** one source of truth that Claude Code is guaranteed to read, without losing
+Next's notes or other agents. **Changes if:** Claude Code starts reading both by default; then
+the import line goes.
+
+## D9. Promotions from advisory to blocked (2026-11-10)
+
+Every advisory option in the bank was reviewed against the question "can a hook or a denial make
+this impossible for the agent?". Promoted:
+
+- `do.precommit=husky`: `hook-no-verify` refuses `git commit --no-verify`, `-n`, `HUSKY=0` and
+  `core.hooksPath` changes. Was advisory because a person can bypass hooks; the agent now cannot.
+- `do.migrations=on-deploy`: `hook-no-edit-migrations` refuses any Edit of a file under
+  `drizzle/` and any Write to an existing one. Was advisory because "runs on deploy" cannot be
+  tested locally; the rule that matters, never change an applied migration, is now enforced.
+
+Added as always-on, with no question, because no product answer makes them optional:
+
+- Security: `Read(./.env*)` denials for the files Next.js loads (`.env.example` stays readable);
+  `hook-safe-shell` refuses `curl | sh` and force pushes.
+- Base: `hook-protect-gates` refuses changing or removing a `check:*` script, editing
+  `.claude/settings.json` or `.claude/hooks/`, and shell rewrites of those files; denials for the
+  two paths double it.
+
+Not promoted, with the reason: `pe.uploads=none` (writing to `public/` has legitimate uses),
+`pe.realtime=none` (a polling loop is not a pattern), `pe.api=none`, `pe.auth=none`,
+`do.hosting=vercel` (fuzzy intent), `pe.rendering=spa`, `ad.deletion=hard`, `do.ci=none`,
+`do.testing=unit`, `pe.i18n=single`, the design options, the product-management options and the
+`none` options generally: nothing concrete to refuse. **Why:** a hook must be exact or it is
+noise. **Changes if:** a false positive shows up in use; the hook's regex is the only thing to
+fix, and a false positive costs one retry.
+
+## D10. A Stop hook question in devops: `block` recommended, `warn` default (2026-11-10)
+
+`do.stop-check` adds a Stop hook that runs `npm run check`. `block` exits 2 and keeps the turn
+going with the failing output (Claude Code caps this at eight refusals); `warn` exits 1 so the
+failure shows in the transcript and the turn ends. **Why:** the learnings asked for it; blocking
+is the cautious-engineer answer and so is recommended, while the safe minimum when skipped is the
+one that cannot trap anyone, so `warn` is the default. **Changes if:** the full check is too slow
+to run on every turn end in practice; then the hook runs only the fast checks and CI runs the rest.
+
+## D11. The revisit skill replays `--answers` instead of editing in place (2026-11-10)
+
+`.claude/skills/revisit-decision/SKILL.md` is always written. It re-asks one question, records the
+new value in `decisions.json`, replays it into a scratch folder with `--answers --no-scaffold
+--no-install`, and copies the delta. The gate-protection hook refuses the agent's edits to the
+settings, hooks and check scripts, so the skill hands those to the engineer. **Why:** the engine
+already knows how to turn a full set of answers into files; a diff against a clean replay is
+exact, where an in-place patcher would be a second engine. A `revisit` subcommand is still out of
+scope, as in the Muse version. **Changes if:** the diff-and-copy step proves too manual; then a
+`revisit` subcommand that writes only the delta into the existing project.
+
+## D12. Hand-off launches `claude` in plan mode; `--build` skips it (2026-11-10)
+
+Interactive runs offer `claude --permission-mode plan "<BUILD_PROMPT.md>"`; `--build` drops the
+plan-mode flag; `--yes` and `--answers` runs print the command instead of asking. **Why:** the
+audience is cautious engineers; the first thing the agent should do with a fresh scaffold is show
+its plan. **Changes if:** usage shows everyone passes `--build`.
+
+## D13. `phrase_hint` replaces `muse_hint` (2026-11-10)
+
+The per-question instruction to the model for rewording is named for what it does, not for a
+model. **Why:** the bank is agent-agnostic; a provider name in a field name was the one place it
+was not. **Changes if:** never.
+
+## Open questions
+
+- Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them
+  to CI. Today it runs `npm run check` whole.
+- Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`
+  already points at `DECISIONS.md`; not needed yet.
+- A matrix run over option combinations (SQLite with paid pricing, the non-default token
+  variants). Inherited from the Muse version; still the next verification step worth automating.
+- Package name. `create-claude-app` uses Anthropic's trademark; confirm before publishing to npm.
+  Blocks publishing only.

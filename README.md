@@ -1,29 +1,122 @@
 # create-claude-app
 
-Not started. This folder holds research notes gathered while designing and authoring
-`create-muse-app` (../create-muse-app) on 2026-11-09, so this project can start from them.
+A scaffolding CLI for engineers who distrust vibe-coding. It asks the decisions that coding
+agents otherwise make implicitly mid-build, phrased as product questions, and turns every answer
+into code, rules, checks and Claude Code hooks before the first line of application code is
+written.
 
-Same idea, different agent: `create-muse-app` targets a model with no agent, so enforcement is
-files, rules and checks. `create-claude-app` targets Claude Code, which has hooks, settings,
-skills and a `-p` mode, so decisions can become gates the agent cannot pass.
+**The model asks, rules decide, hooks enforce.** Claude picks which questions apply to your idea
+and phrases them in your project's words. A deterministic engine turns each answer into files,
+dependencies, scripts, rules in `CLAUDE.md`, checks in CI, and hooks and permission denials in
+`.claude/settings.json` that refuse the agent at the moment it tries. The model never chooses a
+library, a file or a rule.
 
-- [research/01-what-transfers.md](research/01-what-transfers.md): what to reuse from create-muse-app as is
-- [research/02-what-changes.md](research/02-what-changes.md): the Claude Code enforcement layer and other deltas
-- [research/03-lessons.md](research/03-lessons.md): things learned authoring the bank that cost time
-- [research/04-shared-core.md](research/04-shared-core.md): proposal for one engine, two front ends
-- [research/05-open-questions.md](research/05-open-questions.md)
+```
+npx create-claude-app modelmarket "a marketplace where researchers publish and sell fine-tuned models"
 
-Earlier material: the claude.ai chat "Building a demo for Claude event in San Francisco"
-(2026-09-26) produced a docs ZIP "Create claude app docs" (34 files, 19 decision records, 12
-product questions plus 8 security rules). It has not been downloaded here. The create-muse-app
-bank supersedes its question catalog; its decision records are still worth reading for the
-Claude Code specific reasoning (CLAUDE.md is context not enforcement; PreToolUse hooks block).
-https://claude.ai/chat/6330fb5f-ba5a-4bae-9e53-afbf2c206a56
+  Which business and pricing decisions do you want to handle now?
+    [x] pricing   [x] trial   [x] signup   [ ] analytics   [ ] feature flags   [x] privacy   [ ] email
+  How will you charge researchers?                             per seat
+    → teams: implied by pricing
+  ...
+  Should people be able to find model pages through Google?    yes, public pages must be indexable
+    → a hook refuses "use client" under app/(public); check:ssr fails on it too
+  ...
 
-## After the build (2026-11-09, later)
+  38 decisions: 17 asked, 3 implied, 14 defaulted, 4 not applicable. 29 checks, 8 hooks, 8 denials.
+  BUILD_PROMPT.md written.
+  Launch Claude Code in the project now with the build prompt, in plan mode?  yes
+```
 
-The Muse CLI was built at the event. Read `../create-muse-app/docs/learnings.md` first: it
-records what the build confirmed or changed (pure resolver, plan-before-disk, aggregates versus
-templates, adapters isolating the unknown, UX escape hatches, template verification patterns)
-and a concrete list of what to do differently for Claude Code (three verifier tiers, `claude -p`
-transport, CLAUDE.md, plan-mode hand-off, revisit skill, Stop hook, shared engine first).
+## Status
+
+Built on 2026-11-10 from the research notes in `research/` and the learnings of
+[create-muse-app](../create-muse-app), its sibling for Meta's Muse Code built the day before. The
+two are separate repositories by decision (`docs/decisions.md` D3). A run with every recommended
+answer and a run with every default both scaffold a real Next.js 16 project, install, and pass all
+of their generated checks (`docs/claude-code.md`, "What was verified").
+
+```bash
+npm install
+npm run dev -- <name> "<idea>"                                      # interactive
+npm run dev -- demo "a model marketplace" --yes --depth thorough    # no prompts
+npm run dev -- demo "a model marketplace" --dry-run                 # plan only
+npm run check                                                       # validate bank, docs, types, tests
+```
+
+Flags: `--depth quick|standard|thorough`, `--yes`, `--domains pm,ad,ds,pe,do`,
+`--answers decisions.json`, `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`,
+`--dir`. Personal defaults: `~/.config/create-claude-app/defaults.yaml` with
+`{ "<question id>": { default, recommended } }`.
+
+Model: if `claude` is installed (or `CLAUDE_BIN` names it), the three model steps run through
+`claude -p` with your existing login; otherwise, or with `--offline`, the run is offline with
+generic wording. The model never decides anything; the run works without it.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/` | the engine: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan, `materialize.ts` plan to disk, `aggregate.ts` CLAUDE.md and friends, `templates.ts`, `scaffold.ts`, `cli.ts` |
+| `src/model/` | `index.ts` the adapter interface, the three prompts, normalizers and the offline adapter; `claude-code.ts` the `claude -p` transport |
+| `src/enforce/claude-code.ts` | the only file that knows the `.claude/settings.json` hooks and permissions format |
+| `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
+| `templates/*.tpl` | one file per `write_file` or `add_hook` key; `MANIFEST.md` is generated |
+| `schema/domain.schema.json` | the bank's JSON schema |
+| `scripts/` | `validate.mjs` (schema and cross-reference checks), `build-docs.mjs` (generated docs) |
+| `tests/` | resolver, apply and materialize, model adapter with a fake `claude` binary, CLI end to end |
+| `docs/` | design, flow, schema, action types, Claude Code specifics, demo, decisions; generated `bank.md` and `defaults.md` |
+| `research/` | pre-build notes written before and during the Muse build; superseded by `docs/` where they differ |
+
+| Read | For |
+| --- | --- |
+| [docs/design.md](docs/design.md) | the idea, the shape, non-goals |
+| [docs/flow.md](docs/flow.md) | how a run works, step by step |
+| [docs/claude-code.md](docs/claude-code.md) | transport, hooks schema and its source, hand-off, revisit skill, what was verified |
+| [docs/bank.md](docs/bank.md) | the bank, readable (generated) |
+| [docs/defaults.md](docs/defaults.md) | what a skipped domain decides (generated) |
+| [docs/schema.md](docs/schema.md), [schema/domain.schema.json](schema/domain.schema.json) | YAML schema for the bank |
+| [docs/action-types.md](docs/action-types.md) | the ten action types and the three verifier tiers |
+| [templates/MANIFEST.md](templates/MANIFEST.md) | every template key (generated) |
+| [docs/demo.md](docs/demo.md) | demo script |
+| [docs/decisions.md](docs/decisions.md) | decisions about this project |
+
+## Domains
+
+In dependency order. Business answers imply architecture, architecture implies operations.
+
+| Domain | Topics on its multiselect |
+| --- | --- |
+| Security | always on: rules, 3 checks, 2 hooks, 6 denials, no questions |
+| Product management | pricing, trial, signup, analytics, feature flags, privacy, email |
+| Administration | roles, audit log, admin pages, impersonation, exports, moderation, deletion |
+| Design | component kit, theming, tokens, typography, accessibility, responsive, storybook |
+| Product engineering | search, sign-in, teams, database, uploads, realtime, languages, public API |
+| DevOps | CI, hosting, previews, migrations, observability, pre-commit, stop check, testing, dependency updates |
+
+The run opens with your one-line idea. Each domain then shows its topics, pre-ticked by what the
+model thinks applies to the idea. Unticked topics take safe minimums anyway, recorded as
+`defaulted, not asked`. Topics already decided by an earlier answer show as implied. However
+many questions you answer, it decides.
+
+## Three tiers
+
+Every option says how it is enforced: `blocked` (a PreToolUse hook exits 2 with the reason, or a
+`permissions.deny` rule), `gate` (a `check:*` script fails), `advisory` (a line in `CLAUDE.md`).
+The validator refuses a label without its mechanism. The gates protect themselves: a hook refuses
+edits to `check:*` scripts, to `.claude/settings.json` and to the hook scripts. To change a
+decision, the generated project carries a `revisit-decision` skill that re-asks the question and
+applies the delta.
+
+## Working on the bank
+
+```bash
+npm run validate      # schema + cross-reference checks
+npm run build:docs    # regenerate MANIFEST.md, defaults.md, bank.md
+npm run check         # both, and fail if generated docs are stale; then typecheck and tests
+```
+
+Edit `questions/*.yaml`. The validator rejects duplicate ids, a question without exactly one
+recommended option, a default that is not an option, `requires` or `implies` pointing at unknown
+questions, a `gate` option that adds no check, a `blocked` option without a blocking hook or
+denial, and a blocking hook on an option that is not marked blocked.
