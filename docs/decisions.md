@@ -142,6 +142,22 @@ The per-question instruction to the model for rewording is named for what it doe
 model. **Why:** the bank is agent-agnostic; a provider name in a field name was the one place it
 was not. **Changes if:** never.
 
+## D14. The engine reaches the agent through one interface; a null adapter runs it (2026-11-10)
+
+`src/enforce/index.ts` defines `AgentAdapter`: where hook scripts land, which JSON files to
+merge from hooks and denials, which context files carry the rules, which one the build prompt
+names, what to ignore, whether the agent is installed, and how to launch it. `src/model/index.ts`
+already defines `ModelAdapter`. `materialize()` and the CLI take the agent adapter as a parameter;
+`claudeCodeAgent` (`src/enforce/claude-code.ts`) is the only implementation and `noAgent` is the
+null adapter: no hooks, no denials, an agent-agnostic `AGENTS.md`, and the blocked tier recorded
+in `DECISIONS.md` under "Not enforced by this agent". `offlineAdapter` is the null model. Tests
+cover both nulls. **Why:** `docs/roadmap-core.md` plans to extract the agent-agnostic core and add
+Muse and Codex adapters after this version has been used; keeping the Claude-specific pieces
+behind an interface now makes that refactor a file move. Not built now, by the same roadmap: the
+`--agent` flag, any other adapter, the `src/adapters/` layout. **Changes if:** the roadmap's phase
+1 happens; then this interface is split into the four it names (enforcement, context, hand-off,
+capabilities) and moves.
+
 ## Open questions
 
 - Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them

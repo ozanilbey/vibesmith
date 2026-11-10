@@ -21,7 +21,9 @@ phrasing).
 The design is inherited from `create-muse-app`, built the day before at the Muse build event.
 What is new here is the enforcement layer: Claude Code is an agent with hooks and permissions, so
 a decision can become something the agent is refused at the moment it tries, not something a check
-reports afterwards.
+reports afterwards. Everything Claude-specific sits behind two interfaces (`ModelAdapter`,
+`AgentAdapter`) with null implementations, so the engine stays agent-agnostic and the planned
+extraction into a shared core (`docs/roadmap-core.md`) is a file move.
 
 ## Why this shape
 

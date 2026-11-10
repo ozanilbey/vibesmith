@@ -59,7 +59,7 @@ generic wording. The model never decides anything; the run works without it.
 | --- | --- |
 | `src/` | the engine: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan, `materialize.ts` plan to disk, `aggregate.ts` CLAUDE.md and friends, `templates.ts`, `scaffold.ts`, `cli.ts` |
 | `src/model/` | `index.ts` the adapter interface, the three prompts, normalizers and the offline adapter; `claude-code.ts` the `claude -p` transport |
-| `src/enforce/claude-code.ts` | the only file that knows the `.claude/settings.json` hooks and permissions format |
+| `src/enforce/` | `index.ts` the `AgentAdapter` interface and the null adapter; `claude-code.ts` the only file that knows the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering and the `claude` launch |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
 | `templates/*.tpl` | one file per `write_file` or `add_hook` key; `MANIFEST.md` is generated |
 | `schema/domain.schema.json` | the bank's JSON schema |
@@ -80,6 +80,7 @@ generic wording. The model never decides anything; the run works without it.
 | [templates/MANIFEST.md](templates/MANIFEST.md) | every template key (generated) |
 | [docs/demo.md](docs/demo.md) | demo script |
 | [docs/decisions.md](docs/decisions.md) | decisions about this project |
+| [docs/roadmap-core.md](docs/roadmap-core.md) | what comes after: one core, Muse and Codex adapters, a `create-vibe-app` router |
 
 ## Domains
 

@@ -1,8 +1,11 @@
 # Claude Code: transport, enforcement, hand-off, revisit
 
-Everything that is specific to Claude Code lives in three places: `src/model/claude-code.ts`
-(the model transport), `src/enforce/claude-code.ts` (the settings and hooks format) and the
-hand-off at the end of `src/cli.ts`. Nothing else in the code base knows the agent exists.
+Everything that is specific to Claude Code lives in two files: `src/model/claude-code.ts` (the
+model transport, behind `ModelAdapter`) and `src/enforce/claude-code.ts` (the settings and hooks
+format, the context files and the launch command, behind `AgentAdapter` from
+`src/enforce/index.ts`). The engine and the CLI reach both only through those interfaces, and
+both have null implementations (`offlineAdapter`, `noAgent`) that the tests run with. Nothing
+else in the code base knows the agent exists (`docs/decisions.md` D14, `docs/roadmap-core.md`).
 
 Facts below were checked against the Claude Code documentation on 2026-11-10 (the
 `claude-code-guide` agent read the pages listed under each heading), against `claude --help` for
@@ -163,7 +166,7 @@ On this machine, against `create-next-app@latest` (Next 16.4.6, React 19.3.0), N
 Claude Code 2.1.296.
 
 - **This repo.** `npm run check`: bank validation (38 questions, 88 options, 380 actions, 144
-  templates, 23 checks, 8 hooks, 8 denials), generated docs current, typecheck, 49 tests across
+  templates, 23 checks, 8 hooks, 8 denials), generated docs current, typecheck, 50 tests across
   resolver, apply and materialize, the model adapter with a fake `claude` binary, every hook
   script with synthetic tool calls, and the CLI end to end offline.
 - **Thorough path.** `create-claude-app demo "a marketplace where researchers publish and sell

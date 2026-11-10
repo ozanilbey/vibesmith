@@ -2,10 +2,11 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkScripts, renderClaudeMd, renderDecisionsMd } from "../src/aggregate.js";
+import { checkScripts, renderDecisionsMd } from "../src/aggregate.js";
 import { buildPlan, deepMerge } from "../src/apply.js";
 import { loadBank } from "../src/bank.js";
-import { renderHooks, renderSettingsPatch } from "../src/enforce/claude-code.js";
+import { renderClaudeMd, renderHooks, renderSettingsPatch } from "../src/enforce/claude-code.js";
+import { noAgent } from "../src/enforce/index.js";
 import { materialize } from "../src/materialize.js";
 import { answer, createRun, finalize, selectAll } from "../src/resolve.js";
 
@@ -148,6 +149,22 @@ describe("materialize", () => {
     expect(settings.permissions.allow).toEqual(["Bash(npm run *)"]);
     expect(settings.permissions.deny.filter((r: string) => r === "Read(./.env)")).toHaveLength(1);
     expect(settings.hooks.PreToolUse.some((e: { hooks: { command: string }[] }) => e.hooks.some((h) => h.command === "echo mine"))).toBe(true);
+  });
+
+  it("runs with the null agent adapter: rules in AGENTS.md, no hooks, blocked tier recorded as not enforced", async () => {
+    dir = await mkdtemp(join(tmpdir(), "cca-"));
+    const run = finalize(bank, createRun(bank));
+    const result = await materialize(dir, bank, run, buildPlan(bank, run), meta, noAgent);
+    const top = await readdir(dir);
+    expect(top).not.toContain("CLAUDE.md");
+    // The revisit skill is a plain write_file in the bank, so .claude/skills exists; nothing else under .claude does.
+    expect(result.written.filter((f) => f.startsWith(".claude/"))).toEqual([".claude/skills/revisit-decision/SKILL.md"]);
+    const agents = await readFile(join(dir, "AGENTS.md"), "utf8");
+    expect(agents).toContain("## Security");
+    expect(agents).not.toContain("## Hooks and denials");
+    const decisions = await readFile(join(dir, "DECISIONS.md"), "utf8");
+    expect(decisions).toContain("## Not enforced by this agent");
+    expect(decisions).toContain("hook-protect-secrets");
   });
 
   it("writes aggregates and templated files into an empty directory and reports missing templates", async () => {

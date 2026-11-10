@@ -9,11 +9,12 @@ import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import YAML from "yaml";
-import { renderClaudeMd, renderDecisionsMd, type RunMeta } from "./aggregate.js";
+import { renderDecisionsMd, type RunMeta } from "./aggregate.js";
 import { buildPlan, type Plan } from "./apply.js";
 import { BankError, gatedDomains, loadBank } from "./bank.js";
 import { materialize } from "./materialize.js";
-import { claudeBinary, claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
+import { claudeCodeAgent } from "./enforce/claude-code.js";
+import { claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
 import { fixedBuildPromptHeader, offlineAdapter, templatedBuildPrompt, type ModelAdapter, type SelectResult } from "./model/index.js";
 import { answer, createRun, estimateRemaining, finalize, nextQuestion, requiresState, selectDomain, skipDomain } from "./resolve.js";
 import { formatProject, npmInstall, runCheck, runScaffold } from "./scaffold.js";
@@ -236,7 +237,8 @@ async function main() {
     await mkdir(targetDir, { recursive: true });
   }
   s.start("Writing decisions, rules, checks and hooks");
-  const result = await materialize(targetDir, bank, run, plan, meta);
+  const agent = claudeCodeAgent;
+  const result = await materialize(targetDir, bank, run, plan, meta, agent);
   s.stop(`Wrote ${result.written.length} files`);
   if (result.skippedMissingTemplates.length) p.log.warn(`${result.skippedMissingTemplates.length} templates are not in this version yet; listed in DECISIONS.md under "Not yet generated".`);
 
@@ -262,21 +264,20 @@ async function main() {
   // 11. Build prompt
   s.start("Writing BUILD_PROMPT.md");
   const decisionsMd = renderDecisionsMd(bank, run, plan, meta);
-  const rulesMd = renderClaudeMd(plan);
+  const rulesMd = agent.contextFiles(plan, "").get(agent.rulesFile) ?? "";
   let body = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
   body = body ? fixedBuildPromptHeader(name) + body.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, summary(bank, run));
   await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
   s.stop("BUILD_PROMPT.md written" + (model.name === "offline" ? pc.dim(" (templated; no model)") : ""));
 
   // 12. Hand off
-  const handoff = `claude${flags.build ? "" : " --permission-mode plan"} "$(cat BUILD_PROMPT.md)"`;
-  p.note([`cd ${name}`, "cat DECISIONS.md    # what was decided and why", "npm run check       # the gates", handoff, "                    # start Claude Code with the build prompt" + (flags.build ? "" : " (plan mode; --build skips it)")].join("\n"), "Next");
-  if (!flags.yes && !flags.answers && (await claudeCodeAvailable())) {
+  const handoff = agent.handoff(body, { build: flags.build });
+  p.note([`cd ${name}`, "cat DECISIONS.md    # what was decided and why", "npm run check       # the gates", ...(handoff ? [handoff.description, "                    # start the agent with the build prompt" + (flags.build ? "" : " (plan mode; --build skips it)")] : [])].join("\n"), "Next");
+  if (handoff && !flags.yes && !flags.answers && (await agent.available())) {
     const go = await p.confirm({ message: `Launch Claude Code in the project now with the build prompt${flags.build ? "" : ", in plan mode"}?`, initialValue: true });
     if (go === true) {
       p.outro("Handing off to claude.");
-      const args = flags.build ? [body] : ["--permission-mode", "plan", body];
-      const child = spawn(claudeBinary(), args, { cwd: targetDir, stdio: "inherit" });
+      const child = spawn(handoff.command, handoff.args, { cwd: targetDir, stdio: "inherit" });
       await new Promise((r) => child.on("close", r));
       return;
     }
