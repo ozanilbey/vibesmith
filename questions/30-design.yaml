@@ -1,0 +1,331 @@
+domain: design
+title: Design
+order: 30
+description: >
+  The decisions that make a product look like one thing instead of forty generated screens.
+  Agents reach for raw hex values, inline fonts and whatever component looks right in the
+  moment. Tokens, theming and accessibility are cheap to fix at the start and a redesign later.
+
+gate:
+  id: ds.gate
+  prompt: Which design system decisions do you want to handle now?
+  skip_note: >
+    Safe minimums applied: shadcn/ui, light and dark following the system, tokens as CSS
+    variables, one font through next/font, accessibility lint on, mobile-first layout, no
+    Storybook.
+
+questions:
+  - id: ds.components
+    topic: component kit
+    prompt: Should the interface be built from a ready component kit, or from scratch?
+    why: >
+      A kit gives consistent, accessible primitives on day one. shadcn/ui copies components
+      into the repo so they can be changed, which suits engineers who want ownership.
+    phrase_hint: Keep as is.
+    default: shadcn
+    options:
+      - value: shadcn
+        label: shadcn/ui, owned in the repo
+        recommended: true
+        consequence: >
+          components.json, the base primitives under components/ui, and a rule that new UI
+          composes those primitives before writing new ones.
+        verifier: advisory
+        actions:
+          - type: add_dependency
+            packages: [class-variance-authority, clsx, tailwind-merge, lucide-react]
+          - type: write_file
+            path: components.json
+            template: shadcn-components-json
+          - type: write_file
+            path: lib/utils.ts
+            template: cn-util
+          - type: write_file
+            path: components/ui/button.tsx
+            template: shadcn-button
+          - type: record_note
+            text: Add further primitives with `npx shadcn@latest add <name>`; they land in components/ui.
+          - type: add_rule
+            text: Build UI from components/ui primitives. Add a primitive with the shadcn CLI before writing a new one; never restyle a primitive inline.
+      - value: headless
+        label: Headless primitives, my own styling
+        consequence: Radix primitives with Tailwind, no prebuilt styles. More work, full control.
+        verifier: advisory
+        actions:
+          - type: add_dependency
+            packages: [radix-ui, clsx, tailwind-merge]
+          - type: write_file
+            path: lib/utils.ts
+            template: cn-util
+          - type: add_rule
+            text: Interactive components wrap Radix primitives for behaviour and accessibility. Do not hand-roll menus, dialogs or popovers.
+      - value: none
+        label: Plain HTML and Tailwind
+        consequence: No kit. Accessibility lint carries more weight.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: No component kit by decision. Every interactive element needs keyboard handling and ARIA, and the a11y check enforces the lintable part.
+
+  - id: ds.theming
+    topic: theming
+    prompt: Should the product follow the person's light or dark preference?
+    why: >
+      Dark mode added later means touching every colour. Decided now, it is a set of CSS
+      variables and a provider, and a rule that colours come from tokens only.
+    phrase_hint: Keep as is.
+    default: system
+    options:
+      - value: system
+        label: Yes, light and dark, following the system
+        recommended: true
+        consequence: >
+          next-themes provider, semantic colour tokens for both schemes in app/globals.css, and a
+          check that components contain no raw colour values.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [next-themes]
+          - type: write_file
+            path: components/theme-provider.tsx
+            template: theme-provider
+          - type: write_file
+            path: app/globals.css
+            template: globals-tokens-light-dark
+          - type: write_file
+            path: scripts/check-raw-colours.mjs
+            template: check-raw-colours
+          - type: add_check
+            name: tokens
+            command: node scripts/check-raw-colours.mjs
+            stage: both
+          - type: add_rule
+            text: Colours come from semantic tokens (bg-background, text-muted-foreground). No hex, rgb or named colours in components; the tokens check fails on them.
+      - value: light
+        label: Light only
+        consequence: Tokens for one scheme. Dark mode later is a second block of variables.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: app/globals.css
+            template: globals-tokens-light
+          - type: write_file
+            path: scripts/check-raw-colours.mjs
+            template: check-raw-colours
+          - type: add_check
+            name: tokens
+            command: node scripts/check-raw-colours.mjs
+            stage: both
+          - type: add_rule
+            text: Colours come from semantic tokens even in a single scheme. No raw colour values in components.
+      - value: brand
+        label: One fixed brand look, regardless of preference
+        consequence: Tokens for the brand scheme and a forced color-scheme. Same raw-colour check.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: app/globals.css
+            template: globals-tokens-brand
+          - type: write_file
+            path: scripts/check-raw-colours.mjs
+            template: check-raw-colours
+          - type: add_check
+            name: tokens
+            command: node scripts/check-raw-colours.mjs
+            stage: both
+          - type: add_rule
+            text: The brand scheme is fixed by decision. Colours still come from tokens so the brand can change in one file.
+
+  - id: ds.tokens
+    topic: tokens
+    prompt: Should design values live in one file that both designers and code read?
+    why: >
+      A tokens file (colour, spacing, radius, type scale) is the handshake between design tools
+      and Tailwind. Without it the Tailwind config becomes the design system by accident.
+    phrase_hint: Keep as is.
+    default: tailwind
+    options:
+      - value: tokens-file
+        label: Yes, a tokens.json that generates the CSS variables
+        recommended: true
+        consequence: >
+          design/tokens.json in W3C design-tokens shape, a script that emits the CSS variables,
+          and a check that the emitted CSS is committed and current.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: design/tokens.json
+            template: tokens-json
+          - type: write_file
+            path: scripts/build-tokens.mjs
+            template: build-tokens
+          - type: add_script
+            name: tokens
+            command: node scripts/build-tokens.mjs
+          - type: add_check
+            name: tokens-current
+            command: npm run tokens && git diff --exit-code app/tokens.css
+            stage: ci
+          - type: add_rule
+            text: Design values are edited in design/tokens.json and built with `npm run tokens`. Never edit app/tokens.css by hand.
+      - value: tailwind
+        label: No, Tailwind theme config is enough
+        consequence: Tokens are the CSS variables in globals.css, referenced from the Tailwind theme.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: New design values are added as CSS variables in app/globals.css and mapped in the Tailwind theme, never as arbitrary values in class names.
+
+  - id: ds.typography
+    topic: typography
+    prompt: Should the product have its own typeface, or use the system font?
+    why: >
+      A web font loaded wrongly costs layout shift and a render-blocking request. next/font
+      solves both; a link tag does not.
+    phrase_hint: Keep as is.
+    default: next-font
+    options:
+      - value: next-font
+        label: One typeface, loaded properly
+        recommended: true
+        consequence: >
+          next/font with one family, exposed as a CSS variable, with a type scale in tokens and a
+          rule against link-tag fonts.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: app/fonts.ts
+            template: next-font
+          - type: add_rule
+            text: Fonts load through app/fonts.ts with next/font. No <link> to a font CDN, no @import of fonts in CSS.
+      - value: system
+        label: System font stack
+        consequence: No font files. Fastest; least distinctive.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: System font stack by decision. Do not add web fonts without revisiting DECISIONS.md.
+
+  - id: ds.accessibility
+    topic: accessibility
+    prompt: Must this be usable by people who rely on keyboards or screen readers?
+    why: >
+      The honest answer is almost always yes, and the cost is small when enforced from the
+      first component: a lint plugin and an axe pass in browser tests.
+    phrase_hint: Keep as is.
+    default: aa
+    options:
+      - value: aa
+        label: Yes, WCAG AA
+        recommended: true
+        consequence: >
+          eslint-plugin-jsx-a11y in the ESLint config, axe-core in Playwright smoke tests, and a
+          rule that interactive elements are real buttons and links.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [eslint-plugin-jsx-a11y, "@axe-core/playwright"]
+            dev: true
+          - type: write_file
+            path: config/eslint/a11y.mjs
+            template: eslint-a11y
+          - type: write_file
+            path: tests/a11y/axe.spec.ts
+            template: test-axe
+          - type: add_check
+            name: a11y
+            command: playwright test tests/a11y
+            stage: ci
+          - type: add_rule
+            text: Interactive elements are <button> or <a>, never a div with onClick. Every image has alt text or is marked decorative. The a11y check runs axe on every public page.
+      - value: best-effort
+        label: Best effort, no hard target
+        consequence: Lint plugin only, as warnings.
+        verifier: advisory
+        actions:
+          - type: add_dependency
+            packages: [eslint-plugin-jsx-a11y]
+            dev: true
+          - type: write_file
+            path: config/eslint/a11y-warn.mjs
+            template: eslint-a11y-warn
+          - type: add_rule
+            text: Accessibility lint warnings are fixed when touching a file, not suppressed.
+
+  - id: ds.responsive
+    topic: responsive
+    prompt: Will people use this on phones?
+    why: >
+      Mobile-first is a layout discipline, not a feature. Deciding yes adds a phone viewport to
+      browser tests so a layout that only works at 1440px fails before it ships.
+    phrase_hint: Keep as is.
+    default: mobile-first
+    options:
+      - value: mobile-first
+        label: Yes, phones and desktops
+        recommended: true
+        consequence: >
+          Playwright runs the smoke tests in a phone viewport as well, and a rule to style for
+          the small screen first.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: tests/responsive/mobile.spec.ts
+            template: test-mobile-viewport
+          - type: add_check
+            name: responsive
+            command: playwright test tests/responsive
+            stage: ci
+          - type: add_rule
+            text: Style for the smallest viewport first and add breakpoints upward. No horizontal scroll at 375px; the responsive check fails on it.
+      - value: desktop
+        label: Desktop only, it is a work tool
+        consequence: No phone viewport tests. A minimum supported width is recorded.
+        verifier: advisory
+        actions:
+          - type: record_note
+            text: Desktop only by decision. Minimum supported width is 1024px; say so in the product.
+
+  - id: ds.storybook
+    topic: storybook
+    prompt: Do you want a living catalogue of the interface components?
+    why: >
+      Storybook gives every component a page to look at in isolation and a place for visual
+      regression tests. It costs setup and maintenance, so it is a choice.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: storybook
+        label: Yes, with Storybook
+        recommended: true
+        consequence: >
+          Storybook for Next.js, one story per components/ui primitive, and a check that
+          Storybook builds.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [storybook, "@storybook/nextjs-vite"]
+            dev: true
+          - type: write_file
+            path: .storybook/main.ts
+            template: storybook-main
+          - type: write_file
+            path: .storybook/preview.ts
+            template: storybook-preview
+          - type: write_file
+            path: components/ui/button.stories.tsx
+            template: story-button
+          - type: add_script
+            name: storybook
+            command: storybook dev -p 6006
+          - type: add_check
+            name: storybook
+            command: storybook build --quiet
+            stage: ci
+          - type: add_rule
+            text: Every component under components/ui has a story. A new primitive without a story is not done.
+      - value: none
+        label: No
+        consequence: Components are reviewed in the app.
+        verifier: advisory
+        actions: []

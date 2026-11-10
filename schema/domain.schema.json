@@ -1,0 +1,595 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://create-claude-app.dev/schema/domain.schema.json",
+  "title": "create-claude-app domain file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "domain",
+    "title",
+    "order",
+    "questions"
+  ],
+  "properties": {
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "description": {
+      "type": "string"
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "prompt",
+        "skip_note"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skip_note": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "One multiselect per gated domain: the prompt is shown over the domain's question topics, pre-ticked by the model's select step (all ticked offline), with 'all' and 'skip all' shortcuts."
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/env"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/write_file"
+      }
+    },
+    "scaffold": {
+      "type": "array",
+      "description": "Only questions/base.yaml may use this.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command",
+          "why"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/add_hook"
+      }
+    },
+    "denies": {
+      "type": "array",
+      "description": "Always-on permission denials, written to .claude/settings.json permissions.deny.",
+      "items": {
+        "$ref": "#/$defs/deny_permission"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^(sec|pe|do|pm|ad|ds)\\.[a-z][a-z0-9-]*$"
+    },
+    "value": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "topic",
+        "prompt",
+        "why",
+        "phrase_hint",
+        "default",
+        "options"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Short noun shown on the domain multiselect."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phrase_hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default": {
+          "$ref": "#/$defs/value"
+        },
+        "requires": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "question",
+            "in"
+          ],
+          "properties": {
+            "question": {
+              "$ref": "#/$defs/id"
+            },
+            "in": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/value"
+              }
+            }
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label",
+        "consequence",
+        "verifier",
+        "actions"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/value"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommended": {
+          "type": "boolean"
+        },
+        "consequence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verifier": {
+          "enum": [
+            "blocked",
+            "gate",
+            "advisory"
+          ]
+        },
+        "implies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "question",
+              "value"
+            ],
+            "properties": {
+              "question": {
+                "$ref": "#/$defs/id"
+              },
+              "value": {
+                "$ref": "#/$defs/value"
+              }
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/write_file"
+        },
+        {
+          "$ref": "#/$defs/merge_json"
+        },
+        {
+          "$ref": "#/$defs/add_dependency"
+        },
+        {
+          "$ref": "#/$defs/add_script"
+        },
+        {
+          "$ref": "#/$defs/add_rule"
+        },
+        {
+          "$ref": "#/$defs/add_check_action"
+        },
+        {
+          "$ref": "#/$defs/add_env_action"
+        },
+        {
+          "$ref": "#/$defs/record_note"
+        },
+        {
+          "$ref": "#/$defs/add_hook"
+        },
+        {
+          "$ref": "#/$defs/deny_permission"
+        }
+      ]
+    },
+    "write_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "path",
+        "template"
+      ],
+      "properties": {
+        "type": {
+          "const": "write_file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "template": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        }
+      }
+    },
+    "merge_json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "path",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "const": "merge_json"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "object"
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packages"
+      ],
+      "properties": {
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dev": {
+          "type": "boolean"
+        }
+      }
+    },
+    "add_dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "packages"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_dependency"
+        },
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dev": {
+          "type": "boolean"
+        }
+      }
+    },
+    "add_script": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "name",
+        "command"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_script"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "add_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_rule"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "command",
+        "stage"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "ci",
+            "precommit",
+            "both"
+          ]
+        }
+      }
+    },
+    "add_check_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "name",
+        "command",
+        "stage"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_check"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "enum": [
+            "ci",
+            "precommit",
+            "both"
+          ]
+        }
+      }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "example",
+        "secret"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "example": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "boolean"
+        }
+      }
+    },
+    "add_env_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "name",
+        "example",
+        "secret"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_env"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "example": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "boolean"
+        }
+      }
+    },
+    "record_note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "record_note"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "add_hook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "event",
+        "matcher",
+        "script",
+        "blocks"
+      ],
+      "properties": {
+        "type": {
+          "const": "add_hook"
+        },
+        "event": {
+          "enum": [
+            "PreToolUse",
+            "PostToolUse",
+            "Stop",
+            "SessionStart",
+            "UserPromptSubmit"
+          ]
+        },
+        "matcher": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tool name pattern for PreToolUse/PostToolUse, e.g. Edit|Write (pipe-separated names, or a regex). Ignored for Stop, SessionStart and UserPromptSubmit; use *."
+        },
+        "script": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Template key rendered to .claude/hooks/<script>.sh"
+        },
+        "blocks": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deny_permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "rule"
+      ],
+      "properties": {
+        "type": {
+          "const": "deny_permission"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^(Bash|Edit|Read|WebFetch|WebSearch|Task|Agent)\\(.+\\)$",
+          "description": "A Claude Code permission rule, e.g. Bash(git push --force*) or Read(./.env). Edit rules cover every file-editing tool; Write(...) matches nothing, so use Edit."
+        }
+      }
+    }
+  }
+}

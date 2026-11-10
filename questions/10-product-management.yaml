@@ -1,0 +1,497 @@
+domain: product-management
+title: Product management
+order: 10
+description: >
+  Business decisions that look like documents but are code. "How do you charge?" decides the
+  entitlement module, metering and where limits are enforced. "Who can sign up?" decides the
+  auth flow. Answering them here is what stops plan limits from living only in the UI.
+
+gate:
+  id: pm.gate
+  prompt: Which business and pricing decisions do you want to handle now?
+  skip_note: >
+    Safe minimums applied: free product with a plans file so limits have a home, open signup,
+    no analytics, no feature flags, no regional compliance work, no transactional email. All
+    recorded as defaulted.
+
+questions:
+  - id: pm.pricing
+    topic: pricing
+    prompt: How will you charge for this?
+    why: >
+      The pricing model decides what is counted (seats, usage, nothing), where limits live, and
+      whether Stripe is wired in. Whatever the answer, limits are enforced on the server in one
+      place, with a test that proves an over-limit action is refused.
+    phrase_hint: >
+      Name the unit the project would plausibly meter: "per workspace member", "per generated
+      image". Keep the four options.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: free
+    options:
+      - value: seat
+        label: Per seat, monthly or yearly
+        recommended: true
+        consequence: >
+          Stripe subscriptions with quantity equal to active members, a plans file, an
+          entitlements module that is the only place limits are read, a webhook route, and a test
+          that an over-limit invite is refused server-side.
+        verifier: gate
+        implies:
+          - question: pe.tenancy
+            value: teams
+        actions:
+          - type: add_dependency
+            packages: [stripe]
+          - type: write_file
+            path: lib/billing/plans.ts
+            template: plans-seat
+          - type: write_file
+            path: lib/billing/entitlements.ts
+            template: entitlements
+          - type: write_file
+            path: lib/billing/stripe.ts
+            template: stripe-client
+          - type: write_file
+            path: app/api/webhooks/stripe/route.ts
+            template: stripe-webhook
+          - type: write_file
+            path: db/schema/billing.ts
+            template: schema-billing
+          - type: write_file
+            path: tests/billing/entitlements.test.ts
+            template: test-entitlements
+          - type: add_env
+            name: STRIPE_SECRET_KEY
+            example: ""
+            secret: true
+          - type: add_env
+            name: STRIPE_WEBHOOK_SECRET
+            example: ""
+            secret: true
+          - type: add_env
+            name: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+            example: pk_test_
+            secret: false
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+          - type: add_rule
+            text: Plan limits are read only through lib/billing/entitlements.ts and enforced in the server action or handler that performs the action. The UI may hide a button; it never decides.
+          - type: add_rule
+            text: Seat count is derived from memberships on the server and synced to Stripe quantity in the same transaction as the membership change.
+      - value: usage
+        label: By usage, metered
+        consequence: >
+          Stripe metered billing, a usage_events table written by a single record() helper, a
+          daily aggregation job, and a test that usage over the plan cap is refused.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [stripe]
+          - type: write_file
+            path: lib/billing/plans.ts
+            template: plans-usage
+          - type: write_file
+            path: lib/billing/entitlements.ts
+            template: entitlements
+          - type: write_file
+            path: lib/billing/usage.ts
+            template: usage-recorder
+          - type: write_file
+            path: lib/billing/stripe.ts
+            template: stripe-client
+          - type: write_file
+            path: app/api/webhooks/stripe/route.ts
+            template: stripe-webhook
+          - type: write_file
+            path: app/api/cron/usage-sync/route.ts
+            template: usage-sync-cron
+          - type: write_file
+            path: db/schema/billing.ts
+            template: schema-billing-usage
+          - type: write_file
+            path: tests/billing/entitlements.test.ts
+            template: test-entitlements
+          - type: add_env
+            name: STRIPE_SECRET_KEY
+            example: ""
+            secret: true
+          - type: add_env
+            name: STRIPE_WEBHOOK_SECRET
+            example: ""
+            secret: true
+          - type: add_env
+            name: CRON_SECRET
+            example: ""
+            secret: true
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+          - type: add_rule
+            text: Every billable action calls record() from lib/billing/usage.ts in the same transaction. Usage that is not recorded is revenue lost; usage recorded twice is a refund.
+          - type: add_rule
+            text: Plan limits are read only through lib/billing/entitlements.ts and enforced server-side before the action runs.
+      - value: flat
+        label: One flat subscription
+        consequence: >
+          Stripe subscription with a single price, the plans file, entitlements for a paid/unpaid
+          split, webhook route and test.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [stripe]
+          - type: write_file
+            path: lib/billing/plans.ts
+            template: plans-flat
+          - type: write_file
+            path: lib/billing/entitlements.ts
+            template: entitlements
+          - type: write_file
+            path: lib/billing/stripe.ts
+            template: stripe-client
+          - type: write_file
+            path: app/api/webhooks/stripe/route.ts
+            template: stripe-webhook
+          - type: write_file
+            path: db/schema/billing.ts
+            template: schema-billing
+          - type: write_file
+            path: tests/billing/entitlements.test.ts
+            template: test-entitlements
+          - type: add_env
+            name: STRIPE_SECRET_KEY
+            example: ""
+            secret: true
+          - type: add_env
+            name: STRIPE_WEBHOOK_SECRET
+            example: ""
+            secret: true
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+          - type: add_rule
+            text: Paid features are gated through lib/billing/entitlements.ts on the server. The UI may hide a button; it never decides.
+      - value: free
+        label: Free, at least for now
+        consequence: >
+          No Stripe. A plans file with one free plan still exists so limits have a home, and the
+          entitlements module reads from it. Adding a paid plan later is data plus Stripe wiring,
+          not a refactor.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/billing/plans.ts
+            template: plans-free
+          - type: write_file
+            path: lib/billing/entitlements.ts
+            template: entitlements
+          - type: write_file
+            path: tests/billing/entitlements.test.ts
+            template: test-entitlements
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+          - type: add_rule
+            text: Even on the free plan, limits are read through lib/billing/entitlements.ts and enforced server-side. Do not hardcode a limit anywhere else.
+
+  - id: pm.trial
+    topic: trial
+    prompt: Can people try it before paying?
+    why: >
+      A free tier and a time-limited trial are different code: one is a plan with low limits,
+      the other is a date on the subscription and a job that acts when it passes.
+    phrase_hint: Keep as is.
+    requires:
+      question: pm.pricing
+      in: [seat, usage, flat]
+    default: free-tier
+    options:
+      - value: free-tier
+        label: A free plan with low limits
+        recommended: true
+        consequence: A free plan entry in the plans file. Nothing expires.
+        verifier: gate
+        actions:
+          - type: record_note
+            text: The plans file includes a free plan with reduced limits; the entitlements test covers the free-to-paid boundary.
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+      - value: time-trial
+        label: A time-limited trial of the paid plan
+        consequence: >
+          trial_ends_at on the subscription, Stripe trial period on checkout, a daily job that
+          downgrades expired trials, and a test that an expired trial is treated as free.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: app/api/cron/trials/route.ts
+            template: trial-expiry-cron
+          - type: write_file
+            path: tests/billing/trial.test.ts
+            template: test-trial-expiry
+          - type: add_check
+            name: billing
+            command: vitest run tests/billing
+            stage: ci
+          - type: add_env
+            name: CRON_SECRET
+            example: ""
+            secret: true
+          - type: add_rule
+            text: Trial state is derived from trial_ends_at on the server. Never store "is trialing" as a separate flag.
+      - value: none
+        label: No, pay from the start
+        consequence: Checkout before first use. The entitlements module treats unpaid as locked.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: Unpaid accounts are locked out of product features by decision. Only account and billing pages are reachable.
+
+  - id: pm.signup
+    topic: signup
+    prompt: Who can sign up on day one?
+    why: >
+      Invite-only and waitlist launches are cheap when the auth flow is built around them and
+      awkward to bolt on. Open signup is the right default for most products.
+    phrase_hint: Keep as is.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: open
+    options:
+      - value: open
+        label: Anyone
+        recommended: true
+        consequence: Public signup page. Rate limited like every auth endpoint.
+        verifier: advisory
+        actions: []
+      - value: invite
+        label: Only people I invite
+        consequence: >
+          An invites table with single-use tokens, signup requires a valid token, an admin page
+          to issue invites, and a test that signup without a token is refused.
+        verifier: gate
+        implies:
+          - question: ad.admin-ui
+            value: builtin
+        actions:
+          - type: write_file
+            path: db/schema/invites.ts
+            template: schema-invites
+          - type: write_file
+            path: lib/invites.ts
+            template: invites
+          - type: write_file
+            path: tests/auth/invite-required.spec.ts
+            template: test-invite-required
+          - type: add_check
+            name: auth
+            command: playwright test tests/auth
+            stage: ci
+          - type: add_rule
+            text: Signup requires a valid single-use invite token checked on the server in the signup action. Do not add an environment flag that disables the check.
+      - value: waitlist
+        label: Anyone can join a waitlist, I let people in
+        consequence: >
+          A waitlist table and public form, approval from the admin UI issues an invite, and the
+          invite-required signup check.
+        verifier: gate
+        implies:
+          - question: ad.admin-ui
+            value: builtin
+        actions:
+          - type: write_file
+            path: db/schema/invites.ts
+            template: schema-invites
+          - type: write_file
+            path: db/schema/waitlist.ts
+            template: schema-waitlist
+          - type: write_file
+            path: lib/invites.ts
+            template: invites
+          - type: write_file
+            path: app/(public)/waitlist/page.tsx
+            template: waitlist-page
+          - type: write_file
+            path: tests/auth/invite-required.spec.ts
+            template: test-invite-required
+          - type: add_check
+            name: auth
+            command: playwright test tests/auth
+            stage: ci
+          - type: add_rule
+            text: Waitlist entries become accounts only through an invite issued from the admin UI. Signup without a valid invite is refused on the server.
+
+  - id: pm.analytics
+    topic: analytics
+    prompt: Do you want to measure how people use the product?
+    why: >
+      Product analytics is useful and easy to do badly: personal data in event properties,
+      tracking before consent. Deciding yes sets up one track() helper and a rule about what may
+      go in it.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: posthog
+        label: Yes, with product analytics
+        recommended: true
+        consequence: >
+          PostHog behind lib/analytics.ts, identified by an opaque user id, events typed in one
+          file, and a rule banning free-text properties.
+        verifier: advisory
+        actions:
+          - type: add_dependency
+            packages: [posthog-js, posthog-node]
+          - type: write_file
+            path: lib/analytics.ts
+            template: analytics-posthog
+          - type: write_file
+            path: lib/analytics-events.ts
+            template: analytics-events
+          - type: add_env
+            name: NEXT_PUBLIC_POSTHOG_KEY
+            example: phc_
+            secret: false
+          - type: add_env
+            name: NEXT_PUBLIC_POSTHOG_HOST
+            example: https://eu.i.posthog.com
+            secret: false
+          - type: add_rule
+            text: Analytics events are declared in lib/analytics-events.ts and sent through track(). Properties never include email, name, free text or content; only ids and enums.
+      - value: none
+        label: No
+        consequence: Nothing is tracked. Server logs remain the only signal.
+        verifier: advisory
+        actions: []
+
+  - id: pm.flags
+    topic: feature flags
+    prompt: Do you want to release features to some people before everyone?
+    why: >
+      Feature flags let risky work merge early behind a switch. Database-backed flags need no
+      external service and can be flipped from the admin UI.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: db-flags
+        label: Yes, with switches I control
+        recommended: true
+        consequence: >
+          A feature_flags table, lib/flags.ts with isEnabled(flag, context), and an admin page
+          to flip them. Flags are read on the server.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: db/schema/flags.ts
+            template: schema-flags
+          - type: write_file
+            path: lib/flags.ts
+            template: flags
+          - type: add_rule
+            text: New risky features ship behind a flag from lib/flags.ts, read on the server. Remove the flag within two releases of full rollout.
+      - value: none
+        label: No, everything ships to everyone
+        consequence: No flags. Incomplete work stays on a branch.
+        verifier: advisory
+        actions: []
+
+  - id: pm.privacy
+    topic: privacy
+    prompt: Will you have users in the EU or UK?
+    why: >
+      Yes means consent before non-essential cookies, the ability to export and delete a
+      person's data, and a documented retention period. All three are small on day one and a
+      quarter of work when a request arrives.
+    phrase_hint: Keep as is.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: none
+    options:
+      - value: gdpr
+        label: Yes
+        recommended: true
+        consequence: >
+          Consent banner gating analytics, account export and deletion endpoints, a retention
+          note in DECISIONS.md, and a test that deletion removes the user's rows.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: components/consent-banner.tsx
+            template: consent-banner
+          - type: write_file
+            path: app/(app)/account/export/route.ts
+            template: account-export
+          - type: write_file
+            path: lib/account-deletion.ts
+            template: account-deletion
+          - type: write_file
+            path: tests/privacy/deletion.test.ts
+            template: test-account-deletion
+          - type: add_check
+            name: privacy
+            command: vitest run tests/privacy
+            stage: ci
+          - type: add_rule
+            text: Non-essential scripts and analytics load only after consent. Every table holding personal data is listed in lib/account-deletion.ts so deletion is complete.
+          - type: record_note
+            text: Retention period is undecided. Record it here and in the privacy policy before launch.
+      - value: none
+        label: No, or not yet
+        consequence: No consent flow. Deletion still exists as a helper because it is cheap and inevitable.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: lib/account-deletion.ts
+            template: account-deletion
+          - type: add_rule
+            text: Every table holding personal data is listed in lib/account-deletion.ts, even without a compliance requirement.
+
+  - id: pm.email
+    topic: email
+    prompt: Will the product send emails, such as invites or receipts?
+    why: >
+      Transactional email needs a provider, a sender domain and templates. Magic-link sign-in
+      and invites both depend on it.
+    phrase_hint: Give one example email this project would send.
+    default: none
+    options:
+      - value: resend
+        label: Yes
+        recommended: true
+        consequence: >
+          Resend behind lib/email.ts with React Email templates, a dev mode that logs instead of
+          sending, and a sender address in env.
+        verifier: advisory
+        actions:
+          - type: add_dependency
+            packages: [resend, "@react-email/components"]
+          - type: write_file
+            path: lib/email.ts
+            template: email-resend
+          - type: write_file
+            path: emails/welcome.tsx
+            template: email-welcome
+          - type: add_env
+            name: RESEND_API_KEY
+            example: ""
+            secret: true
+          - type: add_env
+            name: EMAIL_FROM
+            example: App <hello@example.com>
+            secret: false
+          - type: add_rule
+            text: Email goes through send() in lib/email.ts with a template from emails/. In development, email is logged, never sent.
+      - value: none
+        label: No
+        consequence: No provider. Features that need email are not applicable.
+        verifier: advisory
+        actions: []

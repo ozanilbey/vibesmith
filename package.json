@@ -1,0 +1,32 @@
+{
+  "name": "create-claude-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scaffolding CLI for engineers who distrust vibe-coding. The model asks, rules decide; Claude Code hooks enforce.",
+  "type": "module",
+  "bin": { "create-claude-app": "./bin/create-claude-app.mjs" },
+  "files": ["bin", "dist", "questions", "templates", "schema"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "tsup src/cli.ts --format esm --target node20 --clean --sourcemap",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate": "node scripts/validate.mjs",
+    "build:docs": "node scripts/build-docs.mjs",
+    "check": "npm run validate && npm run build:docs && git diff --exit-code templates/MANIFEST.md docs/defaults.md docs/bank.md && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.11.0",
+    "ajv": "^8.17.1",
+    "picocolors": "^1.1.1",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}

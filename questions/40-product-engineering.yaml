@@ -1,0 +1,567 @@
+domain: product-engineering
+title: Product engineering
+order: 40
+description: >
+  The architectural decisions an agent otherwise makes implicitly on day one and you discover on
+  day four. Each one is phrased as a product question because the engineer knows what SSR is;
+  what they forget is to decide it before the agent does.
+
+gate:
+  id: pe.gate
+  prompt: Which architecture decisions do you want to handle now?
+  skip_note: >
+    Safe minimums applied: server-rendered public pages, email and password auth, single-user
+    accounts, Postgres via Drizzle, no uploads, no realtime, one language, no public API. Each is
+    recorded as defaulted in DECISIONS.md.
+
+questions:
+  - id: pe.rendering
+    topic: search
+    prompt: Should people be able to find your public pages through Google?
+    why: >
+      Decides server versus client rendering for public routes. An agent left alone builds a
+      client-rendered app, and search engines index an empty shell. Switching later means
+      rewriting data fetching on every public page.
+    phrase_hint: >
+      Replace "public pages" with the project's main public entity in plural, for example
+      "model pages" or "recipe pages". Keep the yes/no framing.
+    default: ssr
+    options:
+      - value: ssr
+        label: Yes, public pages must be indexable
+        recommended: true
+        consequence: >
+          Public routes live in app/(public) and are server components. A hook refuses any
+          edit that adds "use client" there; a check renders each public route without
+          JavaScript and fails if the main content is missing.
+        verifier: blocked
+        actions:
+          - type: add_hook
+            event: PreToolUse
+            matcher: Edit|Write
+            script: hook-no-client-in-public
+            blocks: true
+          - type: write_file
+            path: app/(public)/layout.tsx
+            template: public-layout
+          - type: write_file
+            path: app/robots.ts
+            template: robots
+          - type: write_file
+            path: app/sitemap.ts
+            template: sitemap
+          - type: write_file
+            path: tests/rendering/no-js.spec.ts
+            template: test-public-no-js
+          - type: write_file
+            path: scripts/check-ssr.mjs
+            template: check-ssr
+          - type: add_check
+            name: ssr
+            command: node scripts/check-ssr.mjs
+            stage: ci
+          - type: add_rule
+            text: Routes under app/(public) are server components. Never add "use client" to a page or layout there; push interactivity into leaf components.
+          - type: add_rule
+            text: Every public entity page exports generateMetadata and is listed in app/sitemap.ts.
+      - value: spa
+        label: No, it is an app behind a login
+        consequence: >
+          Public routes are limited to marketing and auth pages. Everything else is client
+          rendered inside app/(app) with a shared client shell. robots.txt disallows the app.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: app/(app)/layout.tsx
+            template: app-shell-layout
+          - type: write_file
+            path: app/robots.ts
+            template: robots-disallow-app
+          - type: add_rule
+            text: Routes under app/(app) are not indexed and may be client components. Do not put product content there that should be found by search.
+
+  - id: pe.auth
+    topic: sign-in
+    prompt: How do people sign in?
+    why: >
+      Auth structure is the second thing agents improvise. Choosing the mechanism now fixes the
+      session model, the user table and where authorization checks live.
+    phrase_hint: >
+      Mention the project's user type ("sellers", "students") in the prompt. Do not change the
+      three options.
+    default: email-password
+    options:
+      - value: email-password
+        label: Email and password, with social sign-in later
+        recommended: true
+        consequence: >
+          Better Auth with the email/password plugin, sessions in Postgres, a users table owned
+          by auth. Protected routes redirect; a test proves it.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [better-auth]
+          - type: write_file
+            path: lib/auth.ts
+            template: better-auth-server
+          - type: write_file
+            path: lib/auth-client.ts
+            template: better-auth-client
+          - type: write_file
+            path: app/api/auth/[...all]/route.ts
+            template: better-auth-route
+          - type: write_file
+            path: db/schema/auth.ts
+            template: better-auth-schema
+          - type: write_file
+            path: tests/auth/protected-redirect.spec.ts
+            template: test-protected-redirect
+          - type: add_env
+            name: BETTER_AUTH_SECRET
+            example: ""
+            secret: true
+          - type: add_env
+            name: BETTER_AUTH_URL
+            example: http://localhost:3000
+            secret: false
+          - type: add_check
+            name: auth
+            command: playwright test tests/auth
+            stage: ci
+          - type: add_rule
+            text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
+      - value: magic-link
+        label: Email magic links, no passwords
+        consequence: >
+          Better Auth with the magic-link plugin. Requires a transactional email provider; the
+          product-management email question is implied to "resend".
+        verifier: gate
+        implies:
+          - question: pm.email
+            value: resend
+        actions:
+          - type: add_dependency
+            packages: [better-auth]
+          - type: write_file
+            path: lib/auth.ts
+            template: better-auth-magic-link
+          - type: write_file
+            path: lib/auth-client.ts
+            template: better-auth-client
+          - type: write_file
+            path: app/api/auth/[...all]/route.ts
+            template: better-auth-route
+          - type: write_file
+            path: db/schema/auth.ts
+            template: better-auth-schema
+          - type: write_file
+            path: tests/auth/protected-redirect.spec.ts
+            template: test-protected-redirect
+          - type: add_env
+            name: BETTER_AUTH_SECRET
+            example: ""
+            secret: true
+          - type: add_env
+            name: BETTER_AUTH_URL
+            example: http://localhost:3000
+            secret: false
+          - type: add_check
+            name: auth
+            command: playwright test tests/auth
+            stage: ci
+          - type: add_rule
+            text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
+      - value: none
+        label: No accounts, it is a public tool
+        consequence: >
+          No auth tables, no sessions. Anything that later needs identity must come back to this
+          decision. Tenancy and administration questions become not applicable.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: This project has no user accounts by decision. Do not add a login, a users table or per-user storage without revisiting DECISIONS.md.
+
+  - id: pe.tenancy
+    topic: teams
+    prompt: Do customers work in shared teams, or alone?
+    why: >
+      Multi-tenancy is the hardest thing to retrofit. If a team can ever exist, every table and
+      every query needs an organisation boundary from the first migration.
+    phrase_hint: >
+      Use the project's word for a group: "agency", "school", "workspace". Keep "alone" as the
+      second option.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: single
+    options:
+      - value: teams
+        label: In teams, and data must stay inside the team
+        recommended: true
+        consequence: >
+          organisations and memberships tables, an active organisation in the session, every
+          domain table carries organisation_id, and a test tries to read another tenant's row
+          and must fail. Roles become required.
+        verifier: gate
+        implies:
+          - question: ad.roles
+            value: roles
+        actions:
+          - type: write_file
+            path: db/schema/organisations.ts
+            template: schema-organisations
+          - type: write_file
+            path: lib/tenant.ts
+            template: tenant-scope
+          - type: write_file
+            path: tests/tenancy/isolation.test.ts
+            template: test-tenant-isolation
+          - type: add_check
+            name: tenancy
+            command: vitest run tests/tenancy
+            stage: ci
+          - type: add_rule
+            text: Every domain table has organisation_id. Every query is built through withTenant() from lib/tenant.ts. A query without a tenant scope is a bug, not a shortcut.
+          - type: add_rule
+            text: New tables get a tenancy isolation test case in tests/tenancy before they get a UI.
+      - value: single
+        label: Alone, each person has their own account
+        consequence: >
+          Domain tables carry user_id. Queries are scoped by the session user. Upgrading to
+          teams later means a migration that introduces organisations and backfills one per user.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/tenant.ts
+            template: user-scope
+          - type: write_file
+            path: tests/tenancy/isolation.test.ts
+            template: test-user-isolation
+          - type: add_check
+            name: tenancy
+            command: vitest run tests/tenancy
+            stage: ci
+          - type: add_rule
+            text: Every domain table has user_id and every query goes through withOwner() from lib/tenant.ts.
+
+  - id: pe.database
+    topic: database
+    prompt: Will this run as a real service with its own database, or stay a local tool?
+    why: >
+      Postgres is the default for anything with users. SQLite is right for a local-only tool and
+      wrong for anything that will be deployed, because concurrent writes and hosting both hurt.
+    phrase_hint: Keep as is; only rephrase "real service" using the project's own description.
+    default: postgres
+    options:
+      - value: postgres
+        label: A deployed service
+        recommended: true
+        consequence: >
+          Drizzle ORM over Postgres, migrations generated and committed, a check that the schema
+          and migrations agree. Local Postgres via docker compose.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [drizzle-orm, postgres]
+          - type: add_dependency
+            packages: [drizzle-kit]
+            dev: true
+          - type: write_file
+            path: drizzle.config.ts
+            template: drizzle-config-postgres
+          - type: write_file
+            path: db/index.ts
+            template: db-client-postgres
+          - type: write_file
+            path: db/schema/index.ts
+            template: db-schema-index
+          - type: write_file
+            path: docker-compose.yml
+            template: compose-postgres
+          - type: add_script
+            name: db:generate
+            command: drizzle-kit generate
+          - type: add_script
+            name: db:migrate
+            command: drizzle-kit migrate
+          - type: add_script
+            name: db:studio
+            command: drizzle-kit studio
+          - type: add_env
+            name: DATABASE_URL
+            example: postgres://app:app@localhost:5432/app
+            secret: true
+          - type: add_check
+            name: migrations
+            command: drizzle-kit check
+            stage: ci
+          - type: add_rule
+            text: Schema changes are made in db/schema and turned into a migration with `npm run db:generate` in the same commit. Never edit an applied migration.
+      - value: sqlite
+        label: A local tool on one machine
+        consequence: >
+          Drizzle over SQLite in a local file. Not deployable as is; the hosting question is
+          implied to "none".
+        verifier: gate
+        implies:
+          - question: do.hosting
+            value: none
+        actions:
+          - type: add_dependency
+            packages: [drizzle-orm, better-sqlite3]
+          - type: add_dependency
+            packages: [drizzle-kit, "@types/better-sqlite3"]
+            dev: true
+          - type: write_file
+            path: drizzle.config.ts
+            template: drizzle-config-sqlite
+          - type: write_file
+            path: db/index.ts
+            template: db-client-sqlite
+          - type: write_file
+            path: db/schema/index.ts
+            template: db-schema-index
+          - type: add_script
+            name: db:generate
+            command: drizzle-kit generate
+          - type: add_script
+            name: db:migrate
+            command: drizzle-kit migrate
+          - type: add_env
+            name: DATABASE_URL
+            example: file:./data/app.db
+            secret: false
+          - type: add_check
+            name: migrations
+            command: drizzle-kit check
+            stage: ci
+          - type: add_rule
+            text: This project targets SQLite on one machine by decision. Do not add deployment config without revisiting DECISIONS.md.
+
+  - id: pe.uploads
+    topic: uploads
+    prompt: Do people upload files, such as images or documents?
+    why: >
+      Agents store uploads in the repo or in public/ and validate nothing. Deciding now gives you
+      object storage, server-side type and size checks, and signed URLs.
+    phrase_hint: Name the kind of file the project would take, for example "model weights" or "logos".
+    default: none
+    options:
+      - value: object-storage
+        label: Yes
+        recommended: true
+        consequence: >
+          S3-compatible storage behind lib/storage.ts, uploads via signed URLs, a zod schema
+          for allowed types and size, and a test that rejects a disallowed type.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"]
+          - type: write_file
+            path: lib/storage.ts
+            template: storage-s3
+          - type: write_file
+            path: lib/upload-policy.ts
+            template: upload-policy
+          - type: write_file
+            path: tests/uploads/policy.test.ts
+            template: test-upload-policy
+          - type: add_env
+            name: S3_BUCKET
+            example: app-uploads
+            secret: false
+          - type: add_env
+            name: S3_REGION
+            example: eu-central-1
+            secret: false
+          - type: add_env
+            name: S3_ACCESS_KEY_ID
+            example: ""
+            secret: true
+          - type: add_env
+            name: S3_SECRET_ACCESS_KEY
+            example: ""
+            secret: true
+          - type: add_check
+            name: uploads
+            command: vitest run tests/uploads
+            stage: ci
+          - type: add_rule
+            text: Files go to object storage through lib/storage.ts, never to the filesystem or public/. Type and size are validated server-side with lib/upload-policy.ts before a signed URL is issued.
+      - value: none
+        label: No
+        consequence: No storage client. Adding uploads later means answering this question first.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: No file uploads by decision. Do not accept multipart bodies or write to public/ without revisiting DECISIONS.md.
+
+  - id: pe.realtime
+    topic: realtime
+    prompt: Do people need to see changes from others without refreshing?
+    why: >
+      Realtime decides hosting constraints and a lot of client complexity. Most products need
+      none; of those that do, server-sent events cover the majority without a socket server.
+    phrase_hint: Give a concrete example from the project, such as "see a new bid appear".
+    default: none
+    options:
+      - value: none
+        label: No, refreshing is fine
+        recommended: true
+        consequence: Plain request and response. Nothing to run or scale.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: No realtime by decision. Do not add polling loops or sockets; use router.refresh() after mutations.
+      - value: sse
+        label: Yes, one-way updates from the server are enough
+        consequence: >
+          A server-sent events route under app/api/events with a small subscribe helper. Works on
+          serverless hosts with streaming.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: app/api/events/route.ts
+            template: sse-route
+          - type: write_file
+            path: lib/events.ts
+            template: sse-client
+          - type: add_rule
+            text: Live updates flow through the SSE route in app/api/events. Do not add a WebSocket server.
+      - value: websocket
+        label: Yes, two-way and low latency
+        consequence: >
+          A separate WebSocket process, which rules out purely serverless hosting; the hosting
+          question is implied to "docker".
+        verifier: advisory
+        implies:
+          - question: do.hosting
+            value: docker
+        actions:
+          - type: add_dependency
+            packages: [ws]
+          - type: add_dependency
+            packages: ["@types/ws"]
+            dev: true
+          - type: write_file
+            path: server/ws.ts
+            template: ws-server
+          - type: add_script
+            name: ws
+            command: tsx server/ws.ts
+          - type: add_rule
+            text: Realtime goes through server/ws.ts. Authenticate the socket with the same session as HTTP; never trust a user id from the socket payload.
+
+  - id: pe.i18n
+    topic: languages
+    prompt: Will the interface exist in more than one language?
+    why: >
+      Hardcoded strings are the cheapest thing to avoid on day one and the most tedious to
+      extract later. One language is a fine answer; "maybe later" is the expensive one.
+    phrase_hint: Keep as is.
+    default: single
+    options:
+      - value: single
+        label: One language
+        recommended: true
+        consequence: >
+          No i18n library. Strings may be inline. Locale-sensitive formatting still goes through
+          Intl so numbers and dates are right.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: Single language by decision. Format dates, numbers and currency with Intl, never by hand, so adding locales later is a library change rather than a rewrite.
+      - value: multi
+        label: More than one language
+        consequence: >
+          next-intl with locale-prefixed routes, messages in messages/<locale>.json, and a lint
+          rule that flags string literals in JSX.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [next-intl]
+          - type: add_dependency
+            packages: [eslint-plugin-i18next]
+            dev: true
+          - type: write_file
+            path: i18n/request.ts
+            template: next-intl-request
+          - type: write_file
+            path: i18n/routing.ts
+            template: next-intl-routing
+          - type: write_file
+            path: messages/en.json
+            template: messages-en
+          - type: write_file
+            path: config/eslint/i18next.mjs
+            template: eslint-i18next
+          - type: add_check
+            name: lint
+            command: eslint . --max-warnings 0
+            stage: both
+          - type: add_rule
+            text: All user-facing text goes through next-intl messages. No string literals in JSX; the lint check enforces it.
+          - type: record_note
+            text: >
+              The lint check will flag the literal strings in create-next-app's starter app/page.tsx
+              until it is rewritten with messages; that is the rule working. Also wrap next.config.ts
+              with createNextIntlPlugin and add the locale middleware as described in i18n/request.ts.
+
+  - id: pe.api
+    topic: public API
+    prompt: Will other developers build on top of your product through an API?
+    why: >
+      A public API changes how you version, document and authenticate. Deciding yes puts
+      everything under /api/v1 with an OpenAPI document that is generated from the same zod
+      schemas the handlers use, so docs cannot drift from behaviour.
+    phrase_hint: Mention who the third-party developers would be for this project.
+    default: none
+    options:
+      - value: none
+        label: No, the UI is the only client
+        recommended: true
+        consequence: >
+          Server actions for mutations, route handlers only for webhooks and auth. No versioning.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: No public API by decision. Use server actions for mutations. Route handlers are reserved for auth, webhooks and streaming.
+      - value: rest-openapi
+        label: Yes, a versioned REST API with docs
+        consequence: >
+          Handlers under app/api/v1, zod schemas shared with the UI, an OpenAPI document
+          generated at build time, API keys as a first-class credential, and a check that the
+          generated document is valid and committed.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [zod-openapi]
+          - type: add_dependency
+            packages: ["@redocly/cli"]
+            dev: true
+          - type: write_file
+            path: app/api/v1/openapi.ts
+            template: openapi-registry
+          - type: write_file
+            path: app/api/v1/health/route.ts
+            template: api-health
+          - type: write_file
+            path: lib/api-keys.ts
+            template: api-keys
+          - type: write_file
+            path: db/schema/api-keys.ts
+            template: schema-api-keys
+          - type: write_file
+            path: scripts/generate-openapi.mjs
+            template: generate-openapi
+          - type: add_script
+            name: api:docs
+            command: node scripts/generate-openapi.mjs
+          - type: add_check
+            name: openapi
+            command: npm run api:docs && redocly lint public/openapi.json && git diff --exit-code public/openapi.json
+            stage: ci
+          - type: add_rule
+            text: Public endpoints live under app/api/v1 and are registered in app/api/v1/openapi.ts with their zod schemas. Breaking changes require a new version prefix, never an edit in place.
+          - type: add_rule
+            text: API requests authenticate with an API key through lib/api-keys.ts, scoped to the same tenant rules as the UI.

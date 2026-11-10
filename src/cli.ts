@@ -1,0 +1,415 @@
+#!/usr/bin/env node
+// create-claude-app: the model asks, rules decide, Claude Code hooks enforce. See docs/flow.md.
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import * as p from "@clack/prompts";
+import pc from "picocolors";
+import YAML from "yaml";
+import { renderClaudeMd, renderDecisionsMd, type RunMeta } from "./aggregate.js";
+import { buildPlan, type Plan } from "./apply.js";
+import { BankError, gatedDomains, loadBank } from "./bank.js";
+import { materialize } from "./materialize.js";
+import { claudeBinary, claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
+import { fixedBuildPromptHeader, offlineAdapter, templatedBuildPrompt, type ModelAdapter, type SelectResult } from "./model/index.js";
+import { answer, createRun, estimateRemaining, finalize, nextQuestion, requiresState, selectDomain, skipDomain } from "./resolve.js";
+import { formatProject, npmInstall, runCheck, runScaffold } from "./scaffold.js";
+import type { Bank, Depth, Domain, Question, RunState } from "./types.js";
+
+const { values: flags, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    depth: { type: "string" },
+    yes: { type: "boolean", default: false },
+    domains: { type: "string" },
+    answers: { type: "string" },
+    "dry-run": { type: "boolean", default: false },
+    offline: { type: "boolean", default: false },
+    "no-scaffold": { type: "boolean", default: false },
+    "no-install": { type: "boolean", default: false },
+    build: { type: "boolean", default: false },
+    dir: { type: "string" },
+    help: { type: "boolean", short: "h", default: false },
+  },
+});
+
+if (flags.help) {
+  console.log(`create-claude-app <name> ["idea"]
+
+  --depth quick|standard|thorough   how many questions (default: asked)
+  --yes                             accept every recommended answer, no prompts
+  --domains pm,ad,ds,pe,do          only these domains; others take defaults
+  --answers decisions.json          replay a previous run, non-interactive
+  --dry-run                         plan only; write nothing
+  --offline                         do not use a model even if one is available
+  --no-scaffold                     skip create-next-app (for tests)
+  --no-install                      skip npm install and the final check
+  --build                           hand off to claude in build mode instead of plan mode
+  --dir <path>                      parent directory (default: cwd)
+
+Model: Claude Code (\`claude -p\`, your existing login) when installed, otherwise offline with
+generic wording. Set CLAUDE_BIN to point at another binary. The model never decides anything.
+`);
+  process.exit(0);
+}
+
+const DOMAIN_ALIASES: Record<string, string> = { pm: "product-management", ad: "administration", ds: "design", pe: "product-engineering", do: "devops" };
+
+async function main() {
+  p.intro(pc.bgCyan(pc.black(" create-claude-app ")) + pc.dim("  the model asks, rules decide, hooks enforce"));
+
+  let bank: Bank;
+  try {
+    bank = await loadBank();
+  } catch (e) {
+    p.cancel(e instanceof BankError ? e.message : String(e));
+    process.exit(1);
+  }
+  await applyUserDefaults(bank);
+
+  // 0. Idea and name
+  let name = positionals[0];
+  let idea = positionals[1];
+  if (!idea) {
+    const v = await p.text({ message: "What are you building? One line.", placeholder: "a marketplace where researchers publish and sell fine-tuned models", validate: (s) => (s && s.trim().length > 8 ? undefined : "Say a little more; the questions depend on it.") });
+    bail(v);
+    idea = String(v).trim();
+  }
+  if (!name) {
+    const v = await p.text({ message: "Project folder name", initialValue: slug(idea), validate: (s) => (/^[a-z0-9][a-z0-9-]*$/.test(s ?? "") ? undefined : "lowercase letters, digits and dashes") });
+    bail(v);
+    name = String(v).trim();
+  }
+  const targetDir = resolve(flags.dir ?? process.cwd(), name);
+  if (existsSync(targetDir) && !flags["dry-run"]) {
+    p.cancel(`${targetDir} already exists.`);
+    process.exit(1);
+  }
+
+  // 0b. Depth
+  let depth = flags.depth as Depth | undefined;
+  if (!depth && !flags.yes && !flags.answers) {
+    const v = await p.select<Depth>({
+      message: "How thorough?",
+      options: [
+        { value: "standard", label: "Standard", hint: "each area shows its topics, pre-ticked for your idea" },
+        { value: "quick", label: "Quick", hint: "only the essentials, 5 to 8 questions, the rest defaults" },
+        { value: "thorough", label: "Thorough", hint: "every question, about 37" },
+      ],
+    });
+    bail(v);
+    depth = v as Depth;
+  }
+  depth ??= "standard";
+
+  // 2. Model
+  const model = await pickModel(flags.offline);
+  if (model.name === "offline") p.log.info(pc.dim(flags.offline ? "Offline by request; generic wording." : "Claude Code (claude) not found; running offline with generic wording."));
+  else p.log.info(pc.dim(`Model: ${model.name}. It picks and words questions; it decides nothing.`));
+
+  // 3. Select
+  let selection: SelectResult | null = null;
+  if (model.name !== "offline") {
+    const s = p.spinner();
+    s.start("Reading your idea");
+    selection = await model.select(idea, bank);
+    s.stop(selection ? `Pre-selected ${selection.ask.length} of ${bank.questions.size} questions for this idea` : "Could not classify questions; everything pre-ticked");
+  }
+
+  // Replay
+  const run = createRun(bank);
+  if (flags.answers) {
+    const data = JSON.parse(await readFile(flags.answers, "utf8")) as { decisions: { id: string; value: string; status: string }[] };
+    for (const d of data.decisions) if (d.status === "answered" && bank.questions.has(d.id)) answer(bank, run, d.id, d.value);
+  }
+
+  const onlyDomains = flags.domains ? new Set(flags.domains.split(",").map((d) => DOMAIN_ALIASES[d.trim()] ?? d.trim())) : null;
+  const phrased = new Map<string, { prompt: string; labels: Map<string, string> }>();
+  let acceptAllRun = flags.yes || Boolean(flags.answers);
+
+  // 4. Domain by domain
+  for (const domain of gatedDomains(bank)) {
+    if (onlyDomains && !onlyDomains.has(domain.domain)) {
+      skipDomain(bank, run, domain.domain);
+      continue;
+    }
+    const preTicked = preTick(domain, selection, depth);
+    if (acceptAllRun) {
+      selectDomain(bank, run, domain.domain, preTicked);
+    } else {
+      const decided = domain.questions.filter((q) => run.decisions.has(q.id));
+      if (decided.length) p.log.step(pc.dim(`Already decided: ${decided.map((q) => `${q.topic} (${run.decisions.get(q.id)!.value}, ${run.decisions.get(q.id)!.status === "implied" ? "from " + run.decisions.get(q.id)!.source : "answered"})`).join(", ")}`));
+      const askable = domain.questions.filter((q) => !run.decisions.has(q.id));
+      if (!askable.length) continue;
+      const v = await p.multiselect<string>({
+        message: `${domain.gate!.prompt} ${pc.dim("(space to toggle, a for all, enter to continue; none = skip)")}`,
+        options: askable.map((q) => ({ value: q.id, label: q.topic, hint: hintFor(q, selection) })),
+        initialValues: preTicked.filter((id) => askable.some((q) => q.id === id)),
+        required: false,
+      });
+      bail(v);
+      const chosen = v as string[];
+      if (!chosen.length) {
+        skipDomain(bank, run, domain.domain);
+        p.log.info(pc.dim(domain.gate!.skip_note.trim().replace(/\s+/g, " ")));
+        continue;
+      }
+      selectDomain(bank, run, domain.domain, chosen);
+    }
+
+    // Questions of this domain (plus any pulled forward)
+    let acceptDomain = acceptAllRun;
+    let asked = 0;
+    for (;;) {
+      const next = nextQuestion(bank, run);
+      if (!next) break;
+      const q = next.question;
+      if (acceptDomain) {
+        answer(bank, run, q.id, recommended(q));
+        continue;
+      }
+      asked++;
+      const remaining = estimateRemaining(bank, run);
+      if (next.pulledForwardBy) p.log.step(pc.dim(`Asked now because ${bank.questions.get(next.pulledForwardBy)!.question.topic} depends on it:`));
+      const text = await phraseQuestion(model, idea, q, phrased);
+      const opts = [...q.options].sort((a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)));
+      const v = await p.select<string>({
+        message: `${pc.dim(`${asked} of ~${asked + remaining}`)}  ${text.prompt}`,
+        options: [
+          ...opts.map((o) => ({ value: o.value, label: `${text.labels.get(o.value) ?? o.label}${o.recommended ? pc.green(" (recommended)") : ""}`, hint: oneLine(o.consequence) + pc.dim(`  [${o.verifier}]`) })),
+          { value: "__default", label: pc.dim(`Use the default (${q.default})`), hint: "the safe minimum" },
+          { value: "__why", label: pc.dim("Why is this asked?"), hint: "show the reasoning, then ask again" },
+          { value: "__domain", label: pc.dim("Accept recommended for the rest of this area") },
+          { value: "__run", label: pc.dim("Accept recommended for everything else") },
+        ],
+      });
+      bail(v);
+      const choice = String(v);
+      if (choice === "__why") {
+        p.note(oneLine(q.why), q.topic);
+        asked--;
+        continue;
+      }
+      if (choice === "__default") answer(bank, run, q.id, q.default);
+      else if (choice === "__domain") {
+        acceptDomain = true;
+        answer(bank, run, q.id, recommended(q));
+      } else if (choice === "__run") {
+        acceptAllRun = acceptDomain = true;
+        answer(bank, run, q.id, recommended(q));
+      } else answer(bank, run, q.id, choice);
+    }
+  }
+
+  // 5. Resolve and review
+  finalize(bank, run);
+  if (!acceptAllRun) await review(bank, run, model, idea, phrased);
+  const plan = buildPlan(bank, run);
+  const meta: RunMeta = { name, idea, depth, model: model.name, createdAt: new Date().toISOString().slice(0, 10) };
+
+  const counts = { answered: 0, implied: 0, defaulted: 0, "not-applicable": 0 };
+  for (const d of run.decisions.values()) counts[d.status]++;
+  p.log.success(`${bank.questions.size} decisions: ${counts.answered} answered, ${counts.implied} implied, ${counts.defaulted} defaulted, ${counts["not-applicable"]} not applicable. ${plan.checks.size} checks, ${plan.hooks.length} hooks, ${plan.denies.length} denials.`);
+
+  if (flags["dry-run"]) {
+    p.note([...plan.files.keys()].sort().join("\n"), `Would write ${plan.files.size} files into ${targetDir}`);
+    p.outro("Dry run. Nothing written.");
+    return;
+  }
+
+  // 6, 7, 8. Scaffold and write
+  const s = p.spinner();
+  if (!flags["no-scaffold"]) {
+    s.start("Running create-next-app");
+    try {
+      await runScaffold(plan.scaffold, targetDir, name, () => {});
+      s.stop("Scaffolded with create-next-app");
+    } catch (e) {
+      s.stop("create-next-app failed");
+      p.cancel(e instanceof Error ? e.message : String(e));
+      process.exit(1);
+    }
+  } else {
+    await mkdir(targetDir, { recursive: true });
+  }
+  s.start("Writing decisions, rules, checks and hooks");
+  const result = await materialize(targetDir, bank, run, plan, meta);
+  s.stop(`Wrote ${result.written.length} files`);
+  if (result.skippedMissingTemplates.length) p.log.warn(`${result.skippedMissingTemplates.length} templates are not in this version yet; listed in DECISIONS.md under "Not yet generated".`);
+
+  // 9, 10. Install and verify
+  if (!flags["no-install"]) {
+    s.start("npm install");
+    try {
+      await npmInstall(targetDir);
+      s.stop("Dependencies installed");
+    } catch (e) {
+      s.stop("npm install failed");
+      p.log.error(e instanceof Error ? e.message.slice(-1500) : String(e));
+    }
+    s.start("Formatting");
+    await formatProject(targetDir);
+    s.stop("Formatted");
+    s.start("npm run check on the fresh scaffold");
+    const check = await runCheck(targetDir);
+    s.stop(check.ok ? "All checks pass on the fresh scaffold" : "Some checks fail on the fresh scaffold");
+    if (!check.ok) p.log.warn("That is a scaffold bug, not yours. Output:\n" + pc.dim(check.output.slice(-2000)));
+  }
+
+  // 11. Build prompt
+  s.start("Writing BUILD_PROMPT.md");
+  const decisionsMd = renderDecisionsMd(bank, run, plan, meta);
+  const rulesMd = renderClaudeMd(plan);
+  let body = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
+  body = body ? fixedBuildPromptHeader(name) + body.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, summary(bank, run));
+  await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
+  s.stop("BUILD_PROMPT.md written" + (model.name === "offline" ? pc.dim(" (templated; no model)") : ""));
+
+  // 12. Hand off
+  const handoff = `claude${flags.build ? "" : " --permission-mode plan"} "$(cat BUILD_PROMPT.md)"`;
+  p.note([`cd ${name}`, "cat DECISIONS.md    # what was decided and why", "npm run check       # the gates", handoff, "                    # start Claude Code with the build prompt" + (flags.build ? "" : " (plan mode; --build skips it)")].join("\n"), "Next");
+  if (!flags.yes && !flags.answers && (await claudeCodeAvailable())) {
+    const go = await p.confirm({ message: `Launch Claude Code in the project now with the build prompt${flags.build ? "" : ", in plan mode"}?`, initialValue: true });
+    if (go === true) {
+      p.outro("Handing off to claude.");
+      const args = flags.build ? [body] : ["--permission-mode", "plan", body];
+      const child = spawn(claudeBinary(), args, { cwd: targetDir, stdio: "inherit" });
+      await new Promise((r) => child.on("close", r));
+      return;
+    }
+  }
+  p.outro(`Done. ${pc.dim("However many questions you answered, it decided.")}`);
+}
+
+// --- helpers
+
+function bail(v: unknown): asserts v is string | string[] | boolean {
+  if (p.isCancel(v)) {
+    p.cancel("Stopped. Nothing was written.");
+    process.exit(0);
+  }
+}
+
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 3).join("-") || "app";
+}
+
+function oneLine(s: string): string {
+  return s.trim().replace(/\s+/g, " ");
+}
+
+function recommended(q: Question): string {
+  return q.options.find((o) => o.recommended)!.value;
+}
+
+function hintFor(q: Question, selection: SelectResult | null): string | undefined {
+  if (!selection) return undefined;
+  const a = selection.ask.find((x) => x.id === q.id);
+  if (a) return (a.essential ? pc.yellow("essential: ") : "") + a.reason;
+  const s = selection.skip.find((x) => x.id === q.id);
+  return s ? pc.dim(`probably not: ${s.reason}`) : undefined;
+}
+
+function preTick(domain: Domain, selection: SelectResult | null, depth: Depth): string[] {
+  const all = domain.questions.map((q) => q.id);
+  // Without a model nothing can say what is essential: quick means defaults for everything,
+  // standard and thorough mean everything is ticked.
+  if (!selection) return depth === "quick" ? [] : all;
+  if (depth === "thorough") return all;
+  const ask = new Set(selection.ask.filter((a) => depth === "standard" || a.essential).map((a) => a.id));
+  return all.filter((id) => ask.has(id));
+}
+
+function summary(bank: Bank, run: RunState): string {
+  const lines: string[] = [];
+  for (const domain of bank.domains) for (const q of domain.questions) {
+    const d = run.decisions.get(q.id);
+    if (!d || d.status === "not-applicable") continue;
+    const o = q.options.find((x) => x.value === d.value)!;
+    lines.push(`- ${q.topic}: ${o.label} (${d.status}). ${oneLine(o.consequence)}`);
+  }
+  return lines.join("\n");
+}
+
+async function phraseQuestion(model: ModelAdapter, idea: string, q: Question, cache: Map<string, { prompt: string; labels: Map<string, string> }>) {
+  const hit = cache.get(q.id);
+  if (hit) return hit;
+  let out = { prompt: q.prompt, labels: new Map<string, string>() };
+  if (model.name !== "offline") {
+    const r = await model.phrase(idea, q);
+    if (r) out = { prompt: r.prompt, labels: new Map(r.options.map((o) => [o.value, o.label])) };
+  }
+  cache.set(q.id, out);
+  return out;
+}
+
+async function review(bank: Bank, run: RunState, model: ModelAdapter, idea: string, phrased: Map<string, { prompt: string; labels: Map<string, string> }>) {
+  for (;;) {
+    const rows: string[] = [];
+    const index: string[] = [];
+    for (const domain of bank.domains) for (const q of domain.questions) {
+      const d = run.decisions.get(q.id)!;
+      const status = d.status === "implied" ? pc.cyan(`implied by ${d.source}`) : d.status === "defaulted" ? pc.dim("defaulted") : d.status === "not-applicable" ? pc.dim("n/a") : pc.green("answered");
+      rows.push(`${String(index.length + 1).padStart(2)}. ${q.topic.padEnd(18)} ${d.value.padEnd(16)} ${status}`);
+      index.push(q.id);
+    }
+    p.note(rows.join("\n"), "Review");
+    const ok = await p.confirm({ message: "Apply these decisions?", initialValue: true });
+    bail(ok);
+    if (ok === true) return;
+    const which = await p.text({ message: "Number of the decision to change", validate: (s) => (/^\d+$/.test(s ?? "") && Number(s) >= 1 && Number(s) <= index.length ? undefined : `1 to ${index.length}`) });
+    bail(which);
+    const id = index[Number(which) - 1]!;
+    const q = bank.questions.get(id)!.question;
+    if (requiresState(bank, run, q) === "unmet") {
+      p.log.warn(`${q.topic} is not applicable because ${q.requires!.question} is ${run.decisions.get(q.requires!.question)!.value}. Change that first.`);
+      continue;
+    }
+    const text = await phraseQuestion(model, idea, q, phrased);
+    const v = await p.select<string>({ message: text.prompt, options: q.options.map((o) => ({ value: o.value, label: `${text.labels.get(o.value) ?? o.label}${o.recommended ? pc.green(" (recommended)") : ""}`, hint: oneLine(o.consequence) })) });
+    bail(v);
+    // Re-answering: drop decisions this one implied earlier so they can be recomputed.
+    for (const [k, d] of [...run.decisions]) if (d.status === "implied" && d.source === id) run.decisions.delete(k);
+    for (const [k, d] of [...run.decisions]) if (d.status === "defaulted" || d.status === "not-applicable") run.decisions.delete(k);
+    run.decisions.delete(id);
+    answer(bank, run, id, String(v));
+    finalize(bank, run);
+  }
+}
+
+async function pickModel(forceOffline: boolean): Promise<ModelAdapter> {
+  if (forceOffline) return offlineAdapter;
+  return (await claudeCodeAvailable()) ? claudeCodeAdapter() : offlineAdapter;
+}
+
+/** ~/.config/create-claude-app/defaults.yaml may override `default` and `recommended` per question. */
+async function applyUserDefaults(bank: Bank) {
+  try {
+    const text = await readFile(join(homedir(), ".config/create-claude-app/defaults.yaml"), "utf8");
+    const data = YAML.parse(text) as Record<string, { default?: string; recommended?: string }>;
+    let n = 0;
+    for (const [id, o] of Object.entries(data ?? {})) {
+      const q = bank.questions.get(id)?.question;
+      if (!q) continue;
+      if (o.default && q.options.some((x) => x.value === o.default)) {
+        q.default = o.default;
+        n++;
+      }
+      if (o.recommended && q.options.some((x) => x.value === o.recommended)) {
+        for (const x of q.options) x.recommended = x.value === o.recommended;
+        n++;
+      }
+    }
+    if (n) p.log.info(pc.dim(`Applied ${n} personal defaults from ~/.config/create-claude-app/defaults.yaml`));
+  } catch {
+    /* no file */
+  }
+}
+
+main().catch((e) => {
+  p.cancel(e instanceof Error ? e.message : String(e));
+  process.exit(1);
+});

@@ -1,0 +1,361 @@
+domain: administration
+title: Administration
+order: 20
+description: >
+  Internal tooling: who may do what, what gets recorded, and how you help a customer who locked
+  themselves out. Vibe-coded products never have this until the first support ticket, and by
+  then every mutation is a place to retrofit an authorization check.
+
+gate:
+  id: ad.gate
+  prompt: Which internal admin decisions do you want to handle now?
+  skip_note: >
+    Safe minimums applied: a role column with "member" and "admin", an audit log table and
+    helper, no admin UI, no impersonation, no exports, no moderation, soft deletes. The role
+    column and audit table exist because adding them later touches every table and every
+    mutation.
+
+questions:
+  - id: ad.roles
+    topic: roles
+    prompt: Do different people need different permissions?
+    why: >
+      Authorization logic is the persistent weak point of agent-built code because it is
+      application-specific. One authorize() helper, called in every mutation, is the fix, and
+      it needs a role model to call against.
+    phrase_hint: >
+      Name two roles that would exist in this project, such as "shop owner" and "staff".
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: admin-flag
+    options:
+      - value: roles
+        label: Yes, a few roles such as owner, admin and member
+        recommended: true
+        consequence: >
+          A role enum on membership (or user, for single-user products), lib/authz.ts with
+          authorize(user, action, resource), and a test that each role is refused what it should
+          be refused.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/authz.ts
+            template: authz-roles
+          - type: write_file
+            path: db/schema/roles.ts
+            template: schema-roles
+          - type: write_file
+            path: tests/authz/roles.test.ts
+            template: test-authz-roles
+          - type: add_check
+            name: authz
+            command: vitest run tests/authz
+            stage: ci
+          - type: add_rule
+            text: Every server action and route handler that mutates data calls authorize() from lib/authz.ts first. A mutation without authorize() is a bug.
+          - type: add_rule
+            text: New actions are added to the permission table in lib/authz.ts with a test in tests/authz before they get a UI.
+      - value: permissions
+        label: Yes, fine-grained permissions per action
+        consequence: >
+          Roles plus a permissions table so customers can define their own roles. More schema,
+          same authorize() entry point, same test shape.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/authz.ts
+            template: authz-permissions
+          - type: write_file
+            path: db/schema/roles.ts
+            template: schema-roles-permissions
+          - type: write_file
+            path: tests/authz/roles.test.ts
+            template: test-authz-permissions
+          - type: add_check
+            name: authz
+            command: vitest run tests/authz
+            stage: ci
+          - type: add_rule
+            text: Every server action and route handler that mutates data calls authorize() from lib/authz.ts first. Permissions are data; the check is always the same call.
+      - value: admin-flag
+        label: No, just me as admin and everyone else equal
+        consequence: >
+          An is_admin flag on users and the same authorize() helper with two answers. Upgrading
+          to roles later is a migration, not a rewrite, because every mutation already calls it.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/authz.ts
+            template: authz-admin-flag
+          - type: write_file
+            path: db/schema/roles.ts
+            template: schema-admin-flag
+          - type: write_file
+            path: tests/authz/roles.test.ts
+            template: test-authz-admin-flag
+          - type: add_check
+            name: authz
+            command: vitest run tests/authz
+            stage: ci
+          - type: add_rule
+            text: Every server action and route handler that mutates data calls authorize() from lib/authz.ts first, even while it only distinguishes admin from member.
+
+  - id: ad.audit
+    topic: audit log
+    prompt: Do you need a record of who changed what, and when?
+    why: >
+      An audit log is the one table every B2B customer eventually asks for and the one that
+      cannot be backfilled. Writing it from a single helper inside the same transaction as the
+      change costs one line per mutation.
+    phrase_hint: Give an example of a sensitive change in this project.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: log
+    options:
+      - value: log
+        label: Yes
+        recommended: true
+        consequence: >
+          audit_log table, audit() helper that takes actor, action, target and a diff, and a test
+          that every exported server action in app/ writes an audit row.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: db/schema/audit.ts
+            template: schema-audit
+          - type: write_file
+            path: lib/audit.ts
+            template: audit
+          - type: write_file
+            path: tests/audit/coverage.test.ts
+            template: test-audit-coverage
+          - type: add_check
+            name: audit
+            command: vitest run tests/audit
+            stage: ci
+          - type: add_rule
+            text: Mutations call audit() from lib/audit.ts inside the same transaction. The audit test enumerates server actions and fails when one does not.
+      - value: none
+        label: No
+        consequence: No audit table. Recorded as a known gap; cannot be backfilled later.
+        verifier: advisory
+        actions:
+          - type: record_note
+            text: No audit log by decision. Note that it cannot be reconstructed later; revisit before the first business customer.
+
+  - id: ad.admin-ui
+    topic: admin pages
+    prompt: Do you want internal admin pages, or will you use database tools directly?
+    why: >
+      Admin pages behind a role gate are where invites, flags, moderation and impersonation
+      live. Without them those features fall back to running SQL by hand.
+    phrase_hint: Keep as is.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: none
+    options:
+      - value: builtin
+        label: Built-in admin pages
+        recommended: true
+        consequence: >
+          app/(admin) route group whose layout refuses non-admins on the server, marked noindex,
+          with a users list as the first page. Other answers add pages to it.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: app/(admin)/layout.tsx
+            template: admin-layout
+          - type: write_file
+            path: app/(admin)/admin/page.tsx
+            template: admin-home
+          - type: write_file
+            path: app/(admin)/admin/users/page.tsx
+            template: admin-users
+          - type: write_file
+            path: tests/admin/gate.spec.ts
+            template: test-admin-gate
+          - type: add_check
+            name: admin
+            command: playwright test tests/admin
+            stage: ci
+          - type: add_rule
+            text: Admin pages live under app/(admin). The layout checks authorize(user, "admin.access") on the server; a page there never does its own gating.
+          - type: add_rule
+            text: Admin routes are noindex and excluded from the sitemap.
+      - value: none
+        label: Database tools are enough for now
+        consequence: >
+          No admin routes. Answers that need admin pages (invites, flags, moderation,
+          impersonation) are recorded as advisory with a note.
+        verifier: advisory
+        actions:
+          - type: record_note
+            text: No admin UI by decision. Features that depend on one are listed as advisory in this file; revisit when support load appears.
+
+  - id: ad.impersonation
+    topic: impersonation
+    prompt: Should support be able to see the product as a specific customer sees it?
+    why: >
+      "Log in as user" solves most support tickets and is a serious power. Done right it is
+      time-boxed, audited, visibly marked and cannot perform billing actions.
+    phrase_hint: Keep as is.
+    requires:
+      question: ad.admin-ui
+      in: [builtin]
+    default: none
+    options:
+      - value: audited
+        label: Yes, time-limited and audited
+        recommended: true
+        consequence: >
+          An impersonation session with a 30-minute expiry, a persistent banner, an audit row
+          on start and end, billing actions refused while impersonating, and a test for the
+          refusal. Needs the audit log, so it implies it.
+        verifier: gate
+        implies:
+          - question: ad.audit
+            value: log
+        actions:
+          - type: write_file
+            path: lib/impersonation.ts
+            template: impersonation
+          - type: write_file
+            path: components/impersonation-banner.tsx
+            template: impersonation-banner
+          - type: write_file
+            path: tests/impersonation/refusals.test.ts
+            template: test-impersonation
+          - type: add_check
+            name: impersonation
+            command: vitest run tests/impersonation
+            stage: ci
+          - type: add_rule
+            text: Impersonation starts and ends through lib/impersonation.ts, is audited, expires in 30 minutes, and refuses billing and credential changes. Do not add a way to extend it.
+      - value: none
+        label: No
+        consequence: Support works from the admin users page and the audit log.
+        verifier: advisory
+        actions: []
+
+  - id: ad.exports
+    topic: exports
+    prompt: Will you or your customers need to export data in bulk?
+    why: >
+      Exports are an authorization hazard (they walk around tenancy if written casually) and a
+      performance hazard. One streaming CSV helper that goes through the same tenant scope
+      solves both.
+    phrase_hint: Name the entity most likely to be exported in this project.
+    requires:
+      question: pe.auth
+      in: [email-password, magic-link]
+    default: none
+    options:
+      - value: csv
+        label: Yes, CSV export of the main entities
+        recommended: true
+        consequence: >
+          lib/export.ts streaming CSV through the tenant scope, rate limited, audited, and a
+          test that an export never contains another tenant's rows.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/export.ts
+            template: export-csv
+          - type: write_file
+            path: tests/export/isolation.test.ts
+            template: test-export-isolation
+          - type: add_check
+            name: export
+            command: vitest run tests/export
+            stage: ci
+          - type: add_rule
+            text: Exports go through lib/export.ts, which uses the same tenant scope as every query and writes an audit row. Do not write an ad hoc export query.
+      - value: none
+        label: No
+        consequence: No export helper.
+        verifier: advisory
+        actions: []
+
+  - id: ad.moderation
+    topic: moderation
+    prompt: Will people publish content that others can see?
+    why: >
+      User-generated content needs a way to report, review, hide and ban before the first abuse
+      report, not after. The pieces are a reports table and an admin queue.
+    phrase_hint: Name the content type in this project.
+    requires:
+      question: ad.admin-ui
+      in: [builtin]
+    default: none
+    options:
+      - value: queue
+        label: Yes, with a report-and-review flow
+        recommended: true
+        consequence: >
+          reports table, report() action, a hidden flag on moderated entities, an admin queue
+          page, and a ban that revokes sessions.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: db/schema/moderation.ts
+            template: schema-moderation
+          - type: write_file
+            path: lib/moderation.ts
+            template: moderation
+          - type: write_file
+            path: app/(admin)/admin/moderation/page.tsx
+            template: admin-moderation
+          - type: add_rule
+            text: Public content queries exclude hidden rows by default through the helper in lib/moderation.ts. Banning a user revokes all sessions.
+      - value: none
+        label: No, content stays private to its owner or team
+        consequence: No moderation tables.
+        verifier: advisory
+        actions: []
+
+  - id: ad.deletion
+    topic: deletion
+    prompt: When something is deleted, should it be recoverable for a while?
+    why: >
+      Soft deletes save customers from themselves and make "undo" possible. They also mean every
+      query must filter them out, which is a convention that needs a check.
+    phrase_hint: Keep as is.
+    default: soft
+    options:
+      - value: soft
+        label: Yes, keep it for 30 days
+        recommended: true
+        consequence: >
+          deleted_at on domain tables, a withLive() query helper, a purge job after 30 days, and
+          a check that domain schemas include the column.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: lib/soft-delete.ts
+            template: soft-delete
+          - type: write_file
+            path: app/api/cron/purge/route.ts
+            template: purge-cron
+          - type: write_file
+            path: tests/soft-delete/schema.test.ts
+            template: test-soft-delete-schema
+          - type: add_env
+            name: CRON_SECRET
+            example: ""
+            secret: true
+          - type: add_check
+            name: soft-delete
+            command: vitest run tests/soft-delete
+            stage: ci
+          - type: add_rule
+            text: Domain tables have deleted_at. Reads go through withLive() from lib/soft-delete.ts; deletes set the column. Hard deletes happen only in the purge job.
+      - value: hard
+        label: No, gone is gone
+        consequence: Plain deletes. Simpler, and unrecoverable.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: Deletes are permanent by decision. Confirm destructive actions in the UI and audit them.

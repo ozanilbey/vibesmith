@@ -1,0 +1,84 @@
+# Always on. No gate, no questions. These are the rules every generated project gets
+# because no product answer makes them optional.
+domain: security
+title: Security
+order: 1
+description: >
+  Agentic tools have gotten good at avoiding injection bugs. Authorization logic, secrets
+  handling and input validation remain the persistent weak points, and they are cheap to set up
+  on day one and expensive to retrofit. So they are not questions.
+
+dependencies:
+  - packages: [secretlint, "@secretlint/secretlint-rule-preset-recommend"]
+    dev: true
+
+files:
+  - type: write_file
+    path: .secretlintrc.json
+    template: secretlintrc
+  - type: write_file
+    path: middleware.ts
+    template: security-headers-middleware
+  - type: write_file
+    path: lib/validate.ts
+    template: validate-helper
+  - type: write_file
+    path: tests/security/client-bundle.test.ts
+    template: test-client-bundle-secrets
+
+hooks:
+  - type: add_hook
+    event: PreToolUse
+    matcher: Edit|Write|Bash
+    script: hook-protect-secrets
+    blocks: true
+  - type: add_hook
+    event: PreToolUse
+    matcher: Bash
+    script: hook-safe-shell
+    blocks: true
+
+# Claude Code refuses these before any hook runs. A Read denial also covers Edit and Write.
+# .env.example holds no values and stays readable.
+denies:
+  - type: deny_permission
+    rule: Read(./.env)
+  - type: deny_permission
+    rule: Read(./.env.local)
+  - type: deny_permission
+    rule: Read(./.env.development)
+  - type: deny_permission
+    rule: Read(./.env.production)
+  - type: deny_permission
+    rule: Read(./.env.test)
+  - type: deny_permission
+    rule: Read(./.env.*.local)
+
+env:
+  - name: NODE_ENV
+    example: development
+    secret: false
+
+checks:
+  - name: secrets
+    command: secretlint "**/*"
+    stage: both
+  - name: audit
+    command: npm audit --audit-level=high
+    stage: ci
+  - name: client-bundle
+    command: vitest run tests/security/client-bundle.test.ts
+    stage: ci
+
+rules:
+  - Secrets live in environment variables validated in lib/env.ts. Never in code, never in NEXT_PUBLIC_* variables, never committed. .env files are denied to the agent.
+  - Do not pipe a download into a shell (curl | sh) and do not force-push. Install through package.json; rewrite history only with a person at the keyboard.
+  - Every input crossing a trust boundary (request body, query, form, webhook) is parsed with a zod schema from lib/validate.ts before use. Unparsed input is never passed on.
+  - Authorization is checked on the server, in the server action or route handler that performs the mutation. UI-level hiding is not authorization.
+  - Database access goes through Drizzle query builders or parameterised SQL. String-built SQL is forbidden.
+  - Security headers (CSP, frame-ancestors, referrer-policy, HSTS in production) are set in middleware.ts. Do not loosen them to make a feature work; ask first.
+  - Authentication endpoints are rate limited. Do not remove the limiter to fix a flaky test.
+  - Errors returned to clients never include stack traces, SQL, or internal ids beyond what the client already holds.
+  - Third-party scripts are loaded only through next/script with an explicit reason recorded in DECISIONS.md.
+
+questions: []

@@ -1,0 +1,89 @@
+# The fixed scaffold. Runs before any domain. No questions, no options.
+# This is the only file allowed to run shell commands.
+domain: base
+title: Base scaffold
+order: 0
+description: >
+  Next.js App Router + TypeScript via create-next-app, plus the files every run needs
+  regardless of answers. Fixed for this version; see docs/design.md "Stack".
+
+scaffold:
+  - command: npx create-next-app@latest {{name}} --ts --app --tailwind --eslint --src-dir=false --import-alias "@/*" --use-npm --yes
+    why: Official scaffolder. We wrap it rather than compete with it.
+
+dependencies:
+  - packages: [zod]
+  - packages: [vitest, "@vitest/coverage-v8", prettier, typescript, "@playwright/test", tsx]
+    dev: true
+
+# CLAUDE.md, AGENTS.md, DECISIONS.md, decisions.json, .env.example, lib/env.ts and
+# .claude/settings.json are rendered by the engine from the plan, not from templates.
+files:
+  - type: write_file
+    path: .claude/skills/revisit-decision/SKILL.md
+    template: skill-revisit-decision
+  - type: write_file
+    path: app/page.tsx
+    template: starter-page
+  - type: write_file
+    path: next.config.ts
+    template: next-config
+  - type: write_file
+    path: config/next.json
+    template: next-json
+  - type: write_file
+    path: eslint.config.mjs
+    template: eslint-config
+  - type: write_file
+    path: config/eslint-rules.json
+    template: eslint-rules-json
+  - type: write_file
+    path: vitest.config.ts
+    template: vitest-config
+  - type: write_file
+    path: playwright.config.ts
+    template: playwright-config
+  - type: write_file
+    path: .prettierrc
+    template: prettierrc
+  - type: write_file
+    path: .editorconfig
+    template: editorconfig
+
+# The gates protect themselves: no edit to a check:* script, to .claude/settings.json or to a
+# hook script gets through. Change a decision with the revisit-decision skill instead.
+hooks:
+  - type: add_hook
+    event: PreToolUse
+    matcher: Edit|Write|Bash
+    script: hook-protect-gates
+    blocks: true
+
+denies:
+  - type: deny_permission
+    rule: Edit(./.claude/settings.json)
+  - type: deny_permission
+    rule: Edit(./.claude/hooks/**)
+
+checks:
+  - name: types
+    command: tsc --noEmit
+    stage: both
+  - name: lint
+    command: eslint . --max-warnings 0
+    stage: both
+  - name: format
+    command: prettier --check .
+    stage: both
+  - name: unit
+    command: vitest run
+    stage: ci
+
+rules:
+  - Read CLAUDE.md and DECISIONS.md before writing code. To deviate from a recorded decision, use the revisit-decision skill; never work around it.
+  - Run `npm run check` before declaring any task done. A failing check is not done.
+  - Never weaken, remove or skip a check:* script, a hook under .claude/hooks or an entry in .claude/settings.json. A hook refuses such edits.
+  - Do not add a dependency without recording why in DECISIONS.md.
+  - Keep files small and single-purpose. A file over 300 lines is a signal to split.
+
+questions: []

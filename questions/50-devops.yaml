@@ -1,0 +1,428 @@
+domain: devops
+title: DevOps
+order: 50
+description: >
+  Delivery and operations. This is the most deterministic domain: every answer is a file the
+  engineer would otherwise write by hand on launch day, under pressure.
+
+gate:
+  id: do.gate
+  prompt: Which delivery and operations decisions do you want to handle now?
+  skip_note: >
+    Safe minimums applied: a GitHub Actions workflow that runs `npm run check` on every push,
+    no hosting config, migrations run manually, structured console logging, no pre-commit hooks,
+    a Stop hook that warns when `npm run check` fails, unit tests only, no dependency bot.
+
+questions:
+  - id: do.ci
+    topic: CI
+    prompt: Should every change be checked automatically before it can be merged?
+    why: >
+      Without CI the checks in this project are suggestions. With it they are the merge gate,
+      which is the whole point of having them.
+    phrase_hint: Keep as is.
+    default: github-actions
+    options:
+      - value: github-actions
+        label: Yes, on GitHub
+        recommended: true
+        consequence: >
+          .github/workflows/ci.yml runs `npm run check` on push and pull request, with Postgres
+          as a service when the database decision needs it. Branch protection is documented, not
+          automated, because it needs repository admin rights.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: .github/workflows/ci.yml
+            template: gha-ci
+          - type: write_file
+            path: scripts/check-ci-covers-checks.mjs
+            template: check-ci-covers-checks
+          - type: add_check
+            name: ci-config
+            command: node scripts/check-ci-covers-checks.mjs
+            stage: ci
+          - type: record_note
+            text: >
+              Enable branch protection on main requiring the "check" job. This needs repository
+              admin rights and cannot be done from the scaffold.
+          - type: add_rule
+            text: Every check:* script is run by CI. If you add a check, it is in CI by construction; do not add a skip condition to make it pass.
+      - value: none
+        label: No, I will run checks locally
+        consequence: Checks exist as npm scripts only. Nothing enforces them before merge.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: There is no CI by decision. Run `npm run check` before every push; nothing else will.
+
+  - id: do.hosting
+    topic: hosting
+    prompt: Where will this run?
+    why: >
+      Hosting decides the build output, the health endpoint, how environment variables arrive,
+      and whether long-lived processes are possible. Realtime and SQLite answers constrain this.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: vercel
+        label: A managed platform (Vercel)
+        recommended: true
+        consequence: >
+          vercel.json with the framework preset, a health route, environment variables documented
+          for the dashboard. Serverless only: no long-lived processes.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: vercel.json
+            template: vercel-json
+          - type: write_file
+            path: app/api/health/route.ts
+            template: health-route
+          - type: add_rule
+            text: The deploy target is serverless. No background workers, no in-memory state across requests, no WebSocket servers. Use the platform's cron for scheduled work.
+      - value: docker
+        label: A container I run myself
+        consequence: >
+          Multi-stage Dockerfile with Next.js standalone output, compose file for app plus
+          Postgres, a health route, and a check that the image builds.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: Dockerfile
+            template: dockerfile-next-standalone
+          - type: write_file
+            path: .dockerignore
+            template: dockerignore
+          - type: write_file
+            path: docker-compose.prod.yml
+            template: compose-prod
+          - type: write_file
+            path: app/api/health/route.ts
+            template: health-route
+          - type: merge_json
+            path: config/next.json
+            value: { output: standalone }
+          - type: add_check
+            name: image
+            command: docker build -t app:check .
+            stage: ci
+          - type: add_rule
+            text: The app ships as a container. Anything the app needs at runtime is in the Dockerfile or compose file, never installed by hand on a server.
+      - value: none
+        label: Not decided yet
+        consequence: >
+          No hosting files. The health route still exists so a target can be added later without
+          touching the app.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: app/api/health/route.ts
+            template: health-route
+          - type: record_note
+            text: Hosting is undecided. Revisit before the first deploy; both options can be added without changing application code.
+
+  - id: do.previews
+    topic: previews
+    prompt: Should every pull request get its own live preview to click through?
+    why: >
+      Preview deploys turn review from reading diffs into using the product. They need the
+      platform to support them and a strategy for the database behind each preview.
+    phrase_hint: Keep as is.
+    requires:
+      question: do.hosting
+      in: [vercel, docker]
+    default: none
+    options:
+      - value: per-pr
+        label: Yes
+        recommended: true
+        consequence: >
+          A preview job in the CI workflow. Previews point at a shared preview database with
+          migrations applied by the job, never at production.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: .github/workflows/preview.yml
+            template: gha-preview
+          - type: add_env
+            name: PREVIEW_DATABASE_URL
+            example: ""
+            secret: true
+          - type: add_rule
+            text: Preview deployments use PREVIEW_DATABASE_URL. A preview that reads production data is an incident, not a convenience.
+      - value: none
+        label: No
+        consequence: Review happens locally. Nothing to run.
+        verifier: advisory
+        actions: []
+
+  - id: do.migrations
+    topic: migrations
+    prompt: When a change needs a database update, should it apply itself on deploy?
+    why: >
+      Running migrations on deploy removes a manual step that gets forgotten. It also means a bad
+      migration takes the deploy down, which is the right failure mode.
+    phrase_hint: Keep as is.
+    requires:
+      question: pe.database
+      in: [postgres]
+    default: manual
+    options:
+      - value: on-deploy
+        label: Yes, migrate as part of the deploy
+        recommended: true
+        consequence: >
+          A migrate step runs before the app starts, in CI for managed hosting or as the
+          container entrypoint for Docker. Migrations must be backwards compatible with the
+          previous version for one release. A hook refuses any edit to a migration file that
+          already exists under drizzle/, since an applied migration can never be changed.
+        verifier: blocked
+        actions:
+          - type: add_hook
+            event: PreToolUse
+            matcher: Edit|Write
+            script: hook-no-edit-migrations
+            blocks: true
+          - type: write_file
+            path: scripts/migrate-and-start.sh
+            template: migrate-and-start
+          - type: add_script
+            name: start:migrate
+            command: sh scripts/migrate-and-start.sh
+          - type: add_rule
+            text: "Migrations run on deploy. Every migration must work with the previous app version still running: add columns before using them, drop them one release after you stop. Existing files under drizzle/ are applied migrations; a hook refuses edits to them. Fix forward with a new migration."
+      - value: manual
+        label: No, I will run migrations myself
+        consequence: Migrations run via `npm run db:migrate` by a person. Documented in DECISIONS.md.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: Migrations are applied manually with `npm run db:migrate` before deploying code that depends on them. Say so in the pull request description.
+
+  - id: do.observability
+    topic: observability
+    prompt: When something breaks in production, how will you find out?
+    why: >
+      Agents sprinkle console.log and call it logging. Choosing structured logs plus an error
+      tracker on day one is a few files; adding it after the first silent outage is a weekend.
+    phrase_hint: Keep as is.
+    default: structured-logs
+    options:
+      - value: sentry
+        label: Error tracking plus structured logs
+        recommended: true
+        consequence: >
+          Sentry for errors and traces, pino for JSON logs, a lint rule banning console.*, and a
+          request id on every log line.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: ["@sentry/nextjs", pino]
+          - type: write_file
+            path: instrumentation.ts
+            template: sentry-instrumentation
+          - type: write_file
+            path: instrumentation-client.ts
+            template: sentry-client
+          - type: write_file
+            path: lib/log.ts
+            template: pino-logger
+          - type: merge_json
+            path: config/eslint-rules.json
+            value:
+              no-console: error
+          - type: add_check
+            name: lint
+            command: eslint . --max-warnings 0
+            stage: both
+          - type: add_env
+            name: SENTRY_DSN
+            example: ""
+            secret: true
+          - type: add_env
+            name: NEXT_PUBLIC_SENTRY_DSN
+            example: ""
+            secret: false
+          - type: add_rule
+            text: Log through lib/log.ts with structured fields. console.* is a lint error. Errors that reach a boundary are reported to Sentry with the request id.
+      - value: structured-logs
+        label: Structured logs only
+        consequence: pino JSON logs and the console ban. Errors are found by reading logs.
+        verifier: gate
+        actions:
+          - type: add_dependency
+            packages: [pino]
+          - type: write_file
+            path: lib/log.ts
+            template: pino-logger
+          - type: merge_json
+            path: config/eslint-rules.json
+            value:
+              no-console: error
+          - type: add_check
+            name: lint
+            command: eslint . --max-warnings 0
+            stage: both
+          - type: add_rule
+            text: Log through lib/log.ts with structured fields. console.* is a lint error.
+      - value: none
+        label: Nothing yet
+        consequence: No logger. Recorded as a known gap.
+        verifier: advisory
+        actions:
+          - type: record_note
+            text: No observability by decision. Revisit before the first real user.
+
+  - id: do.precommit
+    topic: pre-commit
+    prompt: Should checks run on your machine before a commit is allowed?
+    why: >
+      Pre-commit hooks catch formatting and type errors in seconds instead of minutes in CI.
+      They also annoy people who commit often, so it is a real choice.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: husky
+        label: Yes, fast checks before every commit
+        recommended: true
+        consequence: >
+          husky plus lint-staged running the checks marked precommit or both on staged files.
+          Full checks still run in CI. A Claude Code hook refuses `git commit --no-verify`, so
+          the agent cannot bypass it; a person still can.
+        verifier: blocked
+        actions:
+          - type: add_hook
+            event: PreToolUse
+            matcher: Bash
+            script: hook-no-verify
+            blocks: true
+          - type: add_dependency
+            packages: [husky, lint-staged]
+            dev: true
+          - type: write_file
+            path: .husky/pre-commit
+            template: husky-pre-commit
+          - type: write_file
+            path: .lintstagedrc.json
+            template: lintstagedrc
+          - type: add_script
+            name: prepare
+            command: husky
+          - type: add_rule
+            text: Do not bypass the pre-commit hook with --no-verify; a hook refuses it. If a check is wrong, fix the check.
+      - value: none
+        label: No, CI is enough
+        consequence: Nothing runs locally unless invoked.
+        verifier: advisory
+        actions: []
+
+  - id: do.stop-check
+    topic: stop check
+    prompt: When Claude Code thinks it is done, should it be allowed to stop while a check fails?
+    why: >
+      An agent declares victory with a red check more often than you would think. A Stop hook
+      runs `npm run check` when the agent wants to end its turn. Blocking means it cannot stop
+      until the checks pass (Claude Code gives up after eight refusals); warning means you see the
+      failure but the turn ends.
+    phrase_hint: Keep as is.
+    default: warn
+    options:
+      - value: block
+        label: No, keep working until the checks pass
+        recommended: true
+        consequence: >
+          A Stop hook runs `npm run check` and refuses to end the turn while it fails, feeding the
+          output back to the agent. Slow checks make every turn end slower; that is the price.
+        verifier: blocked
+        actions:
+          - type: add_hook
+            event: Stop
+            matcher: "*"
+            script: hook-stop-check
+            blocks: true
+          - type: add_rule
+            text: A turn cannot end while `npm run check` fails; the Stop hook refuses it. Fix the failure, never the check.
+      - value: warn
+        label: Yes, but show me the failing check
+        consequence: >
+          The same Stop hook runs `npm run check` and prints the failure as a warning in the
+          transcript. The turn ends; a person decides what to do.
+        verifier: advisory
+        actions:
+          - type: add_hook
+            event: Stop
+            matcher: "*"
+            script: hook-stop-check-warn
+            blocks: false
+          - type: add_rule
+            text: The Stop hook runs `npm run check` when a turn ends and shows what fails. Treat that output as the next task.
+
+  - id: do.testing
+    topic: testing
+    prompt: How much should be tested automatically?
+    why: >
+      Unit tests are already in the base. The question is whether to add browser tests, which
+      are the only thing that catches a broken login page.
+    phrase_hint: Give one example of a flow worth a browser test in this project.
+    default: unit
+    options:
+      - value: unit-e2e
+        label: Unit tests plus browser tests of the main flows
+        recommended: true
+        consequence: >
+          A smoke test and an e2e check in CI. Playwright itself is in the base so that other
+          answers can add browser tests under tests/ whatever this answer is.
+        verifier: gate
+        actions:
+          - type: write_file
+            path: tests/smoke.spec.ts
+            template: test-smoke
+          - type: add_check
+            name: e2e
+            command: playwright test
+            stage: ci
+          - type: add_rule
+            text: Every user-facing flow named in DECISIONS.md has a Playwright test. A feature without one is not done.
+      - value: unit
+        label: Unit tests only
+        consequence: >
+          Vitest only. Answers that would add browser tests record them as advisory instead.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: Browser tests are out of scope by decision. Keep logic out of components so it can be unit tested.
+
+  - id: do.dependencies
+    topic: dependency updates
+    prompt: Should dependency updates arrive as automatic pull requests?
+    why: >
+      Security patches land weekly. A bot that opens grouped update PRs is the cheapest way to
+      stay current, and CI makes merging them safe.
+    phrase_hint: Keep as is.
+    default: none
+    options:
+      - value: renovate
+        label: Yes, grouped weekly
+        recommended: true
+        consequence: renovate.json with weekly grouping, security updates immediately.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: renovate.json
+            template: renovate
+          - type: record_note
+            text: Install the Renovate GitHub app on the repository; the config is in place.
+      - value: dependabot
+        label: Yes, with GitHub's built-in bot
+        consequence: .github/dependabot.yml with weekly npm and actions updates.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: .github/dependabot.yml
+            template: dependabot
+      - value: none
+        label: No
+        consequence: Updates are manual. The audit check still fails on known high vulnerabilities.
+        verifier: advisory
+        actions: []
