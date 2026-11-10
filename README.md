@@ -19,3 +19,11 @@ product questions plus 8 security rules). It has not been downloaded here. The c
 bank supersedes its question catalog; its decision records are still worth reading for the
 Claude Code specific reasoning (CLAUDE.md is context not enforcement; PreToolUse hooks block).
 https://claude.ai/chat/6330fb5f-ba5a-4bae-9e53-afbf2c206a56
+
+## After the build (2026-11-09, later)
+
+The Muse CLI was built at the event. Read `../create-muse-app/docs/learnings.md` first: it
+records what the build confirmed or changed (pure resolver, plan-before-disk, aggregates versus
+templates, adapters isolating the unknown, UX escape hatches, template verification patterns)
+and a concrete list of what to do differently for Claude Code (three verifier tiers, `claude -p`
+transport, CLAUDE.md, plan-mode hand-off, revisit skill, Stop hook, shared engine first).
