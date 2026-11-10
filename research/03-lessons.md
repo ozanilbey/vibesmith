@@ -48,3 +48,12 @@ Things that cost time or changed the design. Apply them from the start here.
 
 10. **The generated readable bank (`docs/bank.md`) is what people actually read.** Build it
     first in the new repo; it is the artifact to show, the YAML is the artifact to run.
+
+11. **Gates became multiselects, and domain order became dependency order** (later on
+    2026-11-09, decisions D11 to D13 in create-muse-app). A yes/no gate hid that "business
+    decisions" contained pricing, which is code. The multiselect over question topics, pre-ticked
+    by the model's select step from the one-line idea, fixed that. Ordering product management,
+    administration and design before engineering lets business answers imply architecture (seat
+    pricing implies teams) and shortens engineering by two or three questions; `requires` may
+    point forward and the engine pulls the target forward. The idea is the first prompt because
+    every pre-tick depends on it. All of this is agent-agnostic and transfers as is.
