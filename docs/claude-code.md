@@ -243,4 +243,14 @@ select plus 8 to 10 s per asked question for phrasing.
   option today.
 - Runtime behaviour against a live database, Stripe, S3 or an email provider; the checks prove
   structure, types and pure logic, not integration.
-- Decision combinations outside the recommended and all-defaults paths.
+- Decision combinations outside the recommended and all-defaults paths. Five were tried by hand
+  on 2026-11-16 (`examples/README.md`); SQLite with soft delete, and the WebSocket and OpenAPI
+  templates, fail checks on a fresh scaffold (F4, F14 there).
+
+## Known broken (2026-11-16)
+
+- The build prompt call. `--tools ""` is a list flag and swallows the prompt that follows it, so
+  `claude -p` exits with "Input must be provided either through stdin or as a prompt argument",
+  the adapter returns null and the CLI writes the offline template while reporting success.
+  Select and phrase are unaffected only because `--json-schema` separates the flag from the
+  prompt. Evidence and fix in `examples/README.md`, F1.

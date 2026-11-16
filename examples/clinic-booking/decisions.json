@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "name": "clinic-booking",
+  "idea": "appointment booking for a physiotherapy clinic with three therapists and a receptionist",
+  "depth": "thorough",
+  "model": "claude-code",
+  "createdAt": "2026-11-16",
+  "skippedDomains": [],
+  "decisions": [
+    {
+      "id": "pm.pricing",
+      "value": "flat",
+      "status": "answered"
+    },
+    {
+      "id": "pm.trial",
+      "value": "time-trial",
+      "status": "answered"
+    },
+    {
+      "id": "pm.signup",
+      "value": "invite",
+      "status": "answered"
+    },
+    {
+      "id": "pm.analytics",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pm.flags",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pm.privacy",
+      "value": "gdpr",
+      "status": "answered"
+    },
+    {
+      "id": "pm.email",
+      "value": "resend",
+      "status": "answered"
+    },
+    {
+      "id": "ad.roles",
+      "value": "permissions",
+      "status": "answered"
+    },
+    {
+      "id": "ad.audit",
+      "value": "log",
+      "status": "answered"
+    },
+    {
+      "id": "ad.admin-ui",
+      "value": "builtin",
+      "status": "answered"
+    },
+    {
+      "id": "ad.impersonation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.exports",
+      "value": "csv",
+      "status": "answered"
+    },
+    {
+      "id": "ad.moderation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.deletion",
+      "value": "soft",
+      "status": "answered"
+    },
+    {
+      "id": "ds.components",
+      "value": "headless",
+      "status": "answered"
+    },
+    {
+      "id": "ds.theming",
+      "value": "light",
+      "status": "answered"
+    },
+    {
+      "id": "ds.tokens",
+      "value": "tailwind",
+      "status": "answered"
+    },
+    {
+      "id": "ds.typography",
+      "value": "system",
+      "status": "answered"
+    },
+    {
+      "id": "ds.accessibility",
+      "value": "aa",
+      "status": "answered"
+    },
+    {
+      "id": "ds.responsive",
+      "value": "mobile-first",
+      "status": "answered"
+    },
+    {
+      "id": "ds.storybook",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.rendering",
+      "value": "ssr",
+      "status": "answered"
+    },
+    {
+      "id": "pe.auth",
+      "value": "email-password",
+      "status": "answered"
+    },
+    {
+      "id": "pe.tenancy",
+      "value": "teams",
+      "status": "answered"
+    },
+    {
+      "id": "pe.database",
+      "value": "postgres",
+      "status": "answered"
+    },
+    {
+      "id": "pe.uploads",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.realtime",
+      "value": "sse",
+      "status": "answered"
+    },
+    {
+      "id": "pe.i18n",
+      "value": "single",
+      "status": "answered"
+    },
+    {
+      "id": "pe.api",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.ci",
+      "value": "github-actions",
+      "status": "answered"
+    },
+    {
+      "id": "do.hosting",
+      "value": "docker",
+      "status": "answered"
+    },
+    {
+      "id": "do.previews",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.migrations",
+      "value": "manual",
+      "status": "answered"
+    },
+    {
+      "id": "do.observability",
+      "value": "sentry",
+      "status": "answered"
+    },
+    {
+      "id": "do.precommit",
+      "value": "husky",
+      "status": "answered"
+    },
+    {
+      "id": "do.stop-check",
+      "value": "block",
+      "status": "answered"
+    },
+    {
+      "id": "do.testing",
+      "value": "unit-e2e",
+      "status": "answered"
+    },
+    {
+      "id": "do.dependencies",
+      "value": "renovate",
+      "status": "answered"
+    }
+  ],
+  "conflicts": [
+    {
+      "question": "ad.roles",
+      "kept": "permissions",
+      "rejected": "roles",
+      "from": "pe.tenancy"
+    }
+  ]
+}

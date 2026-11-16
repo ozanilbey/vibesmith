@@ -1,0 +1,31 @@
+{
+  "name": "todo-app",
+  "idea": "a personal todo app I run on my laptop",
+  "persona": "One engineer, one machine, no other users. The smallest path through the bank: no accounts, so pricing, signup, privacy, roles, audit, admin pages, impersonation, exports and moderation should all come out not applicable.",
+  "decisions": [
+    { "id": "pm.analytics", "value": "none", "status": "answered", "why": "one user; nothing to measure" },
+    { "id": "pm.flags", "value": "none", "status": "answered", "why": "no audience to stage releases to" },
+    { "id": "pm.email", "value": "none", "status": "answered", "why": "no accounts, no invites, no receipts" },
+    { "id": "ad.deletion", "value": "soft", "status": "answered", "why": "undo for an accidental delete is worth a flag column" },
+    { "id": "ds.components", "value": "none", "status": "answered", "why": "a dozen elements; a kit is more code than the app" },
+    { "id": "ds.theming", "value": "system", "status": "answered" },
+    { "id": "ds.tokens", "value": "tailwind", "status": "answered", "why": "no designer, no handshake needed" },
+    { "id": "ds.typography", "value": "system", "status": "answered", "why": "local tool; no font to load" },
+    { "id": "ds.accessibility", "value": "best-effort", "status": "answered", "why": "single keyboard-heavy user; no hard target" },
+    { "id": "ds.responsive", "value": "desktop", "status": "answered", "why": "runs on the laptop only" },
+    { "id": "ds.storybook", "value": "none", "status": "answered" },
+    { "id": "pe.rendering", "value": "spa", "status": "answered", "why": "nothing public, nothing to index" },
+    { "id": "pe.auth", "value": "none", "status": "answered", "why": "one person on one machine" },
+    { "id": "pe.database", "value": "sqlite", "status": "answered", "why": "local file, no service; should imply hosting none" },
+    { "id": "pe.uploads", "value": "none", "status": "answered" },
+    { "id": "pe.realtime", "value": "none", "status": "answered" },
+    { "id": "pe.i18n", "value": "single", "status": "answered" },
+    { "id": "pe.api", "value": "none", "status": "answered" },
+    { "id": "do.ci", "value": "none", "status": "answered", "why": "no remote, no merges; checks run locally and the Stop hook enforces them" },
+    { "id": "do.observability", "value": "none", "status": "answered", "why": "no production" },
+    { "id": "do.precommit", "value": "none", "status": "answered", "why": "solo, commit often" },
+    { "id": "do.stop-check", "value": "block", "status": "answered" },
+    { "id": "do.testing", "value": "unit", "status": "answered", "why": "no login page to break; browser tests cost more than they catch here" },
+    { "id": "do.dependencies", "value": "none", "status": "answered", "why": "no CI to make bot PRs safe" }
+  ]
+}

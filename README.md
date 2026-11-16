@@ -37,7 +37,9 @@ with every recommended answer and a run with every default both scaffold a real 
 project, install, and pass all of their generated checks; a live Claude Code session was refused
 by the `"use client"` hook with the reason; and the real `claude -p` select and phrase calls
 pre-tick 29 of 38 topics for the demo idea and reword questions in its vocabulary
-(`docs/claude-code.md`, "What was verified").
+(`docs/claude-code.md`, "What was verified"). On 2026-11-16 five use cases were replayed from
+answer files and reviewed (`examples/README.md`): the engine matched every answer, and the review
+found fourteen things to fix or decide, led by a build-prompt call that never reaches the model.
 
 ```bash
 npm install
@@ -69,6 +71,7 @@ generic wording. The model never decides anything; the run works without it.
 | `scripts/` | `validate.mjs` (schema and cross-reference checks), `build-docs.mjs` (generated docs) |
 | `tests/` | resolver, apply and materialize, model adapter with a fake `claude` binary, CLI end to end |
 | `docs/` | design, flow, schema, action types, Claude Code specifics, demo, decisions; generated `bank.md` and `defaults.md` |
+| `examples/` | five use cases replayed from `answers.json`, their generated documents, a review of each, and the findings (`examples/README.md`) |
 | `research/` | pre-build notes written before and during the Muse build; superseded by `docs/` where they differ |
 
 | Read | For |

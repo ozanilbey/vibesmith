@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "name": "invoice-saas",
+  "idea": "invoicing and expense tracking for small accounting firms and their clients",
+  "depth": "thorough",
+  "model": "claude-code",
+  "createdAt": "2026-11-16",
+  "skippedDomains": [],
+  "decisions": [
+    {
+      "id": "pm.pricing",
+      "value": "seat",
+      "status": "answered"
+    },
+    {
+      "id": "pm.trial",
+      "value": "free-tier",
+      "status": "answered"
+    },
+    {
+      "id": "pm.signup",
+      "value": "open",
+      "status": "answered"
+    },
+    {
+      "id": "pm.analytics",
+      "value": "posthog",
+      "status": "answered"
+    },
+    {
+      "id": "pm.flags",
+      "value": "db-flags",
+      "status": "answered"
+    },
+    {
+      "id": "pm.privacy",
+      "value": "gdpr",
+      "status": "answered"
+    },
+    {
+      "id": "pm.email",
+      "value": "resend",
+      "status": "answered"
+    },
+    {
+      "id": "ad.roles",
+      "value": "roles",
+      "status": "answered"
+    },
+    {
+      "id": "ad.audit",
+      "value": "log",
+      "status": "answered"
+    },
+    {
+      "id": "ad.admin-ui",
+      "value": "builtin",
+      "status": "answered"
+    },
+    {
+      "id": "ad.impersonation",
+      "value": "audited",
+      "status": "answered"
+    },
+    {
+      "id": "ad.exports",
+      "value": "csv",
+      "status": "answered"
+    },
+    {
+      "id": "ad.moderation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.deletion",
+      "value": "soft",
+      "status": "answered"
+    },
+    {
+      "id": "ds.components",
+      "value": "shadcn",
+      "status": "answered"
+    },
+    {
+      "id": "ds.theming",
+      "value": "system",
+      "status": "answered"
+    },
+    {
+      "id": "ds.tokens",
+      "value": "tokens-file",
+      "status": "answered"
+    },
+    {
+      "id": "ds.typography",
+      "value": "next-font",
+      "status": "answered"
+    },
+    {
+      "id": "ds.accessibility",
+      "value": "aa",
+      "status": "answered"
+    },
+    {
+      "id": "ds.responsive",
+      "value": "mobile-first",
+      "status": "answered"
+    },
+    {
+      "id": "ds.storybook",
+      "value": "storybook",
+      "status": "answered"
+    },
+    {
+      "id": "pe.rendering",
+      "value": "spa",
+      "status": "answered"
+    },
+    {
+      "id": "pe.auth",
+      "value": "email-password",
+      "status": "answered"
+    },
+    {
+      "id": "pe.tenancy",
+      "value": "teams",
+      "status": "answered"
+    },
+    {
+      "id": "pe.database",
+      "value": "postgres",
+      "status": "answered"
+    },
+    {
+      "id": "pe.uploads",
+      "value": "object-storage",
+      "status": "answered"
+    },
+    {
+      "id": "pe.realtime",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.i18n",
+      "value": "multi",
+      "status": "answered"
+    },
+    {
+      "id": "pe.api",
+      "value": "rest-openapi",
+      "status": "answered"
+    },
+    {
+      "id": "do.ci",
+      "value": "github-actions",
+      "status": "answered"
+    },
+    {
+      "id": "do.hosting",
+      "value": "vercel",
+      "status": "answered"
+    },
+    {
+      "id": "do.previews",
+      "value": "per-pr",
+      "status": "answered"
+    },
+    {
+      "id": "do.migrations",
+      "value": "on-deploy",
+      "status": "answered"
+    },
+    {
+      "id": "do.observability",
+      "value": "sentry",
+      "status": "answered"
+    },
+    {
+      "id": "do.precommit",
+      "value": "husky",
+      "status": "answered"
+    },
+    {
+      "id": "do.stop-check",
+      "value": "block",
+      "status": "answered"
+    },
+    {
+      "id": "do.testing",
+      "value": "unit-e2e",
+      "status": "answered"
+    },
+    {
+      "id": "do.dependencies",
+      "value": "renovate",
+      "status": "answered"
+    }
+  ],
+  "conflicts": []
+}

@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "name": "ops-dashboard",
+  "idea": "an internal live dispatch dashboard for a logistics company's operations team",
+  "depth": "thorough",
+  "model": "claude-code",
+  "createdAt": "2026-11-16",
+  "skippedDomains": [],
+  "decisions": [
+    {
+      "id": "pm.pricing",
+      "value": "free",
+      "status": "answered"
+    },
+    {
+      "id": "pm.trial",
+      "value": "free-tier",
+      "status": "not-applicable"
+    },
+    {
+      "id": "pm.signup",
+      "value": "invite",
+      "status": "answered"
+    },
+    {
+      "id": "pm.analytics",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pm.flags",
+      "value": "db-flags",
+      "status": "answered"
+    },
+    {
+      "id": "pm.privacy",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pm.email",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.roles",
+      "value": "roles",
+      "status": "answered"
+    },
+    {
+      "id": "ad.audit",
+      "value": "log",
+      "status": "answered"
+    },
+    {
+      "id": "ad.admin-ui",
+      "value": "builtin",
+      "status": "answered"
+    },
+    {
+      "id": "ad.impersonation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.exports",
+      "value": "csv",
+      "status": "answered"
+    },
+    {
+      "id": "ad.moderation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.deletion",
+      "value": "hard",
+      "status": "answered"
+    },
+    {
+      "id": "ds.components",
+      "value": "shadcn",
+      "status": "answered"
+    },
+    {
+      "id": "ds.theming",
+      "value": "brand",
+      "status": "answered"
+    },
+    {
+      "id": "ds.tokens",
+      "value": "tailwind",
+      "status": "answered"
+    },
+    {
+      "id": "ds.typography",
+      "value": "system",
+      "status": "answered"
+    },
+    {
+      "id": "ds.accessibility",
+      "value": "best-effort",
+      "status": "answered"
+    },
+    {
+      "id": "ds.responsive",
+      "value": "desktop",
+      "status": "answered"
+    },
+    {
+      "id": "ds.storybook",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.rendering",
+      "value": "spa",
+      "status": "answered"
+    },
+    {
+      "id": "pe.auth",
+      "value": "email-password",
+      "status": "answered"
+    },
+    {
+      "id": "pe.tenancy",
+      "value": "single",
+      "status": "answered"
+    },
+    {
+      "id": "pe.database",
+      "value": "postgres",
+      "status": "answered"
+    },
+    {
+      "id": "pe.uploads",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.realtime",
+      "value": "websocket",
+      "status": "answered"
+    },
+    {
+      "id": "pe.i18n",
+      "value": "single",
+      "status": "answered"
+    },
+    {
+      "id": "pe.api",
+      "value": "rest-openapi",
+      "status": "answered"
+    },
+    {
+      "id": "do.ci",
+      "value": "github-actions",
+      "status": "answered"
+    },
+    {
+      "id": "do.hosting",
+      "value": "docker",
+      "status": "implied",
+      "source": "pe.realtime"
+    },
+    {
+      "id": "do.previews",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.migrations",
+      "value": "on-deploy",
+      "status": "answered"
+    },
+    {
+      "id": "do.observability",
+      "value": "structured-logs",
+      "status": "answered"
+    },
+    {
+      "id": "do.precommit",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.stop-check",
+      "value": "warn",
+      "status": "answered"
+    },
+    {
+      "id": "do.testing",
+      "value": "unit",
+      "status": "answered"
+    },
+    {
+      "id": "do.dependencies",
+      "value": "none",
+      "status": "answered"
+    }
+  ],
+  "conflicts": []
+}

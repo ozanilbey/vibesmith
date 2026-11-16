@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "name": "recipe-community",
+  "idea": "a community site where home cooks publish recipes and others save and rate them",
+  "depth": "thorough",
+  "model": "claude-code",
+  "createdAt": "2026-11-16",
+  "skippedDomains": [],
+  "decisions": [
+    {
+      "id": "pm.pricing",
+      "value": "free",
+      "status": "answered"
+    },
+    {
+      "id": "pm.trial",
+      "value": "free-tier",
+      "status": "not-applicable"
+    },
+    {
+      "id": "pm.signup",
+      "value": "open",
+      "status": "answered"
+    },
+    {
+      "id": "pm.analytics",
+      "value": "posthog",
+      "status": "answered"
+    },
+    {
+      "id": "pm.flags",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pm.privacy",
+      "value": "gdpr",
+      "status": "answered"
+    },
+    {
+      "id": "pm.email",
+      "value": "resend",
+      "status": "answered"
+    },
+    {
+      "id": "ad.roles",
+      "value": "admin-flag",
+      "status": "answered"
+    },
+    {
+      "id": "ad.audit",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.admin-ui",
+      "value": "builtin",
+      "status": "answered"
+    },
+    {
+      "id": "ad.impersonation",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.exports",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "ad.moderation",
+      "value": "queue",
+      "status": "answered"
+    },
+    {
+      "id": "ad.deletion",
+      "value": "soft",
+      "status": "answered"
+    },
+    {
+      "id": "ds.components",
+      "value": "shadcn",
+      "status": "answered"
+    },
+    {
+      "id": "ds.theming",
+      "value": "system",
+      "status": "answered"
+    },
+    {
+      "id": "ds.tokens",
+      "value": "tailwind",
+      "status": "answered"
+    },
+    {
+      "id": "ds.typography",
+      "value": "next-font",
+      "status": "answered"
+    },
+    {
+      "id": "ds.accessibility",
+      "value": "aa",
+      "status": "answered"
+    },
+    {
+      "id": "ds.responsive",
+      "value": "mobile-first",
+      "status": "answered"
+    },
+    {
+      "id": "ds.storybook",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.rendering",
+      "value": "ssr",
+      "status": "answered"
+    },
+    {
+      "id": "pe.auth",
+      "value": "magic-link",
+      "status": "answered"
+    },
+    {
+      "id": "pe.tenancy",
+      "value": "single",
+      "status": "answered"
+    },
+    {
+      "id": "pe.database",
+      "value": "postgres",
+      "status": "answered"
+    },
+    {
+      "id": "pe.uploads",
+      "value": "object-storage",
+      "status": "answered"
+    },
+    {
+      "id": "pe.realtime",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "pe.i18n",
+      "value": "multi",
+      "status": "answered"
+    },
+    {
+      "id": "pe.api",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.ci",
+      "value": "github-actions",
+      "status": "answered"
+    },
+    {
+      "id": "do.hosting",
+      "value": "vercel",
+      "status": "answered"
+    },
+    {
+      "id": "do.previews",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.migrations",
+      "value": "manual",
+      "status": "answered"
+    },
+    {
+      "id": "do.observability",
+      "value": "structured-logs",
+      "status": "answered"
+    },
+    {
+      "id": "do.precommit",
+      "value": "none",
+      "status": "answered"
+    },
+    {
+      "id": "do.stop-check",
+      "value": "warn",
+      "status": "answered"
+    },
+    {
+      "id": "do.testing",
+      "value": "unit",
+      "status": "answered"
+    },
+    {
+      "id": "do.dependencies",
+      "value": "dependabot",
+      "status": "answered"
+    }
+  ],
+  "conflicts": []
+}
