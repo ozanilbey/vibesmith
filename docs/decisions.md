@@ -175,14 +175,23 @@ by owner instead of by pattern.
 ## D16. `db/dialect.ts` is the one file that knows the SQL dialect (2026-11-17)
 
 Each `pe.database` option writes `db/dialect.ts` (`dialect-postgres`, `dialect-sqlite`) with the
-same exports: `timestampColumn()`, `now`, `daysAgo()`, `run()` and `tableFunction`. Templates
-owned by other decisions that must work on either database import from it; soft delete and the
-purge route are the first. **Why:** `ad.deletion=soft` does not know which database was chosen,
-and its templates called `db.execute` and `make_interval`, so every SQLite project with the
-default deletion answer failed typecheck (F4). **Not done:** the twenty-six other templates that
-import `drizzle-orm/pg-core` or call `pgTable()` directly (auth, audit, roles, billing, flags,
-invites, ...), which make `pe.database=sqlite` Postgres-schema'd today (`examples/README.md`,
-F15). **Changes if:** those are ported, when the dialect module grows column helpers for them.
+same exports: the table and column builders (`table`, `text`, `integer`, `boolean`, `json`,
+`enumText`, `timestamp`, `timestampNow`, `id`, `index`, `uniqueIndex`, `primaryKey`), the
+`QueryBuilder` for tests that assert on SQL, `authProvider` for Better Auth's adapter, and the SQL
+helpers `now`, `daysAgo()`, `run()`, `rows()` and `runAll()` (one transaction). Every schema file
+and every module owned by another decision imports from it; nothing else in `templates/` names a
+Drizzle dialect, and `tests/templates.test.ts` fails if one does. The module imports the database
+client lazily, inside the three helpers, never at module load: the first version imported it at
+the top, which made every schema file pull in `lib/env.ts`, and the authz and tenancy tests and
+`drizzle-kit generate` failed without an environment. A test guards that too. The two files are the only place where booleans
+become integers, timestamps become epoch seconds and JSON becomes text on SQLite. **Why:**
+`ad.deletion=soft` does not know which database was chosen, and its templates called
+`db.execute` and `make_interval`, so every SQLite project with the default deletion answer failed
+typecheck (F4); the same day, twenty-six more templates turned out to import `drizzle-orm/pg-core`
+directly, so SQLite had Postgres schemas (F15). Both are fixed through this one module. **Not
+done:** column types the bank does not use yet (decimal, arrays, enums as database types); add
+them here when a template needs them. **Changes if:** a third database arrives, which is one more
+dialect file and nothing else.
 
 ## Open questions
 

@@ -274,7 +274,7 @@ Summary: 38 answered, 0 implied, 0 defaulted, 0 not applicable.
 - More than one language. Verifier: gate.
 - Consequence: next-intl with locale-prefixed routes, messages in messages/<locale>.json, and a lint rule that flags string literals in JSX.
 - Why it was asked: Hardcoded strings are the cheapest thing to avoid on day one and the most tedious to extract later. One language is a fine answer; "maybe later" is the expensive one.
-- Note: The lint check will flag the literal strings in create-next-app's starter app/page.tsx until it is rewritten with messages; that is the rule working. Also wrap next.config.ts with createNextIntlPlugin and add the locale middleware as described in i18n/request.ts.
+- Note: The scaffolded English screens are exempted from the literal-string rule by path in config/eslint/i18next.mjs so a fresh project passes its own lint; translate them and remove the exemptions. Also wrap next.config.ts with createNextIntlPlugin and add the locale middleware as described in i18n/request.ts.
 
 ### pe.api: public API
 

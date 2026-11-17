@@ -17,3 +17,4 @@ function run(args) {
 
 run(["tsx", "app/api/v1/openapi.ts", "--write"]);
 run(["prettier", "--write", "--log-level", "warn", "public/openapi.json"]);
+console.log("generate-openapi: wrote public/openapi.json");

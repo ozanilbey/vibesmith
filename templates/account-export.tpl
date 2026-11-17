@@ -2,7 +2,7 @@
 // GET /account/export returns every row we hold about the signed-in user as a JSON download,
 // reading the same table list that deletion uses so the two cannot disagree.
 import { sql } from "drizzle-orm";
-import { db } from "@/db";
+import { rows } from "@/db/dialect";
 import { personalDataTables } from "@/lib/account-deletion";
 import { getSession } from "@/lib/auth";
 
@@ -15,10 +15,9 @@ export async function GET(): Promise<Response> {
 
   const tables: Record<string, unknown[]> = {};
   for (const { table, column } of personalDataTables) {
-    const result = await db.execute(
+    tables[table] = await rows(
       sql`select * from ${sql.identifier(table)} where ${sql.identifier(column)} = ${userId}`,
     );
-    tables[table] = rowsOf(result);
   }
 
   const body = JSON.stringify({ exportedAt: new Date().toISOString(), userId, tables }, null, 2);
@@ -31,15 +30,3 @@ export async function GET(): Promise<Response> {
   });
 }
 
-/** postgres.js returns an array of rows; node-postgres returns { rows }. */
-function rowsOf(result: unknown): unknown[] {
-  if (Array.isArray(result)) return result;
-  if (
-    result &&
-    typeof result === "object" &&
-    "rows" in result &&
-    Array.isArray((result as { rows: unknown }).rows)
-  )
-    return (result as { rows: unknown[] }).rows;
-  return [];
-}

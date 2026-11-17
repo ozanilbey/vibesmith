@@ -59,5 +59,7 @@ server.on("upgrade", async (request, socket, head) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`ws server listening on :${PORT}`);
+  // Written to stdout directly: logging through the console is a lint error when structured
+  // logging is on, and this process runs outside Next without lib/log.ts.
+  process.stdout.write(`ws server listening on :${PORT}\n`);
 });

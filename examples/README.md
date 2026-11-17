@@ -62,8 +62,13 @@ create-next-app and `npm install`) and every `check:*` script run by hand; `todo
 - Technical fit: good for the SaaS the bank was designed around (`invoice-saas`), with sharp
   edges for a local tool, a public-content site and a shared internal tool (F5, F6, F15).
 - Full scaffold, first run: `todo-app` 8 of 10 checks pass, `ops-dashboard` 15 of 18 (F4, F13,
-  F14). Second run: `todo-app` 9 of 10 (only `npm audit` fails, F13), `recipe-community` 15 of 17
-  (`npm audit`, and 27 i18n lint errors in templates that carry English literals, F16).
+  F14). After F1 to F4: `todo-app` 9 of 10 (only `npm audit` fails, F13), `recipe-community` 15 of
+  17 (`npm audit`, and 27 i18n lint errors, F16). After F14 to F17: `invoice-saas` 26 of 27,
+  `ops-dashboard` 15 of 16 (Docker build not run), and a SQLite project answering every
+  schema-writing option (email-password auth, invites, permissions, audit log, admin pages,
+  impersonation, exports, moderation, soft delete, database flags, GDPR, SSE, OpenAPI, structured
+  logs) 19 of 20, where `drizzle-kit generate` produced thirteen SQLite tables. In every case the
+  one failure is `npm audit` (F13).
 
 ## Findings
 
@@ -181,7 +186,10 @@ and `server/ws.ts` use `console.*`, which `do.observability` makes a lint error;
 OpenAPI document declares an `apiKey` security scheme that Redocly rejects as unused. Neither
 `pe.api=rest-openapi` nor `pe.realtime=websocket` is on the recommended or all-defaults path, so
 the two verified runs never exercised them. This is the option-combination matrix the decision
-log asked for, found by hand.
+log asked for, found by hand. **Fixed (2026-11-17, second pass):** the registry no longer logs
+(`scripts/generate-openapi.mjs` reports instead, where console is allowed), the document applies
+the `apiKey` scheme at document level and the health endpoint opts out with `security: []`, and
+the WebSocket server writes its listen line to stdout.
 
 **F15. Every schema template but soft delete is Postgres-only.** Found while fixing F4:
 twenty-six templates import `drizzle-orm/pg-core` or call `pgTable()` (auth, audit, roles,
@@ -190,18 +198,37 @@ security middleware's imports). They typecheck on SQLite because the imports exi
 `todo-app` scaffold passed `check:types` on them, but `drizzle-kit` with `dialect: sqlite` sees
 no tables and every query against them fails at the first use. `pe.database=sqlite` is therefore
 only honest for a project that answers `pe.auth=none`, `ad.audit=none`, `ad.roles=admin-flag` and
-`pm.flags=env` or less, which `todo-app` nearly does. Fix: port the schema templates to the
-dialect module from D16, which needs column helpers beyond `timestampColumn`, or make `sqlite`
-imply the options it can support.
+`pm.flags=env` or less, which `todo-app` nearly does. **Fixed (2026-11-17, second pass):**
+`db/dialect.ts` now exports the table and column builders, the `QueryBuilder`, Better Auth's
+provider name and `rows()`; all thirteen schema templates, the moderation and account-export
+modules, the Better Auth server and the two isolation tests import from it, and a test fails if
+any template outside the dialect and client files names a Drizzle dialect again (D16).
 
 **F16. Templates with English literals fail lint under `pe.i18n=multi`.** Found by the second
 full scaffold of `recipe-community`: `i18next/no-literal-string` reports 27 errors in the admin
 layout and pages (`ad.admin-ui=builtin`, `ad.moderation=queue`), the consent banner
 (`pm.privacy=gdpr`) and create-next-app's starter page. The i18n option makes the rule an error
 and the other options' templates never went through it. Same shape as F14: an option combination
-the two verified paths never exercised. Fix: either run those strings through the translation
-helper in the templates, or have the i18n option scope the rule to `app/(app)` and `app/(public)`
-and say so.
+the two verified paths never exercised. **Fixed (2026-11-17, second pass):** the i18n lint
+fragment exempts the scaffolded English screens by path (starter page, admin pages, waitlist page,
+consent and impersonation banners, ui primitives) with a comment per line, and the option's rule
+and note say that deleting an exemption is how a translated file comes under the rule. The
+templates themselves cannot use next-intl, since their owners do not know whether it is installed.
+
+**F17. The idea text was pasted raw into JSX.** The starter page rendered `{{idea}}` as JSX text,
+so an idea with an apostrophe ("a logistics company's operations team") failed
+`react/no-unescaped-entities`; the 2026-11-16 ops-dashboard review misread that error as
+create-next-app's own starter. **Fixed:** templates have a `{{idea_jsx}}` placeholder that escapes
+quotes, braces and angle brackets, the starter page uses it, and a render test covers it. The
+idea still lands raw in a TypeScript string (`openapi.ts`) and a JSON string (`messages/en.json`),
+where only a double quote would break it.
+
+**F18. Async transactions on better-sqlite3 (open, found while fixing F15).** Drizzle's
+better-sqlite3 driver runs `db.transaction` synchronously; `lib/moderation.ts` `ban()` passes an
+async callback, which typechecks on both dialects but on SQLite commits before the awaited
+statements run. `runAll()` in `db/dialect.ts` is written synchronously for SQLite; `ban()` is not
+ported. A dialect-level `transaction()` helper, or a rule that templates never pass async
+callbacks to `db.transaction`, would close it.
 
 ## Bank gaps, across the five
 
@@ -213,7 +240,7 @@ or OIDC sign-in; background jobs and queues; backups. Each review lists the ones
 
 ## What to do with this
 
-F1 to F4 are fixed and the examples regenerated. Next in the order that pays: F14, F15 and F16
-(fresh scaffolds that fail their own checks or their own database, all on option combinations the
-two verified paths never exercised); then decide F5 and F6 as bank design. F9 and F10 are small
-adapter and CLI changes. F8 stays an open question.
+F1 to F4, then F14 to F17, are fixed and the examples regenerated twice. What stands: F5 and F6
+as bank design; F7 (set-valued implications), F9 (replay semantics) and F10 (MCP context per call)
+as small engine and adapter changes; F8 (the Stop hook's cost) as an open question; F13 as an
+upstream Vitest advisory; F18 as the next template bug to fix.

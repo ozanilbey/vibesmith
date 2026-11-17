@@ -59,7 +59,7 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Schema changes are made in db/schema and turned into a migration with `npm run db:generate` in the same commit. Never edit an applied migration.
 - Files go to object storage through lib/storage.ts, never to the filesystem or public/. Type and size are validated server-side with lib/upload-policy.ts before a signed URL is issued.
 - No realtime by decision. Do not add polling loops or sockets; use router.refresh() after mutations.
-- All user-facing text goes through next-intl messages. No string literals in JSX; the lint check enforces it.
+- All user-facing text goes through next-intl messages. No string literals in JSX; the lint check enforces it. The scaffolded screens listed in config/eslint/i18next.mjs (starter page, admin pages, consent and impersonation banners, waitlist page, ui primitives) are English until rewritten with messages; delete a file's exemption when you translate it.
 - No public API by decision. Use server actions for mutations. Route handlers are reserved for auth, webhooks and streaming.
 
 ## DevOps

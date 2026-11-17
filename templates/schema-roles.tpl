@@ -2,15 +2,13 @@
 // The role vocabulary. With teams (pe.tenancy=teams) the role lives on memberships.role and the
 // caller passes it to authorize(); for single-user products user_roles holds one row per user
 // with a role, and authorize() looks it up. userId refers to the Better Auth user.id.
-import { pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { table, text, enumText, timestampNow } from "@/db/dialect";
 
 export const roleValues = ["owner", "admin", "member"] as const;
 export type Role = (typeof roleValues)[number];
 
-export const roleEnum = pgEnum("role", roleValues);
-
-export const userRoles = pgTable("user_roles", {
+export const userRoles = table("user_roles", {
   userId: text("user_id").primaryKey(),
-  role: roleEnum("role").notNull().default("member"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  role: enumText("role", roleValues).notNull().default("member"),
+  createdAt: timestampNow("created_at"),
 });

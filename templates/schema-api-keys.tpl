@@ -1,8 +1,8 @@
 // Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
 // Hashed API keys. The plaintext is never stored; `prefix` lets people recognise a key in a list.
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { table, text, timestamp, timestampNow, index } from "@/db/dialect";
 
-export const apiKeys = pgTable(
+export const apiKeys = table(
   "api_keys",
   {
     id: text("id").primaryKey(),
@@ -13,7 +13,7 @@ export const apiKeys = pgTable(
     // when those exist; kept as text so this file does not depend on them.
     userId: text("user_id").notNull(),
     organisationId: text("organisation_id"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    createdAt: timestampNow("created_at"),
     lastUsedAt: timestamp("last_used_at"),
     expiresAt: timestamp("expires_at"),
     revokedAt: timestamp("revoked_at"),

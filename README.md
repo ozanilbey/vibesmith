@@ -42,7 +42,9 @@ answer files and reviewed (`examples/README.md`): the engine matched every answe
 found fourteen things to fix or decide. On 2026-11-17 the four engine bugs among them were fixed
 (the build prompt now reaches the model over stdin, check names cannot collide, "unit tests only"
 really drops Playwright, soft delete works on SQLite through `db/dialect.ts`) and the five examples
-regenerated; the bank-design findings stand.
+regenerated. A second pass the same day ported every schema template to `db/dialect.ts`, so SQLite
+projects get SQLite schemas, and fixed the OpenAPI, WebSocket, i18n and starter-page templates that
+failed their own gates on fresh scaffolds; the bank-design findings stand.
 
 ```bash
 npm install

@@ -68,11 +68,18 @@ forbids browser tests, matching the fixed testing answer.
 - Maps and other third-party scripts as a product question, not only a security rule.
 - Retention of location data.
 
-## 6. Full offline scaffold (first run, 2026-11-16; not repeated)
+## 6. Full offline scaffold
 
-Run after the first replay with the same answers and `--offline`, with create-next-app and
-`npm install`, then every `check:*` script by hand. 15 of 18 passed; `check:image` is recorded
-separately below. The failures, both still open (F14):
+Run after the first replay (2026-11-16) and again after F14 to F17 were fixed (2026-11-17), with
+the same answers and `--offline`, with create-next-app and `npm install`, then every `check:*`
+script by hand; `check:image` (`docker build`) was not run either time.
+
+Second run: 15 of 16 pass, `check:audit` the exception (F13). `check:lint` passes with the
+WebSocket server writing to stdout and the idea's apostrophe escaped in the starter page (F14,
+F17); `check:openapi` passes with the API key scheme applied at document level (F14); the authz
+and tenancy suites pass with the schema files importing `db/dialect.ts` (F15).
+
+First run: 15 of 18 passed. The failures, since fixed:
 
 - `check:lint`: `no-console` errors in `app/api/v1/openapi.ts` and `server/ws.ts`. Both templates
   come from options the recommended path never takes (`pe.api=rest-openapi`,
@@ -86,5 +93,5 @@ separately below. The failures, both still open (F14):
 ## Verdict
 
 Both probes resolved correctly in both runs. The tenancy mismatch (F5) is the most important bank
-finding in the set; both model-written prompts saw it, one as a step and one as a prohibition. The
-two template bugs on the non-recommended path (F14) are not fixed yet.
+finding in the set; both model-written prompts saw it, one as a step and one as a prohibition. The two template bugs on the non-recommended path (F14) and the apostrophe in the idea (F17) are
+fixed; the second full scaffold passes everything but `npm audit`.

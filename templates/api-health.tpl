@@ -14,6 +14,7 @@ register("/api/v1/health", "get", {
   operationId: "getHealth",
   summary: "Service health",
   tags: ["meta"],
+  security: [], // public: no API key
   responses: {
     "200": {
       description: "The service is up",

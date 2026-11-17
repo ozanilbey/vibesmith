@@ -59,6 +59,19 @@ contradicts no decision and invents no feature a decision ruled out.
 - Client contacts as a second audience inside a tenant. The roles option has owner, admin and
   member; the model mapped "member" to the client, which works but is a convention nothing enforces.
 
+## 6. Full offline scaffold
+
+Run on 2026-11-17 after F14 to F16 were fixed, with the same answers and `--offline`, with
+create-next-app and `npm install`, then every `check:*` script by hand. 26 of 27 pass: types,
+lint (the i18n literal-string rule now exempts the admin pages, consent and impersonation banners
+and the starter page, F16), format, unit, secrets, client-bundle, billing, privacy, authz,
+audit-log, admin, impersonation, export, soft-delete, tokens, tokens-current, a11y, responsive,
+storybook, auth, tenancy, migrations, uploads, openapi (F14), ci-config and e2e. The one failure
+is `check:audit` (F13). Three of those passes needed a second try: unit, authz and tenancy failed
+on the first scaffold because the new `db/dialect.ts` imported the database client at module
+load, which made every schema file require `lib/env.ts`; the client is now imported lazily, and
+the three suites passed once the fixed file was dropped into this scaffold (D16).
+
 ## Verdict
 
 The best fit in the set, with one serious engine bug exposed (F2) and the clearest measurement of

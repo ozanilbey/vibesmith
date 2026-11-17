@@ -7,117 +7,101 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first working version of an appointment booking tool for one physiotherapy clinic. A receptionist books, reschedules and cancels patient appointments across three therapists' calendars, and each therapist sees their own day update live. The MVP is a staff-only tool: patients are records in the system, not users of it.
+Build the first usable version of an appointment book for a single physiotherapy clinic: a receptionist books, reschedules and cancels appointments for patients across three therapists, and each therapist sees their own day update live. The MVP is a staff tool behind sign-in plus one indexable public clinic page; patients are records in the system, not users of it.
 
 ## What exists already
 
-The scaffold is generated and its checks pass. Read `CLAUDE.md` and `DECISIONS.md` before writing code; the rules there are binding and are not repeated here. Confirm each helper named below exists before relying on it.
+The scaffold is generated and its checks are wired. Read `DECISIONS.md` and `CLAUDE.md` before writing code and follow `CLAUDE.md` throughout; this prompt does not repeat its rules. The decisions that shape this build:
 
-- **Stack:** Next.js with Drizzle over Postgres (local via docker compose). Migrations are generated, committed and applied by hand with `npm run db:migrate`.
-- **Sign-in and signup:** Better Auth with email and password. Signup is invite-only with single-use tokens, and an admin page issues the invites.
-- **Tenancy:** organisations and memberships, with the clinic as one organisation. Every domain table carries `organisation_id` and is queried through `withTenant()`.
-- **Authorization:** roles plus a permissions table, checked through `authorize()` in `lib/authz.ts`.
-- **Audit:** `audit()` in `lib/audit.ts` runs in the same transaction as the change. A test enumerates server actions and fails when one does not write an audit row.
-- **Deletion:** soft delete with `deleted_at` and `withLive()`. A purge route removes rows after 30 days.
-- **Billing:** one flat Stripe subscription with a time-limited trial derived from `trial_ends_at`, gated through `lib/billing/entitlements.ts`.
-- **Privacy:** GDPR account export and deletion endpoints. `lib/account-deletion.ts` lists every table holding personal data.
-- **Email:** Resend behind `send()` in `lib/email.ts` with React Email templates in `emails/`. Email is logged, not sent, in development.
-- **Admin:** an `app/(admin)` route group gated on the server, with a users list.
-- **Exports:** streaming CSV through `lib/export.ts`.
-- **Live updates:** a server-sent events route under `app/api/events` with a subscribe helper.
-- **Interface:** Radix primitives styled with Tailwind, tokens as CSS variables in `app/globals.css`, light scheme only, system fonts, WCAG AA, mobile-first.
-- **Public pages:** server-rendered under `app/(public)`.
-- **Operations:** Sentry and pino logging, a Dockerfile with standalone output, GitHub Actions running `npm run check`, husky pre-commit, and a Stop hook that blocks the turn while a check fails.
-- **Not present, by decision:** analytics, feature flags, impersonation, moderation, uploads, a public API, i18n, Storybook and preview deploys.
+- **Stack and hosting:** Next.js with Drizzle over Postgres (local via docker compose). It ships as a self-run container with a health route, and migrations are generated, committed and applied by a person with `npm run db:migrate`.
+- **Tenancy:** the clinic is an organisation. Every domain table carries `organisation_id` and every query goes through `withTenant()`.
+- **Sign-in and signup:** Better Auth with email and password. Signup is invite-only, with single-use tokens issued from an admin page.
+- **Authorization:** fine-grained permissions as data, checked with `authorize()` in every mutation. Built-in admin pages live under `app/(admin)` and are gated by `admin.access`.
+- **Audit and deletion:** `audit()` runs inside the same transaction as every mutation. Deletes are soft (`deleted_at`, `withLive()`), with a purge route after 30 days.
+- **Billing:** one flat Stripe subscription with a time-limited trial. Trial state is derived from `trial_ends_at`, and gating goes through `lib/billing/entitlements.ts`.
+- **Privacy:** GDPR applies. Account export and deletion endpoints exist, and personal-data tables must be listed in `lib/account-deletion.ts`. The retention period is still undecided.
+- **Email:** Resend behind `send()` in `lib/email.ts`, with React Email templates in `emails/`. In development, email is logged and not sent.
+- **Realtime:** one-way server-sent events through `app/api/events`.
+- **Exports:** CSV through `lib/export.ts`, tenant-scoped, rate limited and audited.
+- **Interface:** Radix primitives with Tailwind, light scheme only, semantic tokens in `app/globals.css`, system font, WCAG AA, mobile-first, one language with `Intl` formatting.
+- **Public pages:** routes under `app/(public)` are server-rendered and indexable. A hook blocks `"use client"` there.
+- **Not in the product:** analytics, feature flags, impersonation, moderation, uploads, a public API, Storybook and preview deploys.
+- **Quality gates:** unit and Playwright tests, GitHub Actions CI, husky pre-commit, Sentry with pino logs, and a Stop hook that refuses to end a turn while `npm run check` fails.
 
 ## Build this first
 
-1. **Add the domain schema.**
-   - Add these tables in `db/schema`, each with `organisation_id` and `deleted_at`:
-     - `patients`: name, phone, optional email.
-     - `therapist_hours`: membership id, weekday, start and end time.
-     - `appointments`: patient id, therapist membership id, `starts_at` and `ends_at` as `timestamptz`, a status of `booked`, `completed`, `cancelled` or `no_show`, and an optional short note.
-   - Add a `timezone` column to the organisation.
-   - Generate the migration in the same commit.
-   - Add a case for each new table in `tests/tenancy`, and list `patients` and `appointments` in `lib/account-deletion.ts`.
-   - *Verify:* `check:migrations`, `check:tenancy`, `check:soft-delete` and `check:privacy` pass.
+1. **Add the domain schema, with isolation tests before any UI.**
+   - In `db/schema`, add `patients` (name, email, phone), `therapist_working_hours` (therapist membership, weekday, start and end time) and `appointments` (patient, therapist membership, `starts_at` and `ends_at` as `timestamptz`, status `booked | completed | cancelled | no_show`, a short non-clinical booking note). Each has `organisation_id` and `deleted_at`.
+   - Add a timezone column to the organisation.
+   - Generate the migration with `npm run db:generate`.
+   - List `patients` and `appointments` in `lib/account-deletion.ts`.
+   - *Verify:* each new table has a case in `tests/tenancy`, and `check:tenancy`, `check:soft-delete`, `check:privacy` and `check:migrations` pass.
 
-2. **Seed the permissions and three roles.**
-   - Permissions: `patient.manage`, `appointment.create`, `appointment.reschedule`, `appointment.cancel`, `appointment.set-status`, `schedule.manage` and `export.run`, alongside the existing `admin.access`.
-   - Roles:
-     - **Clinic admin** has everything.
-     - **Receptionist** has patient and appointment management plus export.
-     - **Therapist** reads the whole clinic calendar and may use `appointment.set-status` only on their own appointments.
-   - Make sure an invite carries the role the new member receives, extending the invites table if it does not.
-   - *Verify:* `tests/authz` has a case per role showing an allowed and a refused action, including a therapist refused on a colleague's appointment.
+2. **Seed the clinic's roles and permissions, and make invites carry a role.**
+   - Define the permissions `appointments.read`, `appointments.write`, `appointments.update_own_status`, `patients.read`, `patients.write`, `working_hours.write`, `export.run` and `admin.access`.
+   - Seed three roles:
+     - **Clinic admin:** every permission.
+     - **Receptionist:** read and write for appointments and patients, plus `export.run`.
+     - **Therapist:** `appointments.read`, `patients.read`, `appointments.update_own_status`, and `working_hours.write` for their own hours only.
+   - Extend the existing admin invite page so that an invite names a role and accepting it creates the membership with that role.
+   - *Verify:* `tests/authz` shows a therapist cannot create an appointment or edit another therapist's hours, and a Playwright test invites a receptionist and signs them up with the token.
 
-3. **Build patient management.**
-   - Add server actions to create, edit and soft-delete a patient.
-   - Add a searchable patients list and a patient page showing that patient's appointments.
-   - *Verify:* a unit test shows a deleted patient disappears from the list but the row remains with `deleted_at` set, and `check:audit-log` passes.
+3. **Build patient records and therapist working hours.**
+   - Add server actions and pages to create, edit and soft-delete patients, and to set each therapist's weekly working hours.
+   - Parse every input with a zod schema from `lib/validate.ts`.
+   - *Verify:* unit tests cover the actions, including their audit rows (`check:audit-log`), and a Playwright test has the receptionist add a patient and find them by name.
 
-4. **Build the booking rules as server actions.**
-   - Actions: `bookAppointment`, `rescheduleAppointment`, `cancelAppointment` and `setAppointmentStatus`.
+4. **Build the booking server actions.**
+   - Add `createAppointment`, `rescheduleAppointment`, `cancelAppointment` and `setAppointmentStatus`.
    - A booking must fall inside the therapist's working hours.
-   - A booking must not overlap another live, non-cancelled appointment for the same therapist. Enforce this in the database inside the transaction, not only in application code.
-   - Booking and rescheduling require an active subscription or a running trial through `lib/billing/entitlements.ts`. Viewing, cancelling and exporting stay available when unpaid.
-   - *Verify:* unit tests cover the following:
-     - an out-of-hours booking is refused;
-     - two concurrent overlapping bookings result in exactly one appointment;
-     - an expired-trial organisation is refused in `tests/billing`;
-     - a cancelled slot can be rebooked.
+   - A booking must not overlap another live, non-cancelled appointment for the same therapist. Enforce this in the database inside the transaction, so two simultaneous bookings cannot both succeed.
+   - Gate creating and rescheduling through `lib/billing/entitlements.ts`: a clinic that is trialing or subscribed can book, and a clinic whose trial has expired unpaid can only read.
+   - *Verify:* unit tests show an overlapping booking is refused, an out-of-hours booking is refused, a concurrent double booking yields exactly one row, and an expired-trial clinic is refused (`check:billing`).
 
-5. **Build the calendar.**
-   - The receptionist's day view shows the three therapists side by side on desktop and one therapist at a time, with a switcher, at 375px.
-   - Selecting a free slot opens a Radix dialog to pick or create a patient and a duration of 30, 45 or 60 minutes.
-   - An existing appointment opens the reschedule, cancel and status actions that the user's permissions allow.
-   - A therapist lands on "My day", which lists their own appointments.
-   - Format all times with `Intl` in the organisation's timezone.
-   - *Verify:* `check:a11y` and `check:responsive` cover the calendar and pass.
+5. **Build the schedule UI.**
+   - Add a signed-in day view showing the three therapists' appointments. At 375px it is a per-therapist agenda list; from a larger breakpoint it becomes side-by-side columns.
+   - Booking, rescheduling and cancelling happen in Radix dialogs.
+   - Render times in the clinic's timezone with `Intl`.
+   - Therapists land on their own day.
+   - *Verify:* Playwright tests run in desktop and phone viewports, with the receptionist booking, rescheduling and cancelling, and a therapist marking an appointment completed. `check:a11y`, `check:responsive` and `check:tokens` pass.
 
-6. **Make the calendar live.**
-   - Publish an event on the existing SSE route after every appointment mutation, scoped to the organisation.
-   - Subscribe from the calendar and "My day" so they refresh without a reload.
-   - *Verify:* a Playwright test with two sessions shows a receptionist's booking appear on the therapist's "My day" without a refresh. A test shows a subscriber in another organisation receives nothing.
+6. **Push live updates over SSE.**
+   - Publish an event, scoped to the organisation, from every appointment mutation through the existing `app/api/events` route and subscribe helper.
+   - The schedule refreshes when an event arrives.
+   - *Verify:* a Playwright test with two browser contexts shows the receptionist's booking appearing on the therapist's screen without a reload, and a unit test shows one clinic's events are never delivered to another.
 
-7. **Send appointment emails.**
-   - Add React Email templates for confirmed, rescheduled and cancelled appointments.
-   - Send them through `send()` to the patient when they have an email address.
-   - *Verify:* a unit test asserts the correct template and recipient for each action, and that nothing is sent for a patient without an email.
+7. **Send patient emails.**
+   - Add React Email templates in `emails/` for booking confirmation, reschedule and cancellation, sent through `send()` after the transaction commits.
+   - Send only when the patient has an email address.
+   - *Verify:* unit tests assert the right template and recipient for each action and that nothing is sent when the transaction rolls back. In development the email appears in the log.
 
-8. **Add admin pages and exports.**
-   - Add a working-hours editor for each therapist under `app/(admin)`, gated by `schedule.manage`.
-   - Add CSV export of appointments (with a date range) and of patients through `lib/export.ts`, gated by `export.run`.
-   - Replace the placeholder copy on the public home page with a server-rendered description of the product.
-   - *Verify:* `check:export`, `check:admin` and `check:ssr` pass.
+8. **Add CSV exports.**
+   - Add an appointments export (by date range) and a patients export through `lib/export.ts`, gated by `export.run` and linked from the admin pages.
+   - *Verify:* `tests/export` proves neither export contains another clinic's rows or soft-deleted rows, and that each run writes an audit row.
 
-9. **Cover the main flows with Playwright.**
-   - Admin invites a receptionist, who signs up with the token and gets the receptionist role.
-   - Receptionist creates a patient, books an appointment, reschedules it and cancels it.
-   - Therapist signs in, sees "My day" and marks an appointment completed.
-   - Receptionist is refused the working-hours editor.
-   - *Verify:* `check:e2e` passes in both desktop and phone viewports.
+9. **Build the public clinic page.**
+   - Add a server-rendered page under `app/(public)` with the clinic's name, the therapists, opening hours derived from working hours, and how to contact the clinic to book.
+   - Export `generateMetadata` and add the page to `app/sitemap.ts`.
+   - *Verify:* `check:ssr` finds the main content without JavaScript and `check:a11y` passes on the page.
 
 ## Do not
 
-- Do not give patients accounts, a self-booking page or any open signup. Signup is invite-only and staff-only.
-- Do not add a public booking form or any unauthenticated mutation. The public page is read-only and server-rendered, with no `"use client"` in `app/(public)`.
-- Do not add per-seat or per-therapist pricing, plan tiers or usage limits. Billing is one flat subscription with a trial.
-- Do not store an "is trialing" flag or decide entitlements in the UI.
-- Do not add analytics, feature flags, impersonation, an i18n library, Storybook, web fonts, dark mode or a prebuilt styled component kit.
-- Do not accept file uploads. That rules out referral letters, scans and patient photos.
-- Do not add a WebSocket server, a public API, an iCal feed or route handlers for mutations.
-- Do not hard-delete patients or appointments outside the purge job, and do not apply migrations automatically on deploy or container start.
-- Do not store clinical or treatment notes in this version. The appointment note is for scheduling only; this is an MVP scope limit, not a recorded decision.
-- Do not invent a retention period. It is undecided in `DECISIONS.md`, so leave the note and flag it in your final summary.
-- Do not add reminder emails. They need a scheduler the MVP does not yet depend on.
-- Do not weaken a check, a hook or a security header to make a step pass. If a decision blocks you, use the `revisit-decision` skill.
+- Do not add patient accounts, patient self-booking or open signup. Signup stays invite-only and patients are records.
+- Do not store clinical notes, diagnoses or treatment details. The MVP holds contact details and appointment times only.
+- Do not invent a retention period; it is undecided and noted in `DECISIONS.md`.
+- Do not add uploads (referral letters, scans), a public API, calendar-sync endpoints or a WebSocket server.
+- Do not add analytics, tracking scripts, feature flags, impersonation, dark mode, web fonts, an i18n library or Storybook.
+- Do not add per-seat or per-appointment pricing, or a stored "is trialing" flag.
+- Do not hard-delete domain rows outside the purge route, write an ad hoc export query, or query without `withTenant()` and `withLive()`.
+- Do not run migrations automatically on deploy or at container start.
+- Do not add a dependency without recording why in `DECISIONS.md`.
+- Do not work around a decision; use the `revisit-decision` skill if one blocks you.
 
 ## Done when
 
-- `npm run check` exits clean, with every check listed in `CLAUDE.md` passing. That includes `check:image` and the full Playwright run. The Stop hook will not let the turn end otherwise.
-- Each of the nine steps above has the tests named in its verify line, and those tests fail if the behaviour is removed.
-- A receptionist can go from an invite email to a booked, rescheduled and cancelled appointment for any of the three therapists using only the UI, at 375px and on desktop. The affected therapist sees each change live.
-- New migrations are committed alongside their schema changes, and your final summary says `npm run db:migrate` must be run before deploying.
-- Any dependency you added is recorded with its reason in `DECISIONS.md`, and no recorded decision has been changed.
-- Your final summary lists what was built, anything skipped and why, and the open items for a person: the retention period, branch protection on `main` and installing the Renovate app.
+- `npm run check` passes locally with every check in `CLAUDE.md` green, and none has been weakened, skipped or removed.
+- All nine steps are built and each step's named tests exist and pass.
+- Every user-facing flow has a Playwright test in desktop and phone viewports: invite and signup, patient management, booking, rescheduling, cancelling, status update, live update, export and the public page.
+- Every new server action calls `authorize()` and `audit()`, and every new table has a tenancy isolation case.
+- Migrations are generated and committed, and the pull request description says `npm run db:migrate` must be run before deploy.
+- A receptionist invited from the admin page can sign up, add a patient and book them with a therapist, and that therapist sees the appointment appear without refreshing.

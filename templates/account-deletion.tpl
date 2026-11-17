@@ -24,25 +24,19 @@ export const personalDataTables: readonly PersonalDataTable[] = [
   { table: "user", column: "id" },
 ];
 
-/** Removes the user and every row listed above. Call after the session is revoked. */
+/** Removes the user and every row listed above, in one transaction. Call after the session is revoked. */
 export async function deleteAccount(userId: string): Promise<{ deleted: Record<string, number> }> {
   // Imported here so this module loads without a database: tests import the list, not a connection.
-  const { db } = await import("@/db");
-  const deleted: Record<string, number> = {};
-  await db.transaction(async (tx) => {
-    for (const { table, column } of personalDataTables) {
-      const result = await tx.execute(
+  const { runAll } = await import("@/db/dialect");
+  const counts = await runAll(
+    personalDataTables.map(
+      ({ table, column }) =>
         sql`delete from ${sql.identifier(table)} where ${sql.identifier(column)} = ${userId}`,
-      );
-      deleted[table] = rowCount(result);
-    }
+    ),
+  );
+  const deleted: Record<string, number> = {};
+  personalDataTables.forEach(({ table }, i) => {
+    deleted[table] = counts[i] ?? 0;
   });
   return { deleted };
-}
-
-function rowCount(result: unknown): number {
-  if (Array.isArray(result)) return (result as { count?: number }).count ?? result.length;
-  if (result && typeof result === "object" && "rowCount" in result)
-    return Number((result as { rowCount: unknown }).rowCount ?? 0);
-  return 0;
 }

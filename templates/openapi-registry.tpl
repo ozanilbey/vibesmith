@@ -33,6 +33,10 @@ export function buildDocument() {
         apiKey: { type: "http", scheme: "bearer", description: "API key from lib/api-keys.ts" },
       },
     },
+    // Every operation needs an API key unless it says `security: []` (the health endpoint does).
+    // Declared here so the scheme is used even before the first authenticated endpoint exists;
+    // Redocly rejects an unused scheme.
+    security: [{ apiKey: [] }],
     paths,
   });
 }
@@ -56,7 +60,7 @@ async function writeDocument() {
     join(process.cwd(), "public/openapi.json"),
     JSON.stringify(buildDocument(), null, 2) + "\n",
   );
-  console.log(`openapi: wrote public/openapi.json (${routes.length} route files)`);
+  // No console here: app code may not log through it. scripts/generate-openapi.mjs reports.
 }
 
 // Only when run directly as `tsx app/api/v1/openapi.ts --write`, never when Next imports it.

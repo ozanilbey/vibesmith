@@ -2,14 +2,14 @@
 // Report, review, hide and ban. Public content queries add visibleOnly(table) to their where
 // clause; banning a user deletes every Better Auth session so they are signed out immediately.
 // Callers authorize() first (moderators need "admin.access") and audit() in the same transaction.
-import { and, eq, isNull, sql } from "drizzle-orm";
-import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { and, eq, isNull, sql, type AnyColumn, type Table } from "drizzle-orm";
 import { db } from "@/db";
+import { run } from "@/db/dialect";
 import { session } from "@/db/schema/auth";
 import { bans, reports, type ReportStatus } from "@/db/schema/moderation";
 
 /** Any table with an id and the conventional `hidden` column. */
-export type Moderated = PgTable & { id: AnyPgColumn; hidden: AnyPgColumn };
+export type Moderated = Table & { id: AnyColumn; hidden: AnyColumn };
 
 export function visibleOnly(table: Moderated) {
   return eq(table.hidden, false);
@@ -47,13 +47,13 @@ export async function resolveReport(
 
 /** Hides one row of a moderated table from public reads. Reversible with unhide(). */
 export async function hide(table: Moderated, id: string) {
-  await db.execute(
+  await run(
     sql`update ${table} set ${sql.identifier(table.hidden.name)} = true where ${table.id} = ${id}`,
   );
 }
 
 export async function unhide(table: Moderated, id: string) {
-  await db.execute(
+  await run(
     sql`update ${table} set ${sql.identifier(table.hidden.name)} = false where ${table.id} = ${id}`,
   );
 }

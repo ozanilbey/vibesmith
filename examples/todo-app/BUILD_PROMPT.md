@@ -7,63 +7,76 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first usable version of a personal todo app that runs on the owner's laptop: one person adds, completes, edits, deletes and restores todos in a browser, with data kept in a local SQLite file. The scaffold, rules and checks already exist; your job is to add the todo feature on top of them without changing any recorded decision.
+Build the first usable version of a personal todo app that runs on one laptop against a local SQLite file: add, edit, complete, and delete todos with undo, plus a filtered list that survives restarts. It has a single user with no accounts, and every decision in `DECISIONS.md` holds as recorded.
 
 ## What exists already
 
-Read `DECISIONS.md` and `CLAUDE.md` before writing code. `CLAUDE.md` is the rules file and applies in full; this prompt does not repeat it. The decisions that shape this build:
+The scaffold is generated and its checks are in place. Read `CLAUDE.md` and `DECISIONS.md` before writing code; the rules there apply in full and are not repeated here. The decisions that shape this MVP are:
 
-- **Local tool, no hosting.** Drizzle over SQLite in a local file. No deployment config; a health route exists and stays.
-- **No accounts.** No login, sessions, users table or per-user storage. Tenancy, roles, audit log, admin pages, pricing and signup are all not applicable.
-- **Soft delete, 30 days.** Domain tables carry `deleted_at`, reads go through `withLive()` from `lib/soft-delete.ts`, deletes set the column, and hard deletes happen only in the purge route. No scheduler is wired, so rows are kept until one is added. `check:soft-delete` verifies that domain schemas include the column.
-- **Client-rendered app shell.** Product screens live under `app/(app)` and may be client components. `robots.txt` disallows the app.
-- **Server actions for mutations.** No public API. After a mutation, call `router.refresh()`; there is no realtime or polling.
-- **Plain HTML and Tailwind, no component kit.** Light and dark themes follow the system through next-themes. Colours come only from the semantic tokens in `app/globals.css`, and `check:tokens` fails on raw colour values.
-- **System font stack, single language.** Strings may be inline; dates and numbers are formatted with `Intl`.
-- **Desktop only.** Minimum supported width is 1024px, and the product must say so.
-- **Accessibility is best effort.** Lint warnings only, but with no kit every interactive element needs keyboard handling and ARIA.
-- **Unit tests only.** Vitest, no Playwright. Keep logic out of components so it can be tested.
-- **No analytics, feature flags, email, uploads, observability, CI, pre-commit hooks or dependency bot.**
-- **Stop hook blocks.** A turn cannot end while `npm run check` fails.
+- **Local tool:** Drizzle over SQLite in a local file. Hosting is undecided, so there are no deployment files. There is no CI and no pre-commit; checks are npm scripts you run yourself.
+- **No accounts:** there is no auth, no sessions, and no users table. Tenancy, roles, audit log, admin pages, exports, pricing, signup, and privacy are all not applicable.
+- **Soft delete (gate):** domain tables carry `deleted_at`, reads go through `withLive()` from `lib/soft-delete.ts`, and deletes set the column. A purge route already exists for a future scheduler; without one, deleted rows are simply kept.
+- **Rendering:** the product lives under `app/(app)`, client rendered inside the shared client shell, and is not indexed.
+- **Mutations:** server actions only, since there is no public API. Input is parsed with zod schemas from `lib/validate.ts`. There is no realtime; call `router.refresh()` after a mutation.
+- **Interface:** plain HTML and Tailwind with no component kit. Light and dark follow the system through next-themes. Colours come only from the semantic tokens in `app/globals.css` (gate: `check:tokens`). The font is the system stack.
+- **Layout and accessibility:** desktop only, with a minimum supported width of 1024px that the product must state. Accessibility is best effort, enforced by lint.
+- **Language:** one language, so strings may be inline. Dates and numbers are formatted with `Intl`.
+- **Testing:** Vitest unit tests only, with no browser tests. Logic stays out of components so it can be tested.
+- **Not included:** analytics, feature flags, email, uploads, observability, Storybook, and dependency bots.
+- **Stop check:** a Stop hook runs `npm run check` and refuses to end the turn while it fails.
 
 ## Build this first
 
-1. **Add the `todos` table.** Define it in the Drizzle schema with an id, a title, a nullable `completed_at`, `created_at`, `updated_at` and `deleted_at`. Generate the migration and apply it to the local SQLite file. Verify: `check:migrations` and `check:soft-delete` pass.
+1. **Confirm the baseline.** Inspect the scaffold to find the Drizzle schema location, `db/dialect.ts`, `lib/soft-delete.ts`, `lib/validate.ts`, the `app/(app)` shell, and the existing tests. Run `npm run check` and confirm it passes before changing anything.
 
-2. **Add input schemas.** In `lib/validate.ts`, add zod schemas for creating a todo (title trimmed, non-empty, capped at 200 characters), renaming one, and the id-only actions. Verify: unit tests show that empty, whitespace-only and over-long titles are rejected and that a valid title is trimmed.
+2. **Add the `todos` table.** Put it beside the existing schema, using the helpers in `db/dialect.ts`, with these columns: `id`, `title`, `due_date` (nullable), `completed_at` (nullable), `created_at`, `updated_at`, `deleted_at`. Generate the migration with drizzle-kit and apply it to the local database. *Verify:* `check:migrations` and `check:soft-delete` pass.
 
-3. **Write the data layer.** Create a small module of plain functions over Drizzle: list live todos, list deleted todos, create, rename, set or clear completion, soft delete and restore. Reads of live todos go through `withLive()`. Verify: unit tests against a temporary SQLite database show that a soft-deleted todo disappears from the live list, appears in the deleted list, and returns after restore.
+3. **Write the todo input schemas.** Build them from `lib/validate.ts`: title trimmed and 1 to 200 characters, optional due date as a calendar date, and id for the actions that target one todo. *Verify:* unit tests cover an empty title, a whitespace-only title, an over-long title, and an invalid date.
 
-4. **Add the server actions.** Write one action each for create, rename, toggle complete, delete and restore. Each parses its input with the schemas from step 2 before calling the data layer, and returns a typed result containing either the data or a plain error message with no internals. Verify: unit tests show that invalid input returns an error result and writes nothing.
+4. **Write the list logic as pure functions** in a `lib/todos` module, with no React and no database:
+   - filter by `active`, `completed`, or `all`;
+   - sort open todos by due date, with undated ones last, then by creation time;
+   - classify each todo as overdue, due today, upcoming, or undated, relative to a date passed in as an argument.
 
-5. **Build the main list screen under `app/(app)`.** It has an add form at the top, open todos below (newest first), and completed todos in a separate group underneath. Each row has a checkbox to toggle completion, an inline rename and a delete button. Call `router.refresh()` after each mutation. Show an empty state when there are no todos. Verify: with `npm run dev`, a todo can be added, renamed, completed, uncompleted and deleted, and the list is still correct after a page reload.
+   *Verify:* unit tests cover each function, including the day boundary for "overdue".
 
-6. **Build the "Recently deleted" view.** It lists soft-deleted todos with the date each was deleted, formatted with `Intl.DateTimeFormat`, and a restore button. State that items are kept for 30 days. Verify: a deleted todo appears here, and restoring it returns it to the main list in its previous completed or open state.
+5. **Write the data layer and server actions.** Add one read function that lists todos through `withLive()`. Add the actions `createTodo`, `updateTodo` (title and due date), `toggleTodo` (sets or clears `completed_at`), `deleteTodo` (sets `deleted_at`), and `restoreTodo` (clears `deleted_at`). Every action parses its input with the zod schemas first and returns a typed result, either success or field errors. *Verify:* unit tests against a temporary SQLite database show that a created todo is listed, a deleted todo is no longer listed but its row still exists, a restored todo is listed again, and invalid input is rejected without writing.
 
-7. **Make it keyboard-usable and themed.** Enter submits the add form and the rename, Escape cancels a rename, and every control is reachable by Tab with a visible focus style and an accessible name. Use only semantic token classes. Verify: the full add, rename, complete, delete and restore flow works without a mouse in both light and dark system settings, and `check:tokens` and `check:lint` pass.
+6. **Build the todo screen under `app/(app)`.** *Verify:* by running the app, every action below works with the keyboard alone and the list is intact after a server restart.
+   - an add form with title and optional due date, where Enter submits and focus returns to the title field;
+   - the list, with a checkbox on each row to complete or reopen;
+   - inline editing of title and due date, where Enter saves and Escape cancels;
+   - a delete button on each row;
+   - a filter control for Active, Completed, and All, with an open-item count;
+   - `router.refresh()` after every mutation and validation errors shown inline next to the field.
 
-8. **State the desktop-only limit.** Below 1024px, show a short notice that the app is built for desktop widths of 1024px and above. Verify: narrowing the window below 1024px shows the notice, and widening it hides the notice.
+7. **Add undo for delete.** After a delete, show a dismissible notice with an "Undo" button that calls `restoreTodo`, announced through an ARIA live region. *Verify:* delete then Undo returns the todo to its place with its completion state and due date unchanged.
 
-9. **Update the README.** Document how to run the app locally, where the SQLite file lives, and that deleted todos are kept until a scheduler is added to call the purge route. Verify: following the README from a clean clone gets a working app.
+8. **Finish the presentation.** *Verify:* the screen reads correctly in both colour schemes and `check:tokens` passes.
+   - format due dates with `Intl.DateTimeFormat`;
+   - mark overdue and due-today items using semantic tokens only, adding any new token as a CSS variable in `app/globals.css` mapped in the Tailwind theme, for both schemes;
+   - add empty states for "no todos yet" and "nothing in this filter";
+   - show a visible note below 1024px that the app is designed for desktop widths of 1024px and up.
+
+9. **Make the app easy to start.** Have the root route lead straight to the todo screen. Add a short "Run it locally" section to the README covering install, migrate, start, and where the SQLite file lives. *Verify:* a fresh clone that follows those steps reaches a working todo list.
 
 ## Do not
 
-- Add a login, a users table, sessions or any per-user scoping.
-- Hard delete todos anywhere outside the existing purge route, or read todos without `withLive()` except in the "Recently deleted" view.
-- Add route handlers for todo operations; mutations are server actions.
-- Add polling, sockets or any other realtime mechanism.
-- Add a component kit, web fonts, raw colour values or arbitrary Tailwind values.
-- Add Playwright or other browser tests, Storybook, analytics, feature flags, email, uploads, a logger or CI config.
-- Add deployment or hosting files, or swap SQLite for another database.
-- Add a dependency without recording the reason in `DECISIONS.md`; the MVP should not need any.
-- Edit, weaken or skip a `check:*` script, a hook or `.claude/settings.json`.
-- Work around a decision. If one blocks you, use the `revisit-decision` skill and say so.
-- Add features beyond this list, such as due dates, tags, projects, search or drag-and-drop ordering.
+- Do not add a login, a users table, sessions, or any per-user scoping.
+- Do not hard-delete todos or read them without `withLive()`. Do not build a scheduler or cron for the purge route, and do not build a "trash" view; undo is the only recovery path in this version.
+- Do not add route handlers for todo operations, a REST or JSON API, polling, sockets, or optimistic sync machinery.
+- Do not add a component kit, web fonts, Storybook, or raw colour values (hex, rgb, named) in components.
+- Do not add Playwright or any browser test. Do not add phone layouts or phone viewport work.
+- Do not add analytics, feature flags, email, file uploads, a logger or error tracker, or an i18n library.
+- Do not add deployment config, Dockerfiles, CI workflows, or pre-commit hooks.
+- Do not add a dependency without recording why in `DECISIONS.md`. Nothing in this MVP should need one.
+- Do not weaken, skip, or edit any `check:*` script, hook, or `.claude/settings.json` entry. If a decision blocks the work, use the `revisit-decision` skill instead of working around it.
 
 ## Done when
 
-- `npm run check` exits with zero, with every check passing and none altered.
-- All nine steps are complete and each step's verification has been performed.
-- The new unit tests cover the validation schemas, the data layer (including the soft delete and restore round trip) and the invalid-input paths of the server actions.
-- A person can run the app locally, add a todo, complete it, rename it, delete it, find it under "Recently deleted" and restore it, and all state survives a server restart.
-- Your final message lists what was built, any step you could not verify and why, and the known gap that purging needs a scheduler.
+- `npm run check` passes in full, with no check altered and no lint warning suppressed.
+- All of this works in the running app with the keyboard alone: add a todo with and without a due date, edit it, complete and reopen it, filter the list, delete it, and undo the delete.
+- Todos persist in the local SQLite file across restarts, and a deleted todo still exists in the database with `deleted_at` set.
+- The schemas, list logic, and server actions from steps 3 to 5 have Vitest unit tests, and components contain no logic that those tests do not reach.
+- The screen is correct in light and dark, and the 1024px minimum width is stated in the product.
+- The README's local run instructions work from a fresh clone.

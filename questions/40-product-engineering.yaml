@@ -506,12 +506,13 @@ questions:
             command: eslint . --max-warnings 0
             stage: both
           - type: add_rule
-            text: All user-facing text goes through next-intl messages. No string literals in JSX; the lint check enforces it.
+            text: All user-facing text goes through next-intl messages. No string literals in JSX; the lint check enforces it. The scaffolded screens listed in config/eslint/i18next.mjs (starter page, admin pages, consent and impersonation banners, waitlist page, ui primitives) are English until rewritten with messages; delete a file's exemption when you translate it.
           - type: record_note
             text: >
-              The lint check will flag the literal strings in create-next-app's starter app/page.tsx
-              until it is rewritten with messages; that is the rule working. Also wrap next.config.ts
-              with createNextIntlPlugin and add the locale middleware as described in i18n/request.ts.
+              The scaffolded English screens are exempted from the literal-string rule by path in
+              config/eslint/i18next.mjs so a fresh project passes its own lint; translate them and
+              remove the exemptions. Also wrap next.config.ts with createNextIntlPlugin and add the
+              locale middleware as described in i18n/request.ts.
 
   - id: pe.api
     topic: public API

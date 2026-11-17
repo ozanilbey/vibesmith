@@ -7,108 +7,116 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first working version of a community site where home cooks publish recipes with photos, and other signed-in people save and rate them. Public recipe pages must be server-rendered and indexable, and everything must fit the decisions already recorded for this repository.
+Build the first usable version of a community recipe site: a signed-in home cook can publish a recipe with a photo, and anyone can find and read it on a server-rendered public page. Other signed-in cooks can save it to their own collection and rate it from 1 to 5, and an admin can review reported recipes and hide them.
 
 ## What exists already
 
-The scaffold is generated and its decisions are final. Read `CLAUDE.md` and `DECISIONS.md` before writing code and follow the rules there. In summary:
+The scaffold is generated and passing its own checks. Read `DECISIONS.md` and `CLAUDE.md` before writing code; the rules in `CLAUDE.md` apply to every step below and are not repeated here.
 
-- **Product:** free, with a single free plan in the plans file read through the entitlements module, and no Stripe. Signup is open. PostHog analytics runs behind a consent banner. GDPR applies, so account export and deletion endpoints exist. Email goes through Resend and is logged in development.
-- **Accounts:** sign-in is by email magic link through Better Auth, with no passwords. Each person has their own account and there are no teams. Permissions are an `is_admin` flag checked through `authorize()`.
-- **Administration:** `app/(admin)` has a server-side gate and a users list. Moderation is a report-and-review queue with a hidden flag and a ban that revokes sessions. Deletes are soft, with a 30-day window. There is no audit log, impersonation or bulk export.
-- **Design:** shadcn/ui primitives live in `components/ui`. Colours come from semantic tokens and follow the system light or dark scheme. One typeface loads through `next/font`. The targets are WCAG AA and mobile-first layouts.
-- **Engineering:** public routes are server components in `app/(public)`. The database is Postgres through Drizzle, with committed migrations. Uploads go to S3-compatible storage through signed URLs. The interface is multi-language through next-intl with locale-prefixed routes. Mutations are server actions; there is no public API and no realtime.
-- **Operations:** hosting is Vercel, serverless. GitHub Actions runs `npm run check`. Migrations are applied manually. Logging is structured pino logs. Tests are Vitest unit tests only, so there are no browser tests.
+- **Stack:** Next.js on Vercel (serverless only), Drizzle over Postgres (local via docker compose), migrations generated and committed, applied by a person with `npm run db:migrate`.
+- **Sign-in:** Better Auth with email magic links, open signup, rate limited. Email goes through Resend behind `lib/email.ts` and is logged in development.
+- **Accounts:** each person works alone. Domain tables carry `user_id`, and queries go through `withOwner()` from `lib/tenant.ts`.
+- **Permissions:** an `is_admin` flag and one `authorize()` helper in `lib/authz.ts`. There are no roles, no audit log and no impersonation.
+- **Admin:** the `app/(admin)` route group is gated in its layout and noindex, with a users list as its first page.
+- **Moderation:** report-and-review pieces are scaffolded: a reports table, a `report()` action, a hidden flag, the `lib/moderation.ts` helper, and a ban that revokes sessions.
+- **Deletion:** soft delete with `deleted_at`, `withLive()` from `lib/soft-delete.ts`, and a purge route for a scheduler to call after 30 days.
+- **Public pages:** server components under `app/(public)`. A hook refuses `"use client"` there, and `check:ssr` guards it.
+- **Uploads:** S3-compatible storage behind `lib/storage.ts`, signed URLs, and type and size policy in `lib/upload-policy.ts`.
+- **Languages:** next-intl with locale-prefixed routes and messages in `messages/<locale>.json`. The scaffolded English screens are exempted by path in `config/eslint/i18next.mjs`.
+- **Pricing:** free. One free plan in the plans file, with limits read through `lib/billing/entitlements.ts`. There is no Stripe.
+- **Privacy and analytics:** GDPR applies. There is a consent banner, account export and deletion endpoints, and `lib/account-deletion.ts`. PostHog sits behind `lib/analytics.ts`, with events typed in `lib/analytics-events.ts`.
+- **Design:** shadcn/ui primitives in `components/ui`, semantic colour tokens for light and dark in `app/globals.css`, one typeface through `app/fonts.ts`, WCAG AA, mobile-first.
+- **Quality:** Vitest only, pino logs through `lib/log.ts`, GitHub Actions running `npm run check`, and a Stop hook that shows failing checks as a warning.
 
 ## Build this first
 
-1. **Finish the i18n wiring and replace the starter page.**
-   - Wrap `next.config.ts` with `createNextIntlPlugin` and add the locale middleware as described in `i18n/request.ts`.
-   - Rewrite the starter `app/page.tsx` so every string comes from `messages/<locale>.json`.
-   - Use the locales the scaffold already configures.
-   - *Verify:* `check:lint` passes with no literal-string findings, and the home page renders under a locale prefix.
+1. **Finish the i18n wiring.**
+   - Wrap `next.config.ts` with `createNextIntlPlugin` and add the locale middleware as described in `i18n/request.ts`, keeping the security headers in `middleware.ts` intact.
+   - Use the locales already configured in the scaffold. The second language is not named in `DECISIONS.md`, so if only English is configured, do not pick one yourself: put every new string in `messages/en.json` and report that the second locale needs choosing.
+   - *Verify:* `check:types` and `check:lint` pass, and a unit test asserts that every configured locale's message file has the same keys.
 
-2. **Add the domain schema.**
-   - `recipes` holds title, description, ingredients, steps, servings, total time, photo key and hidden flag.
-   - `recipe_saves` holds one row per user and recipe.
-   - `recipe_ratings` holds one row per user and recipe, with an integer rating from 1 to 5.
-   - Each table has `user_id` and `deleted_at`, and the saves and ratings tables have unique constraints on user and recipe.
-   - Reuse the scaffold's reports table for reports against recipes.
+2. **Add the recipe schema and one migration.**
+   - Create these tables in `db/schema`, each with `user_id` and `deleted_at`:
+
+     | Table | Columns and constraints |
+     |---|---|
+     | `recipes` | Slug (unique), title, description, ingredients (ordered list of strings), steps (ordered list of strings), servings, total minutes, photo storage key, and the hidden flag from the moderation scaffold |
+     | `recipe_saves` | Unique on user and recipe |
+     | `recipe_ratings` | Integer score from 1 to 5, unique on user and recipe |
+
    - Generate the migration with `npm run db:generate` in the same commit.
-   - List every new table in `lib/account-deletion.ts`.
-   - *Verify:* `check:migrations`, `check:soft-delete`, `check:tenancy` and `check:privacy` pass.
+   - List all three tables in `lib/account-deletion.ts` and include them in the account export.
+   - *Verify:* `check:migrations`, `check:soft-delete` and `check:privacy` pass, and the deletion test covers a user's recipes, saves and ratings.
 
-3. **Add publish, edit and delete for recipes.**
-   - Write server actions that parse input with zod schemas from `lib/validate.ts`, call `authorize()` first, and scope writes to the session user.
-   - Add a "recipes per cook" limit to the free plan and enforce it through the entitlements module.
-   - Delete sets `deleted_at`.
-   - Put the signed-in "new recipe", "edit recipe" and "my recipes" pages outside `app/(public)`.
-   - *Verify:* unit tests show that a non-owner cannot edit or delete, an over-limit publish is refused, and a deleted recipe disappears from reads.
+3. **Resolve public reads before building pages.**
+   - Recipes are owned by one user but read by everyone, and the rules file routes every query through `withOwner()`.
+   - Read `lib/tenant.ts` and `lib/moderation.ts` to find the sanctioned way to read published content across owners.
+   - If there is none, stop and use the `revisit-decision` skill to record one. Do not write an unscoped query around the helper.
+   - Put the result in one module, for example `lib/recipes/queries.ts`, that excludes soft-deleted and hidden rows.
+   - *Verify:* unit tests show that a hidden recipe and a soft-deleted recipe are absent from public reads, and `check:tenancy` still passes.
 
-4. **Add recipe photos.**
-   - Allow one image per recipe, uploaded by signed URL through `lib/storage.ts`.
-   - Validate type and size with `lib/upload-policy.ts` before issuing the URL.
-   - Require alt text or derive it from the recipe title.
-   - *Verify:* a unit test rejects a disallowed type and an oversized file, and `check:uploads` passes.
+4. **Build publish, edit and delete for the signed-in cook.**
+   - Add server actions for create, update and delete (which sets `deleted_at`).
+   - Each action calls `authorize()` first, parses input with a zod schema from `lib/validate.ts`, takes the user from `getSession()`, and is owner-scoped.
+   - Add a "recipes per account" limit to the free plan and enforce it through `lib/billing/entitlements.ts`.
+   - Build the form and a "My recipes" page outside `app/(public)`, from `components/ui` primitives, with all text in messages.
+   - *Verify:* unit tests show that a signed-out call is refused, that user A cannot edit or delete user B's recipe, that invalid input is rejected, and that the create over the limit is refused (`check:authz`, `check:tenancy`, `check:billing`).
 
-5. **Add the public pages under `app/(public)`.**
-   - Build a recipe index (newest first, paginated), a recipe detail page and a cook profile page listing that cook's recipes.
-   - Keep them all server components.
-   - Read through the moderation helper and `withLive()`, so hidden and deleted recipes never appear.
-   - Export `generateMetadata` on each entity page and add it to `app/sitemap.ts`.
-   - *Verify:* `check:ssr` passes, and the recipe title, ingredients and steps are present in the server-rendered HTML.
+5. **Add the recipe photo upload.**
+   - Use one photo per recipe, sent by signed URL from `lib/storage.ts`.
+   - Add an image-only policy with a size cap to `lib/upload-policy.ts` and check it server-side before the URL is issued.
+   - Store only the storage key on the recipe. Every rendered photo has alt text derived from the recipe title.
+   - *Verify:* `check:uploads` passes, with tests that a non-image type and an oversized file are refused.
 
-6. **Add save and rate.**
-   - Write server actions to save, unsave, and set or change a rating. A cook cannot rate their own recipe.
-   - Show the average rating and rating count on the index and detail pages.
-   - Add a signed-in "saved recipes" page.
-   - Make the save and rate controls small client leaf components that call `router.refresh()` after the mutation.
-   - *Verify:* unit tests cover the one-rating-per-user upsert, the 1 to 5 bounds, the self-rating refusal, the average calculation, and that signed-out calls are refused.
+6. **Build the public pages in `app/(public)`.**
+   - Build a browse page with the newest recipes, paginated, showing photo, title, average rating and rating count.
+   - Build a recipe page at a slug URL showing ingredients, steps, servings, time, the author's display name and the rating summary.
+   - Both are server components. The recipe page exports `generateMetadata`, and recipes are listed in `app/sitemap.ts`.
+   - Save, rate and report controls are small leaf client components that live outside `app/(public)` and are imported into it.
+   - *Verify:* `check:ssr` passes, and a unit test of the sitemap function shows that it includes a published recipe and excludes hidden and soft-deleted ones.
 
-7. **Add moderation for recipes.**
-   - Put a report control on the recipe detail page that calls `report()` with a reason chosen from an enum.
-   - Add an admin queue page in `app/(admin)` that lists open reports and lets an admin hide or restore a recipe and ban its author.
-   - *Verify:* unit tests show that a hidden recipe is excluded from public queries, a non-admin cannot hide or ban, and a ban revokes the user's sessions.
+7. **Build save and rate.**
+   - Add server actions `saveRecipe`, `unsaveRecipe` and `rateRecipe`, with the same guards as step 4.
+   - Saving is idempotent. Rating again replaces the user's previous score. A cook cannot rate their own recipe.
+   - Add a "Saved recipes" page for the signed-in user.
+   - Keep the average and count calculation in a pure function in `lib/recipes/`.
+   - After a mutation, call `router.refresh()`.
+   - *Verify:* unit tests cover a double save producing one row, a re-rate updating rather than duplicating, scores outside 1 to 5 being refused, a self-rating being refused, and the average calculation including the zero-ratings case.
 
-8. **Add analytics and complete the privacy work.**
-   - Declare `recipe_published`, `recipe_saved`, `recipe_rated` and `recipe_reported` in `lib/analytics-events.ts`, with ids and enums only.
-   - Send them through `track()`, and only after consent.
-   - Make account export include the person's recipes, saves and ratings.
-   - Make account deletion remove them, including stored photos.
-   - *Verify:* `check:privacy` passes, with a test that deletion leaves no rows for that user in the three new tables.
+8. **Connect recipes to moderation.**
+   - Add a "Report" control on the recipe page that calls the scaffolded `report()` action with a reason enum.
+   - Add an admin queue page under `app/(admin)` listing open reports, with actions to hide the recipe, dismiss the report, or ban the author.
+   - Do not add gating inside the page; the layout handles it.
+   - *Verify:* unit tests show that a non-admin calling hide, dismiss or ban is refused, that hiding removes the recipe from the step 3 public reads, and that a ban revokes the user's sessions.
 
-9. **Do a mobile and accessibility pass.**
-   - Check every new page at 375px for horizontal scroll, keyboard reachability, visible focus and labelled form fields.
-   - Compose `components/ui` primitives and use token colours only.
-   - *Verify:* `check:lint` (including jsx-a11y) and `check:tokens` pass, and you have checked each page by hand in both colour schemes.
-
-If the ownership-scoping rule cannot express a public read of other cooks' recipes, stop and use the `revisit-decision` skill. Do not bypass the helper.
+9. **Declare the analytics events.**
+   - Add `recipe_published`, `recipe_saved`, `recipe_rated` and `recipe_reported` to `lib/analytics-events.ts`.
+   - Send them through `track()` with only ids and enums (recipe id, score, reason enum). Never send titles or other text.
+   - Tracking stays behind consent.
+   - *Verify:* event property types reject strings other than ids and enums at compile time, and `check:privacy` and `check:client-bundle` pass.
 
 ## Do not
 
-- Do not add payments, paid plans, Stripe or trial logic.
-- Do not add passwords, social login, teams, organisations or roles beyond the admin flag.
-- Do not add comments, follows, feeds, notifications or anything realtime, and do not add polling or sockets.
-- Do not add a public API or route handlers for recipe mutations.
-- Do not add Playwright, browser tests or Storybook; keep logic in plain modules that Vitest can test.
-- Do not add feature flags, an audit log, impersonation or bulk export.
-- Do not add `"use client"` to any page or layout in `app/(public)`.
-- Do not write uploads to the filesystem or `public/`.
-- Do not hard-delete rows outside the purge route, and do not add background workers.
-- Do not put recipe titles, search text, emails or other free text in analytics properties.
-- Do not invent a data retention period; it is undecided and is the owner's to set.
-- Do not apply migrations on deploy. Say in the pull request description that `npm run db:migrate` must be run.
-- Do not add a dependency without recording why in `DECISIONS.md`.
-- Do not weaken a check, hook or setting to get past a failure.
+- **Payments:** do not add Stripe, paid plans, trials or any limit hardcoded outside the entitlements module.
+- **Sign-in:** do not add passwords, social login, invite-only signup or a waitlist.
+- **Teams and permissions:** do not add teams, organisations, shared cookbooks, roles beyond the admin flag, impersonation, an audit log or bulk export.
+- **API and realtime:** do not add a public API or `/api/v1` routes. Do not add sockets, server-sent events, polling or live-updating ratings.
+- **Background work:** do not add workers or in-memory state. The purge route is called by a scheduler and is not something to run in-process.
+- **Tests and tooling:** do not add Playwright, axe browser tests, Storybook, feature flags, a pre-commit hook or preview deploys.
+- **Public routes:** do not put `"use client"` on a page or layout in `app/(public)`.
+- **Files:** do not write uploads to the filesystem or `public/`.
+- **UI:** do not use raw colour values, link-tag fonts, string literals in JSX, or a div with a click handler.
+- **Deletes:** do not hard-delete outside the purge route.
+- **Migrations:** do not edit an applied migration or apply migrations on deploy.
+- **Email:** do not send email beyond the magic link (no notification or digest emails in the MVP).
+- **Dependencies:** do not add a dependency without recording why in `DECISIONS.md`.
+- **Retention:** do not invent a retention period. It is undecided, so leave the note as it is.
+- **Gates:** do not weaken a check, hook or settings entry. To change a decision, use the `revisit-decision` skill.
 
 ## Done when
 
-- `npm run check` passes in full, with no check skipped, weakened or removed.
-- Each of these has at least one unit test: recipe ownership, the publish limit, rating rules, exclusion of hidden and deleted recipes, upload rejection and account deletion.
-- With email logged to the console, this flow works locally:
-  1. A new person signs up by magic link, publishes a recipe with a photo, and sees it on the public index and on its own page.
-  2. A second account saves, rates and reports that recipe.
-  3. An admin hides it from the queue, and it disappears from the public pages.
-- The recipe index, recipe detail and cook profile pages show their main content with JavaScript disabled, and appear in the sitemap.
-- Every string on the new pages comes from the message files for each configured locale.
-- Your final message lists anything you could not verify, the migration to run, and any open notes from `DECISIONS.md` that still need the owner. These include the retention period and branch protection.
+- `npm run check` exits clean with every `check:*` script passing, with no skips and no weakened checks.
+- Each of the steps above has the unit tests named in its "Verify" line, and they pass as part of that run.
+- The new migration is committed alongside the schema change, and your final summary says that `npm run db:migrate` must be run by a person before deploying.
+- With local Postgres running, the flow works in development: sign in by magic link (read from the dev log), publish a recipe with a photo, see it on the browse and recipe pages, save and rate it from a second account, report it, and hide it from the admin queue so it disappears from the public pages.
+- Your final summary lists anything left open for a person: the second locale if it was not configured, the outcome of step 3 if it needed a revisited decision, the undecided retention period, and the scheduler for the purge route.

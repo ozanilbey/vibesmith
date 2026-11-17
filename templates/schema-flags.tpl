@@ -1,28 +1,26 @@
 // Created by create-claude-app for decision pm.flags=db-flags. See DECISIONS.md.
 // Feature flags flipped from the admin UI and read on the server by lib/flags.ts. A flag has a
 // global switch plus optional per-subject overrides (a user id or an organisation id).
-import { boolean, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { table, text, boolean, timestampNow, id, uniqueIndex } from "@/db/dialect";
 
-export const featureFlags = pgTable("feature_flags", {
+export const featureFlags = table("feature_flags", {
   key: text("key").primaryKey(),
   description: text("description").notNull().default(""),
   enabled: boolean("enabled").notNull().default(false),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestampNow("updated_at"),
 });
 
-export const featureFlagOverrides = pgTable(
+export const featureFlagOverrides = table(
   "feature_flag_overrides",
   {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => crypto.randomUUID()),
+    id: id(),
     flagKey: text("flag_key")
       .notNull()
       .references(() => featureFlags.key, { onDelete: "cascade" }),
     /** A user id or an organisation id. */
     subjectId: text("subject_id").notNull(),
     enabled: boolean("enabled").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestampNow("created_at"),
   },
   (t) => [uniqueIndex("feature_flag_overrides_flag_subject_idx").on(t.flagKey, t.subjectId)],
 );

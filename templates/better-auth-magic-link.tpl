@@ -8,6 +8,7 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { db } from "@/db";
+import { authProvider } from "@/db/dialect";
 import * as authSchema from "@/db/schema/auth";
 import { sendMagicLinkEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -15,7 +16,7 @@ import { env } from "@/lib/env";
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
-  database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),
+  database: drizzleAdapter(db, { provider: authProvider, schema: authSchema }),
   emailAndPassword: { enabled: false },
   plugins: [
     magicLink({

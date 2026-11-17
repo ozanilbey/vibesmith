@@ -245,11 +245,15 @@ select plus 8 to 10 s per asked question for phrasing.
   option today.
 - Runtime behaviour against a live database, Stripe, S3 or an email provider; the checks prove
   structure, types and pure logic, not integration.
-- Decision combinations outside the recommended and all-defaults paths. Five were tried by hand
-  on 2026-11-16 and again on 2026-11-17 (`examples/README.md`); the WebSocket and OpenAPI
-  templates fail their own checks on a fresh scaffold (F14 there), every schema template but soft
-  delete is Postgres-only (F15), and templates with English literals fail lint under
-  `pe.i18n=multi` (F16). A fresh SQLite scaffold with soft delete now passes typecheck (F4).
+- Decision combinations outside the recommended and all-defaults paths beyond the eight
+  scaffolded so far (`examples/README.md`): the five examples, two of them in full twice, plus a
+  SQLite project with every schema-writing option. The always-on `npm audit` gate fails on every
+  fresh scaffold today through Vitest's dependency tree (F13), and `check:image` (`docker build`)
+  was never run to completion.
+- Runtime behaviour of the SQLite templates beyond typecheck, lint, the unit suites and
+  `drizzle-kit generate`: in particular, `db.transaction` with an async callback on better-sqlite3
+  commits before the awaited statements run (`moderation.ts` `ban()`; `runAll()` in the dialect
+  module is synchronous on purpose).
 
 ## Fixed (2026-11-17)
 
@@ -261,3 +265,14 @@ select plus 8 to 10 s per asked question for phrasing.
   has no ARG_MAX, and the CLI reports "(templated; the model call failed)" when the model gives
   nothing. Verified against Claude Code 2.1.322: a stdin probe answered in 6.6 s, and the five
   examples were regenerated with model-written prompts.
+- Fresh scaffolds on the non-recommended paths failed their own gates (F14 to F17 in
+  `examples/README.md`): the OpenAPI registry and the WebSocket server logged through `console`
+  and the empty OpenAPI document declared an unused security scheme; every schema template
+  imported `drizzle-orm/pg-core`, so SQLite projects had Postgres schemas; the i18n lint rule
+  flagged the English in the admin, consent and starter templates; and the idea text was pasted
+  raw into the starter page's JSX, so an apostrophe in it failed lint. All four are fixed through
+  `db/dialect.ts` (D16), the i18n fragment's exemptions and a `{{idea_jsx}}` placeholder.
+  Verified with full offline scaffolds of `invoice-saas` (Postgres, i18n, Storybook: 26 of 27
+  checks pass, `npm audit` the exception), `ops-dashboard` (WebSockets, OpenAPI) and a SQLite
+  project answering every schema-writing option, where `drizzle-kit generate` produced thirteen
+  SQLite tables; results per project in `examples/README.md`.

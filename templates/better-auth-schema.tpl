@@ -1,20 +1,20 @@
 // Created by create-claude-app for decision pe.auth. See DECISIONS.md.
-// Better Auth's tables (Postgres). Owned by auth: add profile data in your own tables keyed by
+// Better Auth's tables, built through db/dialect.ts for whichever database was chosen. Owned by auth: add profile data in your own tables keyed by
 // user.id rather than adding columns here. Regenerate with `npx @better-auth/cli generate` if
 // a plugin needs more fields.
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { table, text, boolean, timestamp, timestampNow } from "@/db/dialect";
 
-export const user = pgTable("user", {
+export const user = table("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestampNow("created_at"),
+  updatedAt: timestampNow("updated_at"),
 });
 
-export const session = pgTable("session", {
+export const session = table("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at").notNull(),
   token: text("token").notNull().unique(),
@@ -23,11 +23,11 @@ export const session = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestampNow("created_at"),
+  updatedAt: timestampNow("updated_at"),
 });
 
-export const account = pgTable("account", {
+export const account = table("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
@@ -41,15 +41,15 @@ export const account = pgTable("account", {
   refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
   scope: text("scope"),
   password: text("password"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestampNow("created_at"),
+  updatedAt: timestampNow("updated_at"),
 });
 
-export const verification = pgTable("verification", {
+export const verification = table("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestampNow("created_at"),
+  updatedAt: timestampNow("updated_at"),
 });

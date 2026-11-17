@@ -2,15 +2,15 @@
 // Reports against user-generated content and bans. Convention: every moderated entity table has a
 // `hidden` boolean column (default false) and public reads filter it with visibleOnly() from
 // lib/moderation.ts. Ids refer to Better Auth user.id; no foreign keys so the record outlives them.
-import { boolean, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { table, text, boolean, timestamp, timestampNow, id, index } from "@/db/dialect";
 
 export const reportStatusValues = ["open", "dismissed", "actioned"] as const;
 export type ReportStatus = (typeof reportStatusValues)[number];
 
-export const reports = pgTable(
+export const reports = table(
   "reports",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     reporterId: text("reporter_id").notNull(),
     /** The moderated entity, for example "post". */
     targetType: text("target_type").notNull(),
@@ -18,8 +18,8 @@ export const reports = pgTable(
     reason: text("reason").notNull(),
     status: text("status").$type<ReportStatus>().notNull().default("open"),
     resolvedBy: text("resolved_by"),
-    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestampNow("created_at"),
   },
   (t) => [
     index("reports_status_idx").on(t.status, t.createdAt),
@@ -27,16 +27,16 @@ export const reports = pgTable(
   ],
 );
 
-export const bans = pgTable(
+export const bans = table(
   "bans",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     userId: text("user_id").notNull(),
     bannedBy: text("banned_by").notNull(),
     reason: text("reason").notNull(),
     /** Set to lift the ban; a user is banned while any row has lifted_at null. */
-    liftedAt: timestamp("lifted_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    liftedAt: timestamp("lifted_at"),
+    createdAt: timestampNow("created_at"),
   },
   (t) => [index("bans_user_idx").on(t.userId)],
 );

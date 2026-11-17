@@ -4,11 +4,11 @@
 // details (column type, current time, statement execution) come from db/dialect.ts, so this file
 // is the same on Postgres and SQLite.
 import { isNull, sql, type AnyColumn, type Table } from "drizzle-orm";
-import { now, run, timestampColumn } from "@/db/dialect";
+import { now, run, timestamp } from "@/db/dialect";
 
 /** Use in a schema: `deletedAt: deletedAtColumn()`. */
 export function deletedAtColumn() {
-  return timestampColumn("deleted_at");
+  return timestamp("deleted_at");
 }
 
 /** Any table with an id and a deletedAt column. */

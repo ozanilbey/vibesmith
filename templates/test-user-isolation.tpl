@@ -1,13 +1,14 @@
 // Created by create-claude-app for decision pe.tenancy=single. See DECISIONS.md.
 // Proves the owner scope reaches the SQL. No database: the query is built with Drizzle's
-// standalone QueryBuilder and inspected with toSQL(). Add a case here for every new domain table.
+// standalone QueryBuilder (from db/dialect.ts, so it matches the chosen database) and inspected
+// with toSQL(); the placeholder is $1 on Postgres and ? on SQLite. Add a case here for every new domain table.
 import { eq } from "drizzle-orm";
-import { pgTable, QueryBuilder, text } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { QueryBuilder, table, text } from "@/db/dialect";
 import { ownerWhere, withOwner } from "@/lib/tenant";
 
 // A stand-in domain table; replace with real tables as they appear.
-const notes = pgTable("notes", {
+const notes = table("notes", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   body: text("body").notNull(),
@@ -20,7 +21,7 @@ const OTHER = "user_b";
 describe("user isolation", () => {
   it("scopes a select to the owner", () => {
     const { sql, params } = qb.select().from(notes).where(withOwner(notes, OWNER)).toSQL();
-    expect(sql).toContain('"notes"."user_id" = $1');
+    expect(sql).toMatch(/"notes"."user_id" = (\$1|\?)/);
     expect(params).toEqual([OWNER]);
   });
 
@@ -30,7 +31,7 @@ describe("user isolation", () => {
       .from(notes)
       .where(ownerWhere(notes, OWNER, eq(notes.id, "n1")))
       .toSQL();
-    expect(sql).toContain('"notes"."user_id" = $1');
+    expect(sql).toMatch(/"notes"."user_id" = (\$1|\?)/);
     expect(params).toEqual([OWNER, "n1"]);
   });
 
