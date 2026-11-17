@@ -24,6 +24,7 @@
 ./config/eslint-rules.json
 ./config/eslint/a11y-warn.mjs
 ./config/next.json
+./db/dialect.ts
 ./db/index.ts
 ./db/schema/index.ts
 ./decisions.json
@@ -35,7 +36,6 @@
 ./middleware.ts
 ./next.config.ts
 ./package.json
-./playwright.config.ts
 ./scripts/check-raw-colours.mjs
 ./tests/security/client-bundle.test.ts
 ./tests/soft-delete/schema.test.ts

@@ -34,6 +34,8 @@ export interface Plan {
   dependencies: Map<string, { dev: boolean }>;
   scripts: Map<string, string>;
   scriptConflicts: { name: string; kept: string; rejected: string; owner: string }[];
+  /** Two decisions used one check name for different commands. The first stays. */
+  checkConflicts: { name: string; kept: string; rejected: string; owner: string }[];
   /** domain title -> rules, in insertion order */
   rules: Map<string, string[]>;
   checks: Map<string, Check>;
@@ -54,6 +56,7 @@ export function emptyPlan(): Plan {
     dependencies: new Map(),
     scripts: new Map(),
     scriptConflicts: [],
+    checkConflicts: [],
     rules: new Map(),
     checks: new Map(),
     env: new Map(),
@@ -64,35 +67,91 @@ export function emptyPlan(): Plan {
   };
 }
 
+/** One chosen option's `suppress`: what it vetoes in every other option's actions. */
+interface Suppression {
+  owner: string;
+  why: string;
+  checks?: RegExp;
+  files?: RegExp;
+  packages?: RegExp;
+}
+
 export function buildPlan(bank: Bank, run: RunState): Plan {
   const plan = emptyPlan();
+  const ctx: Ctx = { plan, suppressions: collectSuppressions(bank, run) };
   for (const domain of bank.domains) {
     const title = domain.title;
     for (const s of domain.scaffold ?? []) plan.scaffold.push(s);
-    for (const d of domain.dependencies ?? []) for (const p of d.packages) addDependency(plan, p, d.dev ?? false);
-    for (const f of domain.files ?? []) applyAction(plan, f, `${domain.domain} (base)`, title, true);
-    for (const h of domain.hooks ?? []) applyAction(plan, h, `${domain.domain} (always-on)`, title, false);
-    for (const d of domain.denies ?? []) applyAction(plan, d, `${domain.domain} (always-on)`, title, false);
-    for (const c of domain.checks ?? []) plan.checks.set(c.name, c);
+    for (const d of domain.dependencies ?? []) for (const p of d.packages) addDependency(ctx, p, d.dev ?? false, `${domain.domain} (base)`);
+    for (const f of domain.files ?? []) applyAction(ctx, f, `${domain.domain} (base)`, title, true);
+    for (const h of domain.hooks ?? []) applyAction(ctx, h, `${domain.domain} (always-on)`, title, false);
+    for (const d of domain.denies ?? []) applyAction(ctx, d, `${domain.domain} (always-on)`, title, false);
+    for (const c of domain.checks ?? []) addCheck(ctx, c, `${domain.domain} (always-on)`);
     for (const e of domain.env ?? []) plan.env.set(e.name, e);
     for (const r of domain.rules ?? []) addRule(plan, title, r);
 
     for (const question of domain.questions) {
-      const decision = run.decisions.get(question.id);
-      if (!decision || decision.status === "not-applicable") continue;
-      const option = question.options.find((o) => o.value === decision.value);
+      const option = chosenOption(bank, run, question.id);
       if (!option) continue;
       const owner = `${question.id}=${option.value}`;
-      for (const action of option.actions) applyAction(plan, action, owner, title, false);
+      for (const action of option.actions) applyAction(ctx, action, owner, title, false);
     }
   }
   return plan;
 }
 
-function addDependency(plan: Plan, pkg: string, dev: boolean) {
+interface Ctx {
+  plan: Plan;
+  suppressions: Suppression[];
+}
+
+function chosenOption(bank: Bank, run: RunState, id: string) {
+  const decision = run.decisions.get(id);
+  if (!decision || decision.status === "not-applicable") return undefined;
+  return bank.questions.get(id)?.question.options.find((o) => o.value === decision.value);
+}
+
+/** Every chosen option's `suppress`, gathered before any action runs: a later domain may veto an earlier one. */
+function collectSuppressions(bank: Bank, run: RunState): Suppression[] {
+  const out: Suppression[] = [];
+  for (const [id] of bank.questions) {
+    const option = chosenOption(bank, run, id);
+    if (!option?.suppress) continue;
+    const { checks, files, packages, why } = option.suppress;
+    out.push({ owner: `${id}=${option.value}`, why, checks: checks ? new RegExp(checks) : undefined, files: files ? new RegExp(files) : undefined, packages: packages ? new RegExp(packages) : undefined });
+  }
+  return out;
+}
+
+/** The suppression that vetoes this value, if any. Records the note on the owner that wanted it. */
+function suppressed(ctx: Ctx, kind: "checks" | "files" | "packages", value: string, owner: string, what: string): boolean {
+  const s = ctx.suppressions.find((x) => x[kind]?.test(value));
+  if (!s) return false;
+  if (s.owner !== owner) {
+    const list = ctx.plan.notes.get(owner) ?? [];
+    list.push(`${what} not generated: ${s.why} (${s.owner}).`);
+    ctx.plan.notes.set(owner, list);
+  }
+  return true;
+}
+
+function addDependency(ctx: Ctx, pkg: string, dev: boolean, owner: string) {
+  if (suppressed(ctx, "packages", pkg, owner, `dependency \`${pkg}\``)) return;
+  const { plan } = ctx;
   const existing = plan.dependencies.get(pkg);
   // A runtime dependency wins over a dev one.
   plan.dependencies.set(pkg, { dev: existing ? existing.dev && dev : dev });
+}
+
+function addCheck(ctx: Ctx, check: Check, owner: string) {
+  if (suppressed(ctx, "checks", check.command, owner, `check \`${check.name}\` (\`${check.command}\`)`)) return;
+  const { plan } = ctx;
+  const existing = plan.checks.get(check.name);
+  if (existing && existing.command !== check.command) {
+    plan.checkConflicts.push({ name: check.name, kept: existing.command, rejected: check.command, owner });
+    return;
+  }
+  plan.checks.set(check.name, check);
 }
 
 function addRule(plan: Plan, title: string, text: string) {
@@ -101,9 +160,11 @@ function addRule(plan: Plan, title: string, text: string) {
   plan.rules.set(title, list);
 }
 
-function applyAction(plan: Plan, action: Action, owner: string, domainTitle: string, mayOverwrite: boolean) {
+function applyAction(ctx: Ctx, action: Action, owner: string, domainTitle: string, mayOverwrite: boolean) {
+  const { plan } = ctx;
   switch (action.type) {
     case "write_file": {
+      if (suppressed(ctx, "files", action.path, owner, `file \`${action.path}\``)) return;
       const existing = plan.files.get(action.path);
       if (existing && !mayOverwrite) {
         plan.fileConflicts.push({ path: action.path, owner, firstOwner: existing.owner });
@@ -119,7 +180,7 @@ function applyAction(plan: Plan, action: Action, owner: string, domainTitle: str
       return;
     }
     case "add_dependency":
-      for (const p of action.packages) addDependency(plan, p, action.dev ?? false);
+      for (const p of action.packages) addDependency(ctx, p, action.dev ?? false, owner);
       return;
     case "add_script": {
       const existing = plan.scripts.get(action.name);
@@ -134,7 +195,7 @@ function applyAction(plan: Plan, action: Action, owner: string, domainTitle: str
       addRule(plan, domainTitle, action.text);
       return;
     case "add_check":
-      plan.checks.set(action.name, { name: action.name, command: action.command, stage: action.stage });
+      addCheck(ctx, { name: action.name, command: action.command, stage: action.stage }, owner);
       return;
     case "add_env":
       plan.env.set(action.name, { name: action.name, example: action.example, secret: action.secret });

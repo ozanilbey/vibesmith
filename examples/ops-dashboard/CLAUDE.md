@@ -81,12 +81,11 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - `check:format`: `prettier --check .`
 - `check:unit`: `vitest run`
 - `check:secrets`: `secretlint "**/*"`
-- `check:audit`: `vitest run tests/audit`
+- `check:audit`: `npm audit --audit-level=high`
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
 - `check:billing`: `vitest run tests/billing`
-- `check:auth`: `playwright test tests/auth`
 - `check:authz`: `vitest run tests/authz`
-- `check:admin`: `playwright test tests/admin`
+- `check:audit-log`: `vitest run tests/audit`
 - `check:export`: `vitest run tests/export`
 - `check:tokens`: `node scripts/check-raw-colours.mjs`
 - `check:tenancy`: `vitest run tests/tenancy`

@@ -39,7 +39,10 @@ by the `"use client"` hook with the reason; and the real `claude -p` select and 
 pre-tick 29 of 38 topics for the demo idea and reword questions in its vocabulary
 (`docs/claude-code.md`, "What was verified"). On 2026-11-16 five use cases were replayed from
 answer files and reviewed (`examples/README.md`): the engine matched every answer, and the review
-found fourteen things to fix or decide, led by a build-prompt call that never reaches the model.
+found fourteen things to fix or decide. On 2026-11-17 the four engine bugs among them were fixed
+(the build prompt now reaches the model over stdin, check names cannot collide, "unit tests only"
+really drops Playwright, soft delete works on SQLite through `db/dialect.ts`) and the five examples
+regenerated; the bank-design findings stand.
 
 ```bash
 npm install

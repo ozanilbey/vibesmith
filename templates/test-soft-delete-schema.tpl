@@ -2,7 +2,8 @@
 // Every domain table in db/schema must have deletedAt. Infrastructure tables owned by other
 // decisions (auth, audit, billing, flags, roles, moderation, ...) are exempt by file name, and a
 // schema file may opt out with the comment `// soft-delete: exempt`. On a fresh scaffold there are
-// no domain tables, so this passes trivially and starts biting with the first one you add.
+// no domain tables, so this passes trivially and starts biting with the first one you add. A
+// table is any file that calls pgTable() or sqliteTable(), whichever dialect the project uses.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +38,7 @@ describe("soft delete schema convention", () => {
   it("every domain table file defines deletedAt", () => {
     const offenders = schemaFiles().filter((file) => {
       const source = readFileSync(join(schemaDir, file), "utf8");
-      if (!source.includes("pgTable(")) return false;
+      if (!/\b(pgTable|sqliteTable)\(/.test(source)) return false;
       if (source.includes("// soft-delete: exempt")) return false;
       return !source.includes("deletedAt");
     });

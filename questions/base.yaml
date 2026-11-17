@@ -13,7 +13,7 @@ scaffold:
 
 dependencies:
   - packages: [zod]
-  - packages: [vitest, "@vitest/coverage-v8", prettier, typescript, "@playwright/test", tsx]
+  - packages: [vitest, "@vitest/coverage-v8", prettier, typescript, tsx]
     dev: true
 
 # CLAUDE.md, AGENTS.md, DECISIONS.md, decisions.json, .env.example, lib/env.ts and
@@ -40,9 +40,6 @@ files:
   - type: write_file
     path: vitest.config.ts
     template: vitest-config
-  - type: write_file
-    path: playwright.config.ts
-    template: playwright-config
   - type: write_file
     path: .prettierrc
     template: prettierrc

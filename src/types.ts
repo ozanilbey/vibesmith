@@ -28,6 +28,8 @@ export interface Option {
   consequence: string;
   verifier: Verifier;
   implies?: Implication[];
+  /** Regular expressions over other options' actions this answer vetoes; see docs/schema.md. */
+  suppress?: { checks?: string; files?: string; packages?: string; why: string };
   actions: Action[];
 }
 

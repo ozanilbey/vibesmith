@@ -167,10 +167,12 @@ Claude Code 2.1.296.
 
 - **Live Claude Code.** The hook block inside a real `claude` session and the real `claude -p`
   select and phrase calls, both detailed below.
-- **This repo.** `npm run check`: bank validation (38 questions, 88 options, 380 actions, 144
-  templates, 23 checks, 8 hooks, 8 denials), generated docs current, typecheck, 50 tests across
-  resolver, apply and materialize, the model adapter with a fake `claude` binary, every hook
-  script with synthetic tool calls, and the CLI end to end offline.
+- **This repo.** `npm run check`: bank validation (38 questions, 88 options, 383 actions, 146
+  templates, 29 checks, 8 hooks, 8 denials as of 2026-11-17), generated docs current, typecheck,
+  56 tests across resolver, apply and materialize, the model adapter with a fake `claude` binary
+  (prompt on stdin, build prompt text), dialect-free templates, every hook script with synthetic
+  tool calls, and the CLI end to end offline, including the fallback message when the model call
+  fails.
 - **Thorough path.** `create-claude-app demo "a marketplace where researchers publish and sell
   fine-tuned models" --yes --depth thorough --offline`: 38 decisions (36 answered, 2 implied),
   119 files written, no "Not yet generated" entries, 7 hooks and 8 denials in
@@ -244,13 +246,18 @@ select plus 8 to 10 s per asked question for phrasing.
 - Runtime behaviour against a live database, Stripe, S3 or an email provider; the checks prove
   structure, types and pure logic, not integration.
 - Decision combinations outside the recommended and all-defaults paths. Five were tried by hand
-  on 2026-11-16 (`examples/README.md`); SQLite with soft delete, and the WebSocket and OpenAPI
-  templates, fail checks on a fresh scaffold (F4, F14 there).
+  on 2026-11-16 and again on 2026-11-17 (`examples/README.md`); the WebSocket and OpenAPI
+  templates fail their own checks on a fresh scaffold (F14 there), every schema template but soft
+  delete is Postgres-only (F15), and templates with English literals fail lint under
+  `pe.i18n=multi` (F16). A fresh SQLite scaffold with soft delete now passes typecheck (F4).
 
-## Known broken (2026-11-16)
+## Fixed (2026-11-17)
 
-- The build prompt call. `--tools ""` is a list flag and swallows the prompt that follows it, so
-  `claude -p` exits with "Input must be provided either through stdin or as a prompt argument",
-  the adapter returns null and the CLI writes the offline template while reporting success.
-  Select and phrase are unaffected only because `--json-schema` separates the flag from the
-  prompt. Evidence and fix in `examples/README.md`, F1.
+- The build prompt call never reached the model (`examples/README.md`, F1). `--tools ""` is a
+  list flag and swallowed the prompt that followed it, so `claude -p` exited with "Input must be
+  provided either through stdin or as a prompt argument", the adapter returned null and the CLI
+  wrote the offline template while reporting success. The prompt now goes on stdin for every
+  call (`runWithStdin` in `src/model/claude-code.ts`), which no list flag can swallow and which
+  has no ARG_MAX, and the CLI reports "(templated; the model call failed)" when the model gives
+  nothing. Verified against Claude Code 2.1.322: a stdin probe answered in 6.6 s, and the five
+  examples were regenerated with model-written prompts.

@@ -37,16 +37,69 @@ describe("buildPlan", () => {
     expect(plan.files.has("lib/impersonation.ts")).toBe(false);
   });
 
+  it("do.testing=unit suppresses browser checks, specs and the Playwright dependency, with a note", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "email-password"); // would add check auth and tests/auth/*.spec.ts
+    answer(bank, run, "ds.accessibility", "aa"); // would add check a11y and @axe-core/playwright
+    answer(bank, run, "do.testing", "unit");
+    finalize(bank, run);
+    const plan = buildPlan(bank, run);
+    expect(plan.checks.has("auth")).toBe(false);
+    expect(plan.checks.has("a11y")).toBe(false);
+    expect(plan.checks.has("e2e")).toBe(false);
+    expect([...plan.files.keys()].some((f) => f.endsWith(".spec.ts"))).toBe(false);
+    expect(plan.files.has("playwright.config.ts")).toBe(false);
+    expect([...plan.dependencies.keys()].some((d) => d.includes("playwright"))).toBe(false);
+    expect(plan.checks.has("unit")).toBe(true);
+    expect(plan.files.has("tests/authz/roles.test.ts")).toBe(true); // vitest files stay
+    const notes = plan.notes.get("pe.auth=email-password") ?? [];
+    expect(notes.some((n) => n.includes("check `auth`") && n.includes("do.testing=unit"))).toBe(true);
+    expect(notes.some((n) => n.includes("tests/auth/protected-redirect.spec.ts"))).toBe(true);
+  });
+
+  it("do.testing=unit-e2e installs Playwright and keeps the other decisions' browser tests", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "email-password");
+    answer(bank, run, "do.testing", "unit-e2e");
+    finalize(bank, run);
+    const plan = buildPlan(bank, run);
+    expect(plan.checks.get("auth")?.command).toBe("playwright test tests/auth");
+    expect(plan.checks.has("e2e")).toBe(true);
+    expect(plan.files.has("playwright.config.ts")).toBe(true);
+    expect(plan.files.has("tests/auth/protected-redirect.spec.ts")).toBe(true);
+    expect(plan.dependencies.get("@playwright/test")).toEqual({ dev: true });
+  });
+
   it("deduplicates checks by name and rules by text; a runtime dependency wins over dev", () => {
     const run = createRun(bank);
     selectAll(bank, run);
     answer(bank, run, "pe.auth", "email-password");
     answer(bank, run, "pm.signup", "invite"); // adds check auth, same command as pe.auth
+    answer(bank, run, "do.testing", "unit-e2e"); // keeps browser checks
     finalize(bank, run);
     const plan = buildPlan(bank, run);
     expect(plan.checks.get("auth")?.command).toBe("playwright test tests/auth");
     const all = [...plan.rules.values()].flat();
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("records a check-name conflict and keeps the first command", () => {
+    // Clone the bank and give one option a check that reuses an always-on name with another
+    // command, the way ad.audit=log once shadowed security's `npm audit` (examples/README.md, F2).
+    const forked = structuredClone(bank) as typeof bank;
+    const opt = forked.questions.get("ad.deletion")!.question.options.find((o) => o.value === "hard")!;
+    opt.actions.push({ type: "add_check", name: "audit", command: "vitest run tests/audit", stage: "ci" });
+    const run = createRun(forked);
+    selectAll(forked, run);
+    answer(forked, run, "ad.deletion", "hard");
+    finalize(forked, run);
+    const plan = buildPlan(forked, run);
+    expect(plan.checks.get("audit")?.command).toBe("npm audit --audit-level=high");
+    expect(plan.checkConflicts).toEqual([{ name: "audit", kept: "npm audit --audit-level=high", rejected: "vitest run tests/audit", owner: "ad.deletion=hard" }]);
+    const md = renderDecisionsMd(forked, run, plan, meta);
+    expect(md).toContain("check `audit`: kept `npm audit --audit-level=high`; ad.deletion=hard wanted `vitest run tests/audit`");
   });
 
   it("records a file conflict instead of overwriting", () => {

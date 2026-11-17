@@ -1,6 +1,6 @@
 // End-to-end: run the CLI non-interactively, offline, without create-next-app, into a temp dir.
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -47,6 +47,19 @@ describe("create-claude-app --yes --offline", () => {
     expect(prompt).toContain("CLAUDE.md");
     expect(prompt).toContain("npm run check");
   });
+
+  it("says so when the model call for the build prompt fails", async () => {
+    // A claude that answers --version and fails everything else: the run is "with model", the
+    // build prompt falls back to the template, and the CLI must not report a model-written prompt.
+    const fake = join(dir, "fake-claude");
+    await writeFile(fake, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi\ncat > /dev/null\nexit 1\n');
+    await chmod(fake, 0o755);
+    const out = await run("npx", ["tsx", "src/cli.ts", "fallback", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1", CLAUDE_BIN: fake } });
+    const plain = out.stdout.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "");
+    expect(plain).toMatch(/BUILD_PROMPT\.md written \(templated; the model call failed\)/);
+    const prompt = await readFile(join(dir, "fallback/BUILD_PROMPT.md"), "utf8");
+    expect(prompt.startsWith("# Build prompt for fallback")).toBe(true);
+  }, 150_000);
 
   it("--dry-run writes nothing", async () => {
     const out = await run("npx", ["tsx", "src/cli.ts", "dry", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--offline", "--dry-run", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });

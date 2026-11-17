@@ -229,6 +229,32 @@
             "advisory"
           ]
         },
+        "suppress": {
+          "description": "Drop matching actions of every chosen option this run, recording a note on the decision that wanted them. Regular expressions.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "why"
+          ],
+          "properties": {
+            "checks": {
+              "type": "string",
+              "minLength": 1
+            },
+            "files": {
+              "type": "string",
+              "minLength": 1
+            },
+            "packages": {
+              "type": "string",
+              "minLength": 1
+            },
+            "why": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "implies": {
           "type": "array",
           "items": {

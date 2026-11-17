@@ -39,6 +39,7 @@
 ./config/eslint/a11y.mjs
 ./config/eslint/i18next.mjs
 ./config/next.json
+./db/dialect.ts
 ./db/index.ts
 ./db/schema/auth.ts
 ./db/schema/index.ts
@@ -73,18 +74,12 @@
 ./middleware.ts
 ./next.config.ts
 ./package.json
-./playwright.config.ts
 ./scripts/check-ci-covers-checks.mjs
 ./scripts/check-raw-colours.mjs
 ./scripts/check-ssr.mjs
-./tests/a11y/axe.spec.ts
-./tests/admin/gate.spec.ts
-./tests/auth/protected-redirect.spec.ts
 ./tests/authz/roles.test.ts
 ./tests/billing/entitlements.test.ts
 ./tests/privacy/deletion.test.ts
-./tests/rendering/no-js.spec.ts
-./tests/responsive/mobile.spec.ts
 ./tests/security/client-bundle.test.ts
 ./tests/soft-delete/schema.test.ts
 ./tests/tenancy/isolation.test.ts

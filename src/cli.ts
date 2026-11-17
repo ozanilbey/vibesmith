@@ -265,10 +265,11 @@ async function main() {
   s.start("Writing BUILD_PROMPT.md");
   const decisionsMd = renderDecisionsMd(bank, run, plan, meta);
   const rulesMd = agent.contextFiles(plan, "").get(agent.rulesFile) ?? "";
-  let body = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
-  body = body ? fixedBuildPromptHeader(name) + body.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, summary(bank, run));
+  const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
+  const body = fromModel ? fixedBuildPromptHeader(name) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, summary(bank, run));
   await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
-  s.stop("BUILD_PROMPT.md written" + (model.name === "offline" ? pc.dim(" (templated; no model)") : ""));
+  // Say where the prompt came from, judged by the result and not by whether a model was attached.
+  s.stop("BUILD_PROMPT.md written" + (fromModel ? "" : pc.dim(model.name === "offline" ? " (templated; no model)" : " (templated; the model call failed)")));
 
   // 12. Hand off
   const handoff = agent.handoff(body, { build: flags.build });

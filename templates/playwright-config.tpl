@@ -1,4 +1,4 @@
-// Created by create-claude-app (base; browser tests are added by do.testing=unit-e2e and others).
+// Created by create-claude-app for decision do.testing=unit-e2e. See DECISIONS.md.
 // Browser tests live in tests/**/*.spec.ts (Vitest owns *.test.ts). They need a running app, so
 // every spec skips unless E2E=1; with E2E set, this config starts the dev server itself. Runs
 // outside Next, so reading process.env here is allowed.

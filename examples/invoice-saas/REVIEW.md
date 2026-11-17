@@ -2,10 +2,11 @@
 
 Idea: *invoicing and expense tracking for small accounting firms and their clients*. Persona: a
 B2B SaaS founder taking nearly every recommended answer. The heavy path. Run on 2026-11-16 with
-Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`.
+Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, and again
+on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the second run.
 
-Result: 38 decisions, all 38 answered. 26 checks, 6 hooks, 8 denials, 121 files. Finding ids are
-defined in `../README.md`.
+Result: 38 decisions, all 38 answered. 27 checks (26 in the first run), 6 hooks, 8 denials,
+122 files. Finding ids are defined in `../README.md`.
 
 ## 1. Answer fidelity
 
@@ -15,27 +16,30 @@ correct.
 
 ## 2. Enforcement fidelity
 
-Pass both ways: 53 rules, 23 decision checks, 6 hooks, 8 denials, 102 decision files. Hooks:
+Pass both ways: 53 rules, 23 decision checks, 6 hooks, 8 denials, 103 decision files (the new
+`db/dialect.ts`). Hooks:
 protect-gates, protect-secrets, safe-shell, no-edit-migrations (`do.migrations=on-deploy`),
 no-verify (`do.precommit=husky`), stop-check blocking. No `"use client"` hook because rendering is
 `spa`; right.
 
 ## 3. Build prompt
 
-Template (F1). The model-written version (`BUILD_PROMPT.model.md`) is the strongest of the five:
-it designs the domain (clients, invoices, invoice lines, expenses, money as integer minor units,
-sequential invoice numbers per organisation), maps the three roles to firm owner, firm staff and
-client contact, orders the work so permissions come before UI, and ends with "do not invent a data
-retention period", picking up the note the GDPR option left in `DECISIONS.md`. It contradicts no
-decision and invents no feature that a decision ruled out.
+First run: the template (F1). Second run: the model's, 8,746 bytes. It starts with "get the
+baseline green", adds the domain schema, then permissions before any UI, then clients, invoices,
+expenses with receipts, plan limits, exports and the public API. The "Do not" list is the
+decisions read back correctly: no client portal because "every member is a billed seat, so that
+needs the `revisit-decision` skill first", no polling or sockets, no limit check outside the
+entitlements module, no hard delete outside the purge route, no retention period ("flag it to the
+owner, particularly for financial records"), no dependency without a `DECISIONS.md` entry. It
+contradicts no decision and invents no feature a decision ruled out.
 
 ## 4. Technical judgment
 
-- **The npm audit gate is gone (F2).** `check:audit` is `vitest run tests/audit` here. The
-  security domain's always-on `check:audit` (`npm audit --audit-level=high`) and the
-  `ad.audit=log` check share the name, and the plan keeps the last one. `DECISIONS.md` records no
-  conflict. Every project that answers yes to an audit log silently loses the vulnerability gate.
-- **The blocking Stop hook runs 26 checks (F8).** Five Playwright suites (`auth`, `admin`,
+- **The npm audit gate was gone (F2, fixed).** First run: `check:audit` was
+  `vitest run tests/audit`, because the always-on `npm audit` check and the `ad.audit=log` check
+  shared the name and the plan kept the last one, with no conflict recorded. Second run:
+  `check:audit` is `npm audit --audit-level=high` and the audit-log test is `check:audit-log`.
+- **The blocking Stop hook runs 27 checks (F8).** Five Playwright suites (`auth`, `admin`,
   `a11y`, `responsive`, `e2e`), a Storybook build, an OpenAPI regenerate-and-lint, and
   `tokens-current`. Every turn end pays for all of it. This is the open question in
   `docs/decisions.md` D10, now with a number.

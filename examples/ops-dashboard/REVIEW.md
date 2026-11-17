@@ -2,11 +2,13 @@
 
 Idea: *an internal live dispatch dashboard for a logistics company's operations team*. Persona:
 an in-house team replacing a spreadsheet: internal, free, desktop, live. Two deliberate probes.
-Run on 2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`.
+Run on 2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`,
+and again on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the
+second run.
 
 Result: 38 decisions, 36 answered, 1 implied (`do.hosting=docker` from `pe.realtime=websocket`),
-1 not applicable (`pm.trial`). 18 checks, 5 hooks, 8 denials, 86 files. Finding ids are defined
-in `../README.md`.
+1 not applicable (`pm.trial`). 17 checks (18 in the first run: `audit` back, `auth` and `admin`
+suppressed), 5 hooks, 8 denials, 83 files (86). Finding ids are defined in `../README.md`.
 
 ## 1. Answer fidelity
 
@@ -16,19 +18,24 @@ applicable.
 
 ## 2. Enforcement fidelity
 
-Pass both ways: 45 rules, 14 decision checks, 5 hooks, 8 denials, 68 decision files. Hooks: the
-three always-on, no-edit-migrations (`on-deploy`), the warning Stop hook. `check:image` arrives
-with the implied Docker hosting.
+Pass both ways: 45 rules, 11 decision checks, 5 hooks, 8 denials, 65 decision files, and the 6
+actions `do.testing=unit` suppresses are absent: the `auth` check (wanted by both `pm.signup=invite`
+and `pe.auth=email-password`), the `admin` check, and the three specs, each with a note in
+`DECISIONS.md`. Hooks: the three always-on, no-edit-migrations (`on-deploy`), the warning Stop
+hook. `check:image` arrives with the implied Docker hosting.
 
 ## 3. Build prompt
 
-Template (F1). The model-written version (`BUILD_PROMPT.model.md`) found the biggest problem in
-this example by itself and made it a step: "The single-user tenancy decision means each account
-sees only its own jobs and drivers. An operations team may expect one board shared by every
-dispatcher. Do not widen the scope yourself... say in your final summary that a shared board needs
-the revisit-decision skill run on `pe.tenancy`." It also handled the first probe correctly ("there
-is no email provider, so an invite is a link the admin copies and passes on") and gated live
-updates behind a feature flag so the board still works with a refresh.
+First run: the template (F1). Second run: the model's, 10,971 bytes. The first probe is handled
+correctly again ("no email is sent, so an admin issues an invite and copies the link by hand",
+with a seed script for the first invite if the scaffold has no path to it). On tenancy it is less
+alarmed than the 2026-11-16 comparison prompt, which made the mismatch a step: this one accepts
+"a dispatcher's board shows the jobs and drivers that account owns", reads "changes from others" as
+changes arriving through the API, and keeps the veto in "Do not": "do not add teams, organisations
+or a cross-account shared board, and do not bypass `withOwner()` to fake one. Revisit `pe.tenancy`
+instead." Both readings are faithful to the decision; F5 is the decision's problem. It puts
+permissions and limits before any UI, gates the live feed so the board works with a refresh, and
+forbids browser tests, matching the fixed testing answer.
 
 ## 4. Technical judgment
 
@@ -39,9 +46,10 @@ updates behind a feature flag so the board still works with a refresh.
   is the first thing the build agent would hit.
 - **Invite without email is coherent (probe passed).** `lib/invites.ts` depends on nothing in
   `lib/email`; the schema comment says the token is "handed once to the inviter (or emailed)".
-- **The npm audit gate is gone (F2)**, `ad.audit=log` again.
-- **Unit-only testing still ships Playwright checks (F3).** `check:auth` and `check:admin` run
-  Playwright while `CLAUDE.md` says browser tests are out of scope.
+- **The npm audit gate was gone (F2, fixed).** `check:audit` is `npm audit` again;
+  `check:audit-log` is the audit-log test.
+- **Unit-only testing shipped Playwright checks (F3, fixed).** `check:auth` and `check:admin` and
+  their specs are no longer generated; `DECISIONS.md` notes each under the decision that wanted it.
 - **Billing on an internal tool (F6).** `pm.pricing=free` writes a plans file, entitlements and
   `check:billing` for a product nobody is charged for. `pm.pricing` has no "not a product" answer.
 - **Best-effort accessibility was my wrong call.** A tool used eight hours a day by a team is
@@ -60,11 +68,11 @@ updates behind a feature flag so the board still works with a refresh.
 - Maps and other third-party scripts as a product question, not only a security rule.
 - Retention of location data.
 
-## 6. Full offline scaffold
+## 6. Full offline scaffold (first run, 2026-11-16; not repeated)
 
-Run afterwards with the same answers and `--offline`, with create-next-app and `npm install`,
-then every `check:*` script by hand. 15 of 18 pass; `check:image` is recorded separately below.
-The failures:
+Run after the first replay with the same answers and `--offline`, with create-next-app and
+`npm install`, then every `check:*` script by hand. 15 of 18 passed; `check:image` is recorded
+separately below. The failures, both still open (F14):
 
 - `check:lint`: `no-console` errors in `app/api/v1/openapi.ts` and `server/ws.ts`. Both templates
   come from options the recommended path never takes (`pe.api=rest-openapi`,
@@ -77,6 +85,6 @@ The failures:
 
 ## Verdict
 
-Both probes resolved correctly. The tenancy mismatch is the most important bank finding in the
-set, and the model-written prompt caught it unprompted. The full scaffold adds two template bugs on
-the non-recommended path.
+Both probes resolved correctly in both runs. The tenancy mismatch (F5) is the most important bank
+finding in the set; both model-written prompts saw it, one as a step and one as a prohibition. The
+two template bugs on the non-recommended path (F14) are not fixed yet.

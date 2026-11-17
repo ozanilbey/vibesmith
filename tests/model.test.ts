@@ -59,6 +59,7 @@ describe("claude-code adapter with a fake binary", () => {
         "#!/bin/sh",
         'if [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi',
         'printf "%s\\n" "$@" > "$(dirname "$0")/args.txt"',
+        'cat > "$(dirname "$0")/stdin.txt"',
         `echo '{"type":"result","is_error":false,"result":"ok","structured_output":{"prompt":"Index model pages?","options":[{"value":"ssr","label":"Yes"},{"value":"spa","label":"No"}]}}'`,
         "",
       ].join("\n"),
@@ -74,6 +75,16 @@ describe("claude-code adapter with a fake binary", () => {
     expect(args).toContain("--json-schema");
     expect(args.slice(args.indexOf("--output-format"), args.indexOf("--output-format") + 2)).toEqual(["--output-format", "json"]);
     expect(args[args.indexOf("--json-schema") + 1]).toContain('"prompt"');
+    // The prompt travels on stdin: --tools (and any extra list flag) can then never swallow it.
+    const stdin = await readFile(join(dir, "stdin.txt"), "utf8");
+    expect(stdin).toContain("a model marketplace");
+    expect(args.some((a) => a.includes("a model marketplace"))).toBe(false);
+    expect(args[args.indexOf("--tools") + 1] ?? "").not.toMatch(/model marketplace/);
+
+    // buildPrompt: a plain text result comes back as the prompt body.
+    await writeFile(fake, ["#!/bin/sh", "cat > /dev/null", `printf '%s' '{"type":"result","is_error":false,"result":"${"# Build\\n".padEnd(120, "x")}"}'`, ""].join("\n"));
+    const body = await adapter.buildPrompt("idea", "decisions", "rules");
+    expect(body?.startsWith("# Build")).toBe(true);
 
     const broken = claudeCodeAdapter({ binary: join(dir, "missing") });
     expect(await broken.phrase("x", rendering)).toBeNull();

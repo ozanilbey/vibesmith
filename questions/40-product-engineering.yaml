@@ -273,6 +273,9 @@ questions:
             path: db/index.ts
             template: db-client-postgres
           - type: write_file
+            path: db/dialect.ts
+            template: dialect-postgres
+          - type: write_file
             path: db/schema/index.ts
             template: db-schema-index
           - type: write_file
@@ -318,6 +321,9 @@ questions:
           - type: write_file
             path: db/index.ts
             template: db-client-sqlite
+          - type: write_file
+            path: db/dialect.ts
+            template: dialect-sqlite
           - type: write_file
             path: db/schema/index.ts
             template: db-schema-index

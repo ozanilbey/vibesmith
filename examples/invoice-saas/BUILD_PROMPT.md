@@ -7,62 +7,132 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first usable version of: invoicing and expense tracking for small accounting firms and their clients.
+Build the first usable version of invoice-saas: an accounting firm signs up, adds its clients, and records invoices and expenses for each client, with receipts attached and data exportable. The scaffold already carries auth, tenancy, billing, audit and the checks, so the job is to add the domain on top of it without bending any recorded decision.
 
 ## What exists already
 
-- pricing: Per seat, monthly or yearly (answered). Stripe subscriptions with quantity equal to active members, a plans file, an entitlements module that is the only place limits are read, a webhook route, and a test that an over-limit invite is refused server-side.
-- trial: A free plan with low limits (answered). A free plan entry in the plans file. Nothing expires.
-- signup: Anyone (answered). Public signup page. Rate limited like every auth endpoint.
-- analytics: Yes, with product analytics (answered). PostHog behind lib/analytics.ts, identified by an opaque user id, events typed in one file, and a rule banning free-text properties.
-- feature flags: Yes, with switches I control (answered). A feature_flags table, lib/flags.ts with isEnabled(flag, context), and an admin page to flip them. Flags are read on the server.
-- privacy: Yes (answered). Consent banner gating analytics, account export and deletion endpoints, a retention note in DECISIONS.md, and a test that deletion removes the user's rows.
-- email: Yes (answered). Resend behind lib/email.ts with React Email templates, a dev mode that logs instead of sending, and a sender address in env.
-- roles: Yes, a few roles such as owner, admin and member (answered). A role enum on membership (or user, for single-user products), lib/authz.ts with authorize(user, action, resource), and a test that each role is refused what it should be refused.
-- audit log: Yes (answered). audit_log table, audit() helper that takes actor, action, target and a diff, and a test that every exported server action in app/ writes an audit row.
-- admin pages: Built-in admin pages (answered). app/(admin) route group whose layout refuses non-admins on the server, marked noindex, with a users list as the first page. Other answers add pages to it.
-- impersonation: Yes, time-limited and audited (answered). An impersonation session with a 30-minute expiry, a persistent banner, an audit row on start and end, billing actions refused while impersonating, and a test for the refusal. Needs the audit log, so it implies it.
-- exports: Yes, CSV export of the main entities (answered). lib/export.ts streaming CSV through the tenant scope, rate limited, audited, and a test that an export never contains another tenant's rows.
-- moderation: No, content stays private to its owner or team (answered). No moderation tables.
-- deletion: Yes, keep it for 30 days (answered). deleted_at on domain tables, a withLive() query helper, a purge job after 30 days, and a check that domain schemas include the column.
-- component kit: shadcn/ui, owned in the repo (answered). components.json, the base primitives under components/ui, and a rule that new UI composes those primitives before writing new ones.
-- theming: Yes, light and dark, following the system (answered). next-themes provider, semantic colour tokens for both schemes in app/globals.css, and a check that components contain no raw colour values.
-- tokens: Yes, a tokens.json that generates the CSS variables (answered). design/tokens.json in W3C design-tokens shape, a script that emits the CSS variables, and a check that the emitted CSS is committed and current.
-- typography: One typeface, loaded properly (answered). next/font with one family, exposed as a CSS variable, with a type scale in tokens and a rule against link-tag fonts.
-- accessibility: Yes, WCAG AA (answered). eslint-plugin-jsx-a11y in the ESLint config, axe-core in Playwright smoke tests, and a rule that interactive elements are real buttons and links.
-- responsive: Yes, phones and desktops (answered). Playwright runs the smoke tests in a phone viewport as well, and a rule to style for the small screen first.
-- storybook: Yes, with Storybook (answered). Storybook for Next.js, one story per components/ui primitive, and a check that Storybook builds.
-- search: No, it is an app behind a login (answered). Public routes are limited to marketing and auth pages. Everything else is client rendered inside app/(app) with a shared client shell. robots.txt disallows the app.
-- sign-in: Email and password, with social sign-in later (answered). Better Auth with the email/password plugin, sessions in Postgres, a users table owned by auth. Protected routes redirect; a test proves it.
-- teams: In teams, and data must stay inside the team (answered). organisations and memberships tables, an active organisation in the session, every domain table carries organisation_id, and a test tries to read another tenant's row and must fail. Roles become required.
-- database: A deployed service (answered). Drizzle ORM over Postgres, migrations generated and committed, a check that the schema and migrations agree. Local Postgres via docker compose.
-- uploads: Yes (answered). S3-compatible storage behind lib/storage.ts, uploads via signed URLs, a zod schema for allowed types and size, and a test that rejects a disallowed type.
-- realtime: No, refreshing is fine (answered). Plain request and response. Nothing to run or scale.
-- languages: More than one language (answered). next-intl with locale-prefixed routes, messages in messages/<locale>.json, and a lint rule that flags string literals in JSX.
-- public API: Yes, a versioned REST API with docs (answered). Handlers under app/api/v1, zod schemas shared with the UI, an OpenAPI document generated at build time, API keys as a first-class credential, and a check that the generated document is valid and committed.
-- CI: Yes, on GitHub (answered). .github/workflows/ci.yml runs `npm run check` on push and pull request, with Postgres as a service when the database decision needs it. Branch protection is documented, not automated, because it needs repository admin rights.
-- hosting: A managed platform (Vercel) (answered). vercel.json with the framework preset, a health route, environment variables documented for the dashboard. Serverless only: no long-lived processes.
-- previews: Yes (answered). A preview job in the CI workflow. Previews point at a shared preview database with migrations applied by the job, never at production.
-- migrations: Yes, migrate as part of the deploy (answered). A migrate step runs before the app starts, in CI for managed hosting or as the container entrypoint for Docker. Migrations must be backwards compatible with the previous version for one release. A hook refuses any edit to a migration file that already exists under drizzle/, since an applied migration can never be changed.
-- observability: Error tracking plus structured logs (answered). Sentry for errors and traces, pino for JSON logs, a lint rule banning console.*, and a request id on every log line.
-- pre-commit: Yes, fast checks before every commit (answered). husky plus lint-staged running the checks marked precommit or both on staged files. Full checks still run in CI. A Claude Code hook refuses `git commit --no-verify`, so the agent cannot bypass it; a person still can.
-- stop check: No, keep working until the checks pass (answered). A Stop hook runs `npm run check` and refuses to end the turn while it fails, feeding the output back to the agent. Slow checks make every turn end slower; that is the price.
-- testing: Unit tests plus browser tests of the main flows (answered). A smoke test and an e2e check in CI. Playwright itself is in the base so that other answers can add browser tests under tests/ whatever this answer is.
-- dependency updates: Yes, grouped weekly (answered). renovate.json with weekly grouping, security updates immediately.
+Read `DECISIONS.md` and `CLAUDE.md` before writing code. `CLAUDE.md` holds the rules and is not repeated here. The decisions give you the following.
+
+- **Tenancy and access:**
+  - An organisation is an accounting firm, and its staff are members with roles (owner, admin, member).
+  - Every domain table carries `organisation_id`, and queries go through `withTenant()`.
+  - Sign-in is Better Auth email and password, with open signup.
+- **Billing:**
+  - Stripe per-seat subscriptions, with quantity equal to active members.
+  - There is a free plan with low limits and no expiring trial.
+  - Limits are read only through `lib/billing/entitlements.ts`.
+- **Data:**
+  - Postgres with Drizzle, and committed migrations that run on deploy.
+  - Deletion is soft, with a 30-day window, `withLive()` and a purge route.
+  - Uploads go to S3-compatible storage through signed URLs.
+- **Administration:**
+  - `authorize()` and `audit()` are called on every mutation.
+  - Admin pages live under `app/(admin)`.
+  - Impersonation is audited and limited to 30 minutes.
+  - CSV export goes through `lib/export.ts`.
+  - Feature flags are database-backed.
+- **Product surface:**
+  - The app is client-rendered behind login in `app/(app)`; only marketing and auth pages are public.
+  - There is no realtime.
+  - The interface is multi-language through next-intl.
+  - The public REST API lives under `app/api/v1`, with API keys and a generated OpenAPI document.
+- **Design:**
+  - shadcn/ui primitives, with a story for each in Storybook.
+  - Colours and other design values come from `design/tokens.json`.
+  - Light and dark themes follow the system.
+  - One typeface, loaded through next/font.
+  - WCAG AA and mobile-first layouts.
+- **Operations:**
+  - Hosting is Vercel, serverless only, with per-PR previews on a preview database.
+  - Sentry and pino handle errors and logs.
+  - Resend sends email and is logged in development.
+  - PostHog runs behind consent, with GDPR export and deletion.
+- **Enforcement:**
+  - GitHub Actions runs `npm run check`.
+  - Husky runs the fast checks before each commit.
+  - A Stop hook refuses to end a turn while a check fails.
+  - Hooks protect the gates, secrets and applied migrations.
 
 ## Build this first
 
-1. Define the core data model for the idea in `db/schema/` and generate a migration.
-2. Build the main screen the idea needs, using the existing layout and components.
-3. Add the primary create and read flows as server actions, with authorization and audit calls where the rules require them.
-4. Add tests for each flow under `tests/`, following the patterns the scaffold installed.
-5. Make `npm run check` pass.
+1. **Get the baseline green.**
+   - Run `npm run check` and fix what the scaffold leaves open: rewrite the starter `app/page.tsx` with next-intl messages, wrap `next.config.ts` with `createNextIntlPlugin`, and add the locale middleware described in `i18n/request.ts`.
+   - Verify: `npm run check` passes before any domain code exists.
+
+2. **Add the domain schema.**
+   - Create `clients`, `invoices`, `invoice_lines` and `expenses` in `db/schema`, each with `organisation_id` and `deleted_at`.
+   - Store money as integer minor units plus an ISO currency code.
+   - Give invoices a status enum (`draft`, `sent`, `paid`, `void`) and a number that is sequential per organisation.
+   - Give expenses a category enum, a date, an optional receipt object key and a `client_id`.
+   - Generate the migration in the same commit.
+   - Verify: `check:migrations` and `check:soft-delete` pass, and `tests/tenancy` has an isolation case for each new table.
+
+3. **Add the permissions.**
+   - Add `client.*`, `invoice.*` and `expense.*` actions to the table in `lib/authz.ts`.
+   - Members create and edit clients, invoices and expenses.
+   - Only admins and owners delete, restore, void or export.
+   - Verify: `tests/authz` proves each role is refused what it should be refused.
+
+4. **Build clients.**
+   - Add server actions for create, edit, soft-delete and restore.
+   - Add a list page and a detail page under `app/(app)`; the detail page shows the client's outstanding invoice total and expense total.
+   - Verify: a Playwright test creates a client, deletes it, restores it and sees it again, and the audit test finds a row for every action.
+
+5. **Build invoices.**
+   - Add a draft editor with line items (description, quantity, unit price, tax rate).
+   - Compute totals on the server from zod schemas that the API will share.
+   - Allow only these transitions: draft to sent, sent to paid, and draft or sent to void.
+   - Sending emails the invoice through `send()` with a React Email template in `emails/`.
+   - Verify: unit tests cover totals and refuse illegal transitions, and a Playwright test creates, sends and marks an invoice paid, with the email logged in development.
+
+6. **Build expenses with receipts.**
+   - Add create, edit and soft-delete for expenses against a client.
+   - Receipt upload is optional and goes through `lib/storage.ts`.
+   - Extend `lib/upload-policy.ts` to allow PDF, JPEG and PNG up to a stated size limit.
+   - Verify: `tests/uploads` rejects a disallowed type and an oversized file, and a Playwright test records an expense with a receipt.
+
+7. **Set plan limits.**
+   - Define the free and paid plans in the plans file with limits on seats and active clients.
+   - The numbers are placeholders: record them under `pm.pricing` in `DECISIONS.md` for the owner to confirm.
+   - Enforce both limits in the invite action and the create-client action.
+   - Verify: `tests/billing` shows that an over-limit invite and an over-limit client are refused server-side on the free plan and allowed on the paid plan.
+
+8. **Add exports and the public API.**
+   - Add CSV export of clients, invoices and expenses through `lib/export.ts`.
+   - Add `GET` and `POST` endpoints for the same three entities under `app/api/v1`, authenticated by API key and registered in `app/api/v1/openapi.ts`.
+   - Verify: `tests/export` proves no other tenant's rows appear, an API test proves a key from one organisation cannot read another's invoice, and `check:openapi` passes.
+
+9. **Close the loop.**
+   - Declare analytics events in `lib/analytics-events.ts` with ids and enums only (client created, invoice sent, invoice paid, expense recorded).
+   - List every new table holding personal data in `lib/account-deletion.ts`.
+   - Make sure the purge route covers the new tables.
+   - Add stories for any new primitive.
+   - Put all text in `messages/<locale>.json` for every configured locale.
+   - Verify: `check:privacy`, `check:a11y`, `check:responsive` and `check:storybook` pass with the new pages included.
 
 ## Do not
 
-- Add dependencies, change rendering mode, auth, tenancy or billing without revisiting `DECISIONS.md`.
-- Weaken or skip a check or hook to make something pass.
+- Do not give client contacts their own logins or a client portal in this version. Every member is a billed seat, so that needs the `revisit-decision` skill first.
+- Do not add polling, sockets, background workers or in-process schedulers. Use `router.refresh()` after mutations.
+- Do not add a time-limited trial, usage-based billing or any limit check outside the entitlements module.
+- Do not write receipts or generated files to the filesystem or `public/`.
+- Do not hard-delete invoices, expenses or clients outside the purge route.
+- Do not add social sign-in, moderation features or server-rendered, indexable product pages.
+- Do not pick a data retention period. It is undecided in `DECISIONS.md`; flag it to the owner, particularly for financial records.
+- Do not add a dependency (for example a PDF library) without recording why in `DECISIONS.md`.
+- Do not edit an applied migration, weaken a check or bypass a hook.
 
 ## Done when
 
-The main flow works end to end in the browser, every rule in `CLAUDE.md` is respected, and `npm run check` is green.
+- `npm run check` passes locally and in CI with every step above merged, and no check, hook or test has been skipped or loosened.
+- A new user can complete the whole flow in the browser at 375px and on desktop, in each configured locale:
+  1. sign up and create a firm;
+  2. add a client;
+  3. create and send an invoice, then mark it paid;
+  4. record an expense with a receipt;
+  5. export the data as CSV.
+- Each of those flows has a Playwright test.
+- Each new table has tenancy, soft-delete and audit coverage.
+- Each new mutation appears in the permission table with a test.
+- `public/openapi.json` is regenerated and committed.
+- `DECISIONS.md` records the plan limits, the upload size limit and any added dependency.

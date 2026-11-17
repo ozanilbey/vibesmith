@@ -2,7 +2,7 @@
 // structured output. Nothing else in the code base knows the binary exists. Reuses the
 // engineer's Claude Code login; no API key, no other provider. Any failure returns null and the
 // run continues with generic wording.
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import type { Bank, Question } from "../types.js";
 import { buildPromptPrompt, normalizePhrase, normalizeSelect, phrasePrompt, phraseSchema, selectPrompt, selectSchema, type ModelAdapter, type PhraseResult, type SelectResult } from "./index.js";
@@ -77,18 +77,42 @@ export function extractText(stdout: string): string | null {
   }
 }
 
+/** Spawn `binary args`, write `input` to stdin, resolve with stdout; null on any failure. */
+export function runWithStdin(binary: string, args: string[], input: string, timeoutMs: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(binary, args, { env: { ...process.env, CI: "1" }, stdio: ["pipe", "pipe", "ignore"] });
+    } catch {
+      return resolve(null);
+    }
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => child.kill(), timeoutMs);
+    let settled = false;
+    const done = (value: string | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    child.on("error", () => done(null));
+    child.stdout?.on("data", (c: Buffer) => chunks.push(c));
+    child.on("close", (code) => done(code === 0 ? Buffer.concat(chunks).toString("utf8") : null));
+    child.stdin?.on("error", () => {}); // EPIPE when the binary exits before reading
+    child.stdin?.end(input);
+  });
+}
+
 export function claudeCodeAdapter(opts: ClaudeCodeOptions = {}): ModelAdapter {
   const binary = claudeBinary(opts.binary);
   const timeout = opts.timeoutMs ?? 120_000;
   const exec = async (prompt: string, schema?: object): Promise<string | null> => {
-    try {
-      // No tools: the model only reads the prompt and answers, so a call is one turn.
-      const args = ["-p", "--output-format", "json", "--tools", "", ...(schema ? ["--json-schema", JSON.stringify(schema)] : []), ...(opts.args ?? []), prompt];
-      const { stdout } = await run(binary, args, { timeout, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, CI: "1" } });
-      return stdout;
-    } catch {
-      return null;
-    }
+    // No tools: the model only reads the prompt and answers, so a call is one turn. The prompt
+    // goes on stdin, never as a positional argument: `--tools` (and `--mcp-config`) are list
+    // flags that swallow a following argument, which is how the build prompt went missing
+    // (examples/README.md, F1). Stdin also has no ARG_MAX.
+    const args = ["-p", "--output-format", "json", "--tools", "", ...(schema ? ["--json-schema", JSON.stringify(schema)] : []), ...(opts.args ?? [])];
+    return runWithStdin(binary, args, prompt, timeout);
   };
   return {
     name: "claude-code",

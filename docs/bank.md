@@ -403,8 +403,8 @@ Default when skipped: `postgres`.
 
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
-| `postgres` ★ | A deployed service | gate | 2 add_dependency, 4 write_file, 3 add_script, 1 add_env, 1 add_check, 1 add_rule |
-| `sqlite` | A local tool on one machine | gate | 2 add_dependency, 3 write_file, 2 add_script, 1 add_env, 1 add_check, 1 add_rule; implies `do.hosting=none` |
+| `postgres` ★ | A deployed service | gate | 2 add_dependency, 5 write_file, 3 add_script, 1 add_env, 1 add_check, 1 add_rule |
+| `sqlite` | A local tool on one machine | gate | 2 add_dependency, 4 write_file, 2 add_script, 1 add_env, 1 add_check, 1 add_rule; implies `do.hosting=none` |
 
 ### pe.uploads (uploads)
 
@@ -570,8 +570,8 @@ Default when skipped: `unit`.
 
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
-| `unit-e2e` ★ | Unit tests plus browser tests of the main flows | gate | 1 write_file, 1 add_check, 1 add_rule |
-| `unit` | Unit tests only | advisory | 1 add_rule |
+| `unit-e2e` ★ | Unit tests plus browser tests of the main flows | gate | 1 add_dependency, 2 write_file, 1 add_check, 1 add_rule |
+| `unit` | Unit tests only | advisory | 1 add_rule; suppresses checks matching `^playwright( |$)`, files matching `\.spec\.ts$`, packages matching `playwright` |
 
 ### do.dependencies (dependency updates)
 

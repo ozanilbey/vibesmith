@@ -158,6 +158,32 @@ behind an interface now makes that refactor a file move. Not built now, by the s
 1 happens; then this interface is split into the four it names (enforcement, context, hand-off,
 capabilities) and moves.
 
+## D15. `suppress`: one answer may veto what other answers add (2026-11-17)
+
+An option may carry `suppress` with regular expressions over other options' `add_check`
+commands, `write_file` paths and `add_dependency` package names, and a `why`. `buildPlan`
+gathers every chosen option's `suppress` before applying any action, drops what matches, and
+records a note on the decision that wanted it. `do.testing=unit` is the only user: it keeps
+Playwright specs, `playwright test` checks and Playwright packages out of a project that chose
+unit tests only, and `@playwright/test` with `playwright.config.ts` moved from the base to
+`do.testing=unit-e2e`. **Why:** the option's text promised the demotion and nothing implemented
+it (`examples/README.md`, F3); a hard-coded question id in `apply.ts` would have been the first
+one, so the bank declares it. **Not built:** suppressing rules, hooks or denials; a veto of a
+veto. **Changes if:** a second user of `suppress` wants a different shape, for example matching
+by owner instead of by pattern.
+
+## D16. `db/dialect.ts` is the one file that knows the SQL dialect (2026-11-17)
+
+Each `pe.database` option writes `db/dialect.ts` (`dialect-postgres`, `dialect-sqlite`) with the
+same exports: `timestampColumn()`, `now`, `daysAgo()`, `run()` and `tableFunction`. Templates
+owned by other decisions that must work on either database import from it; soft delete and the
+purge route are the first. **Why:** `ad.deletion=soft` does not know which database was chosen,
+and its templates called `db.execute` and `make_interval`, so every SQLite project with the
+default deletion answer failed typecheck (F4). **Not done:** the twenty-six other templates that
+import `drizzle-orm/pg-core` or call `pgTable()` directly (auth, audit, roles, billing, flags,
+invites, ...), which make `pe.database=sqlite` Postgres-schema'd today (`examples/README.md`,
+F15). **Changes if:** those are ported, when the dialect module grows column helpers for them.
+
 ## Open questions
 
 - Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them

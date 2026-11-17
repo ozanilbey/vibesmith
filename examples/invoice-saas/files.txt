@@ -47,6 +47,7 @@
 ./config/eslint/a11y.mjs
 ./config/eslint/i18next.mjs
 ./config/next.json
+./db/dialect.ts
 ./db/index.ts
 ./db/schema/api-keys.ts
 ./db/schema/audit.ts

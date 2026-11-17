@@ -37,7 +37,7 @@ Multiselect: *Which internal admin decisions do you want to handle now?* Topics 
 | impersonation | `ad.impersonation` | `none` (recommended: `audited`) | advisory | Support works from the admin users page and the audit log. Only when `ad.admin-ui` is one of `builtin`. |
 | exports | `ad.exports` | `none` (recommended: `csv`) | advisory | No export helper. Only when `pe.auth` is one of `email-password`, `magic-link`. |
 | moderation | `ad.moderation` | `none` (recommended: `queue`) | advisory | No moderation tables. Only when `ad.admin-ui` is one of `builtin`. |
-| deletion | `ad.deletion` | `soft` | gate | deleted_at on domain tables, a withLive() query helper, a purge job after 30 days, and a check that domain schemas include the column. |
+| deletion | `ad.deletion` | `soft` | gate | deleted_at on domain tables, a withLive() query helper, a purge route for a scheduler to call after 30 days (without a scheduler, rows are kept until one is added), and a check that domain schemas include the column. Works on either database through db/dialect.ts. |
 
 ## Design
 
@@ -81,5 +81,5 @@ Multiselect: *Which delivery and operations decisions do you want to handle now?
 | observability | `do.observability` | `structured-logs` (recommended: `sentry`) | gate | pino JSON logs and the console ban. Errors are found by reading logs. |
 | pre-commit | `do.precommit` | `none` (recommended: `husky`) | advisory | Nothing runs locally unless invoked. |
 | stop check | `do.stop-check` | `warn` (recommended: `block`) | advisory | The same Stop hook runs `npm run check` and prints the failure as a warning in the transcript. The turn ends; a person decides what to do. |
-| testing | `do.testing` | `unit` (recommended: `unit-e2e`) | advisory | Vitest only. Answers that would add browser tests record them as advisory instead. |
+| testing | `do.testing` | `unit` (recommended: `unit-e2e`) | advisory | Vitest only, no Playwright. The browser tests other answers would add (their *.spec.ts files, `playwright test` checks and Playwright packages) are not generated; each is recorded as a note on the decision that wanted it, which then holds as advisory. |
 | dependency updates | `do.dependencies` | `none` (recommended: `renovate`) | advisory | Updates are manual. The audit check still fails on known high vulnerabilities. |

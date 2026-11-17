@@ -2,7 +2,8 @@
 
 Idea: *a personal todo app I run on my laptop*. Persona: one engineer, one machine, no other
 users. The smallest path through the bank. Run on 2026-11-16 with Claude attached,
-`--answers answers.json --depth thorough --no-scaffold --no-install`.
+`--answers answers.json --depth thorough --no-scaffold --no-install`, and again on 2026-11-17 after
+F1 to F4 were fixed; the documents in this folder are from the second run.
 
 Result: 38 decisions, 24 answered, 1 implied, 0 defaulted, 13 not applicable. 10 checks, 4 hooks,
 8 denials, 41 files. Finding ids (F1, F2, ...) are defined in `../README.md`.
@@ -26,13 +27,15 @@ since rendering is `spa`.
 
 ## 3. Build prompt
 
-`BUILD_PROMPT.md` is the offline template although the run reports `model: claude-code`. The
-adapter's call never reaches the model (F1). The model-written version produced over stdin is in
-`BUILD_PROMPT.model.md` and is good: it names the `todos` columns, keeps every mutation a server
-action followed by `router.refresh()`, and notices the scheduler problem on its own, proposing to
-run the purge once at server start "so a laptop app with no scheduler still cleans up". It
-contradicts no decision. The template, by contrast, tells the agent to add "authorization and
-audit calls where the rules require them" in a project with no accounts.
+First run: the offline template although the run reported `model: claude-code` (F1); it told the
+agent to add "authorization and audit calls where the rules require them" in a project with no
+accounts. Second run: the model's, 7,355 bytes. It names the `todos` columns, keeps every mutation
+a server action followed by `router.refresh()`, repeats the new consequence text ("No scheduler is
+wired, so rows are kept until one is added") and makes the final message name that gap, says
+"Unit tests only. Vitest, no Playwright" and forbids adding browser tests, and ends with a
+keyboard-only pass and the desktop-width notice. It contradicts no decision and adds no feature a
+decision ruled out. Compared with the comparison prompt generated over stdin on 2026-11-16, it no
+longer proposes running the purge at server start, because the template now says what happens.
 
 ## 4. Technical judgment
 
@@ -41,16 +44,18 @@ audit calls where the rules require them" in a project with no accounts.
   is true of a private local tool, and both labels land in `DECISIONS.md` and the build prompt.
   The `spa` consequence talks about marketing and auth pages and a robots.txt that disallows the
   app; the robots file is written (`app/robots.ts`).
-- **The purge job cannot run here (F4).** `ad.deletion=soft` writes `app/api/cron/purge/route.ts`,
-  which expects a scheduler to call it with `CRON_SECRET`, and its SQL is Postgres
-  (`now() - make_interval(...)`, `db.execute`). On SQLite with no hosting, nothing calls it and the
-  query would not run if something did. Soft delete is still the right answer for a todo app
-  (undo); the template is wrong for this database.
+- **The purge job could not run here (F4, fixed).** First run: `ad.deletion=soft` wrote
+  `app/api/cron/purge/route.ts` with Postgres SQL (`now() - make_interval(...)`, `db.execute`), so
+  on SQLite the query would not even typecheck. Second run: `pe.database=sqlite` writes
+  `db/dialect.ts` and the soft-delete files import `timestampColumn`, `now`, `daysAgo` and `run`
+  from it; the purge route's header says nothing calls it until a scheduler does. Soft delete is
+  the right answer for a todo app (undo), and now it compiles on this database.
 - **Always-on security is half inert.** Rate-limited auth endpoints, HSTS, CSP and the secrets
   denials cost nothing here, but `check:audit` (`npm audit`) runs in the blocking Stop hook, so
   every turn end now needs the network.
-- **Playwright is installed for nothing (F3).** `@playwright/test` and `playwright.config.ts` are
-  in the base scaffold although no check uses them in this project.
+- **Playwright was installed for nothing (F3, fixed).** First run: `@playwright/test` and
+  `playwright.config.ts` came with the base scaffold although no check used them. Second run:
+  neither is present; `do.testing=unit-e2e` owns them now.
 - **The recommended column would have been wrong here.** The ★ answers (Postgres, email and
   password, teams, seat pricing) describe a SaaS. For a small tool the safe-minimum defaults are
   closer; the model's select step is what should keep those questions off the screen.
@@ -66,18 +71,24 @@ audit calls where the rules require them" in a project with no accounts.
 
 ## 6. Full offline scaffold
 
-Run afterwards with the same answers and `--offline`, with create-next-app and `npm install`
-(Next 16.4.x), then every `check:*` script by hand. 8 of 10 pass. The two failures:
+Run after each replay with the same answers and `--offline`, with create-next-app and
+`npm install` (Next 16.4.x), then every `check:*` script by hand.
+
+First run (2026-11-16): 8 of 10 pass. The two failures:
 
 - `check:types`: `Property 'execute' does not exist on type 'BetterSQLite3Database'` in
   `lib/soft-delete.ts` (twice) and `app/api/cron/purge/route.ts`. F4 confirmed: the soft-delete
-  templates are written for the Postgres driver. Since `soft` is the default for `ad.deletion`,
-  every SQLite project that does not answer `hard` fails typecheck on the fresh scaffold.
+  templates were written for the Postgres driver, and `soft` is the default for `ad.deletion`.
 - `check:audit`: `npm audit` reports 17 vulnerabilities including two critical in `tinypool`
-  (a Vitest dependency); the fix is a Vitest major. Environmental, not this project's doing, but
-  it means the always-on gate fails on a fresh scaffold today (F13).
+  (a Vitest dependency); the fix is a Vitest major (F13).
+
+Second run (2026-11-17): 9 of 10 pass. `check:types` and `check:soft-delete` pass with the
+dialect module (F4 fixed end to end), `@playwright/test` is not installed and
+`playwright.config.ts` is not written (F3). The one failure is `check:audit` again, now 32
+vulnerabilities (2 critical) through Vitest's dependency tree (F13).
 
 ## Verdict
 
-The engine did exactly what the answers said; the gaps are in the bank's vocabulary and in one
-Postgres-only template, which the full scaffold confirmed as a typecheck failure.
+The engine did exactly what the answers said in both runs. The Postgres-only template that failed
+typecheck on the first full scaffold is fixed (section 6 has the second scaffold); the remaining
+gaps are the bank's vocabulary (F6) and the always-on `npm audit` gate (F13).

@@ -3,16 +3,22 @@
 Five products with different shapes, each run through the CLI with a complete set of answers,
 then checked three ways: the answers against `DECISIONS.md`, the rules, checks, hooks and
 denials against the answers, and the bank's defaults and implications against what the idea
-actually needs. Written 2026-11-16 against commit `4d859f4` plus these files. Nothing in `src/`,
-`questions/` or `templates/` was changed for this; the examples record what the tool did.
+actually needs. Written 2026-11-16 against commit `4d859f4`, when nothing in `src/`, `questions/`
+or `templates/` was changed for it. On 2026-11-17 findings F1 to F4 were fixed and all five were
+regenerated with the same answer files; the documents here are from that second run, and the
+reviews say what changed.
 
 | Folder | Idea | Stresses | Answered / implied / n.a. | Checks / hooks |
 | --- | --- | --- | --- | --- |
 | `todo-app` | a personal todo app I run on my laptop | no accounts, SQLite, no hosting | 24 / 1 / 13 | 10 / 4 |
-| `invoice-saas` | invoicing and expense tracking for small accounting firms and their clients | the heavy path: seat pricing, teams, admin, API, i18n, every devops option | 38 / 0 / 0 | 26 / 6 |
-| `recipe-community` | a community site where home cooks publish recipes and others save and rate them | public SEO pages, magic links, moderation, uploads, GDPR, free | 37 / 0 / 1 | 21 / 5 |
-| `clinic-booking` | appointment booking for a physiotherapy clinic with three therapists and a receptionist | flat pricing with trial, invite-only, fine-grained permissions, Docker, SSE; two probes | 38 / 0 / 0 | 23 / 6 |
-| `ops-dashboard` | an internal live dispatch dashboard for a logistics company's operations team | invite without email, WebSockets implying Docker, desktop, hard deletes; two probes | 36 / 1 / 1 | 18 / 5 |
+| `invoice-saas` | invoicing and expense tracking for small accounting firms and their clients | the heavy path: seat pricing, teams, admin, API, i18n, every devops option | 38 / 0 / 0 | 27 / 6 |
+| `recipe-community` | a community site where home cooks publish recipes and others save and rate them | public SEO pages, magic links, moderation, uploads, GDPR, free, unit tests only | 37 / 0 / 1 | 17 / 5 |
+| `clinic-booking` | appointment booking for a physiotherapy clinic with three therapists and a receptionist | flat pricing with trial, invite-only, fine-grained permissions, Docker, SSE; two probes | 38 / 0 / 0 | 24 / 6 |
+| `ops-dashboard` | an internal live dispatch dashboard for a logistics company's operations team | invite without email, WebSockets implying Docker, desktop, hard deletes, unit tests only; two probes | 36 / 1 / 1 | 17 / 5 |
+
+Check counts moved between the two runs: `invoice-saas` and `clinic-booking` got `check:audit` back
+(F2), `recipe-community` lost four Playwright checks and `ops-dashboard` two while gaining
+`check:audit` (F3, F2).
 
 ## What is in each folder
 
@@ -21,8 +27,7 @@ actually needs. Written 2026-11-16 against commit `4d859f4` plus these files. No
 | `answers.json` | the input: idea, persona, and every answer with a one-line reason where it is not the recommended one; the CLI reads `decisions[]` and ignores the rest |
 | `DECISIONS.md`, `decisions.json` | generated decision log |
 | `CLAUDE.md`, `.claude/settings.json` | generated rules, hooks and denials |
-| `BUILD_PROMPT.md` | what the CLI wrote: the offline template in all five runs, see F1 |
-| `BUILD_PROMPT.model.md` | what Claude wrote when the same prompt was sent over stdin, for comparison |
+| `BUILD_PROMPT.md` | what Claude wrote from the decisions and rules (the first run had the offline template in all five, see F1) |
 | `files.txt` | every path the run generated |
 | `REVIEW.md` | the review: fidelity, enforcement, build prompt, technical judgment, bank gaps |
 
@@ -37,28 +42,33 @@ node examples/expect.mjs todo-app /tmp/examples/todo-app   # YAML-derived rules,
 `run.sh` passes `--answers --depth thorough --no-scaffold --no-install`, so create-next-app and
 `npm install` are skipped and only the documents, config fragments, checks, hooks and skill are
 written. Claude was attached (not `--offline`), so the model's select step ran and the build
-prompt was requested from it. `expect.mjs` derives its expectations from `questions/*.yaml`
-directly, not from `src/apply.ts`, so it is an independent check of the engine.
+prompt came from it. `expect.mjs` derives its expectations from `questions/*.yaml` directly, not
+from `src/apply.ts`, including which actions a chosen option's `suppress` vetoes, so it is an
+independent check of the engine.
 
-`todo-app` and `ops-dashboard` were afterwards also run in full (`--offline`, with create-next-app
-and `npm install`) and every `check:*` script was run by hand; the results are in their reviews.
+`todo-app` and `ops-dashboard` were also run in full on 2026-11-16 (`--offline`, with
+create-next-app and `npm install`) and every `check:*` script run by hand; `todo-app` and
+`recipe-community` again on 2026-11-17 after the fixes. The results are in their reviews.
 
 ## Results in one line each
 
-- Answer fidelity: 5 of 5 pass. Every answer recorded as given; every implied, defaulted and
-  not-applicable status correct; the one deliberate conflict recorded in a Conflicts section.
-- Enforcement fidelity: 5 of 5 pass both ways. 220 rules, 76 decision checks, 26 hooks, 40 denials
-  and 358 decision files expected from the YAML were all present; nothing present that no decision
-  produced.
-- Build prompt: 0 of 5 reached the model (F1). The five model-written prompts generated for
-  comparison contradict no decision and found three real problems the templates could not.
+- Answer fidelity: 5 of 5 pass, both runs. Every answer recorded as given; every implied,
+  defaulted and not-applicable status correct; the one deliberate conflict recorded.
+- Enforcement fidelity: 5 of 5 pass both ways, both runs. Second run: 220 rules, 69 decision
+  checks, 26 hooks, 40 denials and 352 decision files expected from the YAML were all present,
+  16 actions correctly suppressed and absent, nothing present that no decision produced.
+- Build prompt: first run 0 of 5 reached the model (F1); second run 5 of 5 did, 7,355 to 10,971
+  bytes each, contradicting no decision.
 - Technical fit: good for the SaaS the bank was designed around (`invoice-saas`), with sharp
-  edges for a local tool, a public-content site and a shared internal tool (F4, F5, F6).
-- Full scaffold: `todo-app` 8 of 10 checks pass, `ops-dashboard` 15 of 18 (F4, F13, F14).
+  edges for a local tool, a public-content site and a shared internal tool (F5, F6, F15).
+- Full scaffold, first run: `todo-app` 8 of 10 checks pass, `ops-dashboard` 15 of 18 (F4, F13,
+  F14). Second run: `todo-app` 9 of 10 (only `npm audit` fails, F13), `recipe-community` 15 of 17
+  (`npm audit`, and 27 i18n lint errors in templates that carry English literals, F16).
 
 ## Findings
 
-Engine and CLI bugs first, then bank design, then observations. None is fixed here.
+Engine and CLI bugs first, then bank design, then observations. F1 to F4 were fixed on 2026-11-17
+and the five examples regenerated (see "Fixed" under each); the rest stand.
 
 **F1. The build prompt never reaches the model.** `src/model/claude-code.ts` passes
 `--tools ""` immediately before the prompt. `--tools` takes a list, so it swallows the prompt and
@@ -69,33 +79,47 @@ argument orders on Claude Code 2.1.322: `--tools "" PROMPT` fails; `--tools="" P
 CLI falls back to the template, and the spinner still says "BUILD_PROMPT.md written" without the
 "(templated; no model)" suffix because that text keys off the adapter's name, not the result.
 `docs/claude-code.md` lists select and phrase as verified and never claimed the build prompt was;
-it was not. Fix: `--tools=""` or the prompt on stdin, and report the fallback honestly.
+it was not. **Fixed:** every call now sends the prompt on stdin (`runWithStdin`), which no list
+flag can swallow; the CLI says "(templated; the model call failed)" when the model returns
+nothing, judged by the result and not by whether a model was attached; the fake-binary test
+asserts the prompt is on stdin and not in the arguments, and a CLI test runs a `claude` that fails
+and checks the message. The five `BUILD_PROMPT.md` files here are now the model's.
 
 **F2. Two checks are both named `audit`, and the second silently replaces the first.** Security's
 always-on `check:audit` is `npm audit --audit-level=high`; `ad.audit=log` adds `check:audit` as
 `vitest run tests/audit`. `plan.checks` is a map keyed by name (`src/apply.ts`), so the
 vulnerability gate disappears from every project that wants an audit log: `invoice-saas`,
 `clinic-booking` and `ops-dashboard` here. `DECISIONS.md` records no conflict and the validator
-has no rule against duplicate check names across the bank. Fix: rename the audit-log check, make
-`scripts/validate.mjs` reject duplicate check names, and have `apply.ts` record a check-name
-conflict the way it records file conflicts.
+has no rule against duplicate check names across the bank. **Fixed:** the audit-log check is
+`check:audit-log`; the validator's duplicate-name rule now includes always-on domain checks (it
+rejected the old bank, then passed the rename); `buildPlan` keeps the first command and records a
+check conflict, rendered in `DECISIONS.md` under "File, script and check conflicts", with a test
+that forks the bank to recreate the collision.
 
 **F3. "Unit tests only" is promised, not built.** `do.testing=unit` says "answers that would add
 browser tests record them as advisory instead" and adds the rule "browser tests are out of scope
 by decision". No code does the demotion. `recipe-community` (unit) has four Playwright checks
 (`admin`, `a11y`, `responsive`, `auth`), `ops-dashboard` two. The base scaffold also installs
 `@playwright/test` and writes `playwright.config.ts` unconditionally; `todo-app` has both with
-no check that uses them. Fix: either implement the demotion in `apply.ts` or change the option's
-consequence and rule to say what actually happens, and make Playwright a dependency of the options
-that use it.
+no check that uses them. **Fixed:** options may carry `suppress` (regular expressions over other
+options' check commands, file paths and package names, plus `why`; `docs/schema.md`, D15).
+`do.testing=unit` suppresses `playwright test` checks, `*.spec.ts` files and Playwright packages,
+and each dropped action is a note on the decision that wanted it. `@playwright/test` and
+`playwright.config.ts` moved from the base to `do.testing=unit-e2e`. `expect.mjs` honours the
+suppression and checks that suppressed checks and files are absent.
 
 **F4. The soft-delete templates are Postgres-only.** `lib/soft-delete.ts` and
 `app/api/cron/purge/route.ts` call `db.execute` and use `now() - make_interval(...)`. With
 `pe.database=sqlite` the full scaffold fails `check:types` ("Property 'execute' does not exist on
 type 'BetterSQLite3Database'"). `soft` is the default, so every SQLite project that does not say
 `hard` fails typecheck out of the box. The purge route also expects a scheduler with `CRON_SECRET`;
-with `do.hosting=none` or `docker` nothing calls it. Fix: dialect-aware template (`run` on SQLite,
-date arithmetic per dialect) and a note or script when there is no platform cron.
+with `do.hosting=none` or `docker` nothing calls it. **Fixed:** each `pe.database` option writes
+`db/dialect.ts` with the same exports (`timestampColumn`, `now`, `daysAgo`, `run`,
+`tableFunction`; D16), and the three soft-delete templates import from it instead of `pg-core`.
+Verified by dropping the rendered files into the earlier full scaffolds: typecheck, lint and the
+schema test pass on `todo-app` (SQLite) and the files compile on `ops-dashboard` (Postgres). The
+purge route's header and the option's consequence now say that without a scheduler rows are kept.
+Fixing this exposed F15.
 
 **F5. `pe.tenancy=single` means per-user ownership, which two of five products cannot use.**
 It writes `withOwner()` and the rule "every domain table has user_id and every query goes through
@@ -159,6 +183,26 @@ OpenAPI document declares an `apiKey` security scheme that Redocly rejects as un
 the two verified runs never exercised them. This is the option-combination matrix the decision
 log asked for, found by hand.
 
+**F15. Every schema template but soft delete is Postgres-only.** Found while fixing F4:
+twenty-six templates import `drizzle-orm/pg-core` or call `pgTable()` (auth, audit, roles,
+billing, flags, invites, waitlist, organisations, moderation, api-keys, their tests, and the
+security middleware's imports). They typecheck on SQLite because the imports exist, so the full
+`todo-app` scaffold passed `check:types` on them, but `drizzle-kit` with `dialect: sqlite` sees
+no tables and every query against them fails at the first use. `pe.database=sqlite` is therefore
+only honest for a project that answers `pe.auth=none`, `ad.audit=none`, `ad.roles=admin-flag` and
+`pm.flags=env` or less, which `todo-app` nearly does. Fix: port the schema templates to the
+dialect module from D16, which needs column helpers beyond `timestampColumn`, or make `sqlite`
+imply the options it can support.
+
+**F16. Templates with English literals fail lint under `pe.i18n=multi`.** Found by the second
+full scaffold of `recipe-community`: `i18next/no-literal-string` reports 27 errors in the admin
+layout and pages (`ad.admin-ui=builtin`, `ad.moderation=queue`), the consent banner
+(`pm.privacy=gdpr`) and create-next-app's starter page. The i18n option makes the rule an error
+and the other options' templates never went through it. Same shape as F14: an option combination
+the two verified paths never exercised. Fix: either run those strings through the translation
+helper in the templates, or have the i18n option scope the rule to `app/(app)` and `app/(public)`
+and say so.
+
 ## Bank gaps, across the five
 
 Questions the ideas needed and the bank does not ask: who the users are (staff, customers, both,
@@ -169,7 +213,7 @@ or OIDC sign-in; background jobs and queues; backups. Each review lists the ones
 
 ## What to do with this
 
-The order that pays: fix F1 (one token) and re-run `run.sh` for all five so the committed
-`BUILD_PROMPT.md` files become the model's; fix F2 and F3 (both make a true sentence in the bank
-false in the project); fix F4 and F14 (fresh scaffolds that fail their own checks); then decide
-F5 and F6 as bank design. F9 and F10 are small adapter and CLI changes. F8 stays an open question.
+F1 to F4 are fixed and the examples regenerated. Next in the order that pays: F14, F15 and F16
+(fresh scaffolds that fail their own checks or their own database, all on option combinations the
+two verified paths never exercised); then decide F5 and F6 as bank design. F9 and F10 are small
+adapter and CLI changes. F8 stays an open question.

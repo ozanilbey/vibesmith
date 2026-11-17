@@ -4,7 +4,7 @@
   "idea": "an internal live dispatch dashboard for a logistics company's operations team",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-16",
+  "createdAt": "2026-11-17",
   "skippedDomains": [],
   "decisions": [
     {

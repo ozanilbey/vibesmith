@@ -371,10 +371,16 @@ questions:
         label: Unit tests plus browser tests of the main flows
         recommended: true
         consequence: >
-          A smoke test and an e2e check in CI. Playwright itself is in the base so that other
-          answers can add browser tests under tests/ whatever this answer is.
+          Playwright installed and configured, a smoke test, and an e2e check in CI. The browser
+          tests other answers add under tests/ (sign-in, admin, accessibility, responsive) stay.
         verifier: gate
         actions:
+          - type: add_dependency
+            packages: ["@playwright/test"]
+            dev: true
+          - type: write_file
+            path: playwright.config.ts
+            template: playwright-config
           - type: write_file
             path: tests/smoke.spec.ts
             template: test-smoke
@@ -387,8 +393,15 @@ questions:
       - value: unit
         label: Unit tests only
         consequence: >
-          Vitest only. Answers that would add browser tests record them as advisory instead.
+          Vitest only, no Playwright. The browser tests other answers would add (their *.spec.ts
+          files, `playwright test` checks and Playwright packages) are not generated; each is
+          recorded as a note on the decision that wanted it, which then holds as advisory.
         verifier: advisory
+        suppress:
+          checks: '^playwright( |$)'
+          files: '\.spec\.ts$'
+          packages: playwright
+          why: browser tests are out of scope by decision
         actions:
           - type: add_rule
             text: Browser tests are out of scope by decision. Keep logic out of components so it can be unit tested.

@@ -132,7 +132,7 @@ questions:
             path: tests/audit/coverage.test.ts
             template: test-audit-coverage
           - type: add_check
-            name: audit
+            name: audit-log
             command: vitest run tests/audit
             stage: ci
           - type: add_rule
@@ -329,8 +329,10 @@ questions:
         label: Yes, keep it for 30 days
         recommended: true
         consequence: >
-          deleted_at on domain tables, a withLive() query helper, a purge job after 30 days, and
-          a check that domain schemas include the column.
+          deleted_at on domain tables, a withLive() query helper, a purge route for a scheduler
+          to call after 30 days (without a scheduler, rows are kept until one is added), and a
+          check that domain schemas include the column. Works on either database through
+          db/dialect.ts.
         verifier: gate
         actions:
           - type: write_file

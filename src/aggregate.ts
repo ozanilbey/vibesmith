@@ -87,10 +87,11 @@ export function renderDecisionsMd(bank: Bank, run: RunState, plan: Plan, meta: R
     for (const c of run.conflicts) lines.push(`- \`${c.question}\`: kept \`${c.kept}\`, \`${c.from}\` implied \`${c.rejected}\`.`);
     lines.push("");
   }
-  if (plan.fileConflicts.length || plan.scriptConflicts.length) {
-    lines.push("## File and script conflicts", "", "Two decisions wanted the same path or script name. The first was written; merge the second by hand.", "");
+  if (plan.fileConflicts.length || plan.scriptConflicts.length || plan.checkConflicts.length) {
+    lines.push("## File, script and check conflicts", "", "Two decisions wanted the same path, script name or check name. The first was written; merge the second by hand.", "");
     for (const c of plan.fileConflicts) lines.push(`- \`${c.path}\`: written by ${c.firstOwner}; ${c.owner} also wanted it.`);
     for (const c of plan.scriptConflicts) lines.push(`- script \`${c.name}\`: kept \`${c.kept}\`; ${c.owner} wanted \`${c.rejected}\`.`);
+    for (const c of plan.checkConflicts) lines.push(`- check \`${c.name}\`: kept \`${c.kept}\`; ${c.owner} wanted \`${c.rejected}\`.`);
     lines.push("");
   }
   const domainNotes = [...plan.notes.entries()].filter(([k]) => !k.includes("="));

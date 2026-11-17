@@ -1,9 +1,12 @@
 // Created by create-claude-app for decision ad.deletion=soft. See DECISIONS.md.
-// Hard-deletes rows soft-deleted more than RETENTION_DAYS ago. Called by a scheduler with
-// `authorization: Bearer <CRON_SECRET>`. Register every domain table in purgeableTables; the
-// constant is not exported because Next.js allows only route exports from a route file.
+// Hard-deletes rows soft-deleted more than RETENTION_DAYS ago. Nothing calls this route until a
+// scheduler does, with `authorization: Bearer <CRON_SECRET>`: on Vercel add a `crons` entry to
+// vercel.json; in a container or on a laptop, a cron job that curls it. Until then soft-deleted
+// rows are kept, which is safe but longer than the 30 days DECISIONS.md promises. Register every
+// domain table in purgeableTables; the constant is not exported because Next.js allows only
+// route exports from a route file.
 import { getTableName, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { daysAgo, run } from "@/db/dialect";
 import { env } from "@/lib/env";
 import type { SoftDeletable } from "@/lib/soft-delete";
 
@@ -20,9 +23,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const purged: string[] = [];
   for (const table of purgeableTables) {
-    await db.execute(
-      sql`delete from ${table} where ${table.deletedAt} < now() - make_interval(days => ${RETENTION_DAYS})`,
-    );
+    await run(sql`delete from ${table} where ${table.deletedAt} < ${daysAgo(RETENTION_DAYS)}`);
     purged.push(getTableName(table));
   }
   return Response.json({

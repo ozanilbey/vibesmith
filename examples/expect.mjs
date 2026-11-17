@@ -18,6 +18,7 @@ const problems = [];
 let expectedRules = 0, expectedChecks = 0, expectedHooks = 0, expectedDenies = 0, expectedFiles = 0;
 function expectActions(owner, actions) {
   for (const a of actions ?? []) {
+    if (isSuppressed(a)) { suppressedCount++; if (a.type === "add_check" && pkg.scripts[`check:${a.name}`]) problems.push(`${owner}: check:${a.name} present although suppressed`); if (a.type === "write_file" && existsSync(join(tree, a.path))) problems.push(`${owner}: file ${a.path} written although suppressed`); continue; }
     if (a.type === "add_rule") { expectedRules++; if (!norm(claude).includes(norm(a.text))) problems.push(`${owner}: rule missing in CLAUDE.md: ${a.text.slice(0, 70)}…`); }
     if (a.type === "add_check") { expectedChecks++; if (!pkg.scripts[`check:${a.name}`]) problems.push(`${owner}: check:${a.name} missing in package.json`); }
     if (a.type === "add_hook") { expectedHooks++; if (!hookCmds.some((c) => c.includes(`/${a.script}.sh`))) problems.push(`${owner}: hook ${a.script} missing in settings.json`); if (!existsSync(join(tree, ".claude/hooks", a.script + ".sh"))) problems.push(`${owner}: hook script ${a.script}.sh not written`); }
@@ -26,6 +27,11 @@ function expectActions(owner, actions) {
   }
 }
 const chosen = new Map(dec.decisions.map((d) => [d.id, d]));
+// A chosen option's `suppress` vetoes matching actions of every other option (docs/schema.md).
+const suppressions = [];
+for (const { data } of bank) for (const q of data.questions ?? []) { const d = chosen.get(q.id); if (!d || d.status === "not-applicable") continue; const o = q.options.find((o) => o.value === d.value); if (o?.suppress) suppressions.push({ owner: `${q.id}=${o.value}`, checks: o.suppress.checks && new RegExp(o.suppress.checks), files: o.suppress.files && new RegExp(o.suppress.files), packages: o.suppress.packages && new RegExp(o.suppress.packages) }); }
+const isSuppressed = (a) => suppressions.some((s) => (a.type === "add_check" && s.checks?.test(a.command)) || (a.type === "write_file" && s.files?.test(a.path)) || (a.type === "add_dependency" && a.packages.some((p) => s.packages?.test(p))));
+let suppressedCount = 0;
 for (const { data } of bank) {
   if (!data.questions?.length) { expectActions(`${data.domain} always-on`, [...(data.hooks ?? []), ...(data.denies ?? []), ...(data.files ?? [])]); for (const r of data.rules ?? []) { expectedRules++; if (!norm(claude).includes(norm(r))) problems.push(`${data.domain} always-on rule missing: ${r.slice(0, 70)}…`); } continue; }
   for (const q of data.questions) {
@@ -48,6 +54,6 @@ const chosenHooks = new Set(); const chosenDenies = new Set();
 for (const { data } of bank) { for (const h of data.hooks ?? []) chosenHooks.add(h.script); for (const dn of data.denies ?? []) chosenDenies.add(dn.rule); for (const q of data.questions ?? []) { const d = chosen.get(q.id); if (!d || d.status === "not-applicable") continue; for (const a of q.options.find((o) => o.value === d.value).actions) { if (a.type === "add_hook") chosenHooks.add(a.script); if (a.type === "deny_permission") chosenDenies.add(a.rule); } } }
 for (const c of hookCmds) { const s = c.match(/\/([^/]+)\.sh/)?.[1]; if (s && !chosenHooks.has(s)) problems.push(`settings.json hook ${s} not produced by any decision`); }
 for (const r of denies) if (!chosenDenies.has(r)) problems.push(`settings.json deny ${r} not produced by any decision`);
-console.log(`${name}: expected ${expectedRules} rules, ${expectedChecks} checks, ${expectedHooks} hooks, ${expectedDenies} denials, ${expectedFiles} files; found ${hookCmds.length} hook commands, ${denies.length} denials, ${Object.keys(pkg.scripts).filter((k) => k.startsWith("check:")).length} check scripts`);
+console.log(`${name}: expected ${expectedRules} rules, ${expectedChecks} checks, ${expectedHooks} hooks, ${expectedDenies} denials, ${expectedFiles} files (${suppressedCount} actions suppressed); found ${hookCmds.length} hook commands, ${denies.length} denials, ${Object.keys(pkg.scripts).filter((k) => k.startsWith("check:")).length} check scripts`);
 if (problems.length) { for (const p of problems) console.log("  ! " + p); process.exit(1); }
 console.log("  enforcement matches the decisions both ways");

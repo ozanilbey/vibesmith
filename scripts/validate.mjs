@@ -43,6 +43,10 @@ for (const { file, data, q } of allQuestions(bank)) {
       problem(file, `${q.id}=${o.value} adds a blocking hook or denial but is not marked blocked`);
     }
     for (const a of o.actions) if (a.type === "add_hook" && !["PreToolUse", "PostToolUse"].includes(a.event) && a.matcher !== "*") problem(file, `${q.id}=${o.value} hook ${a.script}: ${a.event} takes no matcher; use *`);
+    for (const [k, v] of Object.entries(o.suppress ?? {})) {
+      if (k === "why") continue;
+      try { new RegExp(v); } catch { problem(file, `${q.id}=${o.value} suppress.${k} is not a regular expression`); }
+    }
     if (o.verifier === "gate" && !o.actions.some((a) => a.type === "add_check")) {
       // A gate option must add a check or rely on one added by another option of the same
       // question that always exists. We require the check inline to keep it honest.
@@ -94,12 +98,17 @@ for (const { file, owner, action } of allActions(bank)) {
   templateTargets.set(action.template, action.path);
 }
 
-// 5. Check names unique per command (same name must mean same command)
+// 5. Check names unique per command (same name must mean same command). Always-on domain
+// checks count too: `plan.checks` is keyed by name, so a second meaning silently replaces the
+// first (examples/README.md, F2).
 const checks = new Map();
-for (const { file, owner, action } of allActions(bank)) {
-  if (action.type !== "add_check") continue;
+const everyCheck = function* () {
+  for (const { file, data } of bank) for (const c of data.checks ?? []) yield { file, owner: `${data.domain} (always-on checks)`, action: c };
+  for (const x of allActions(bank)) if (x.action.type === "add_check") yield x;
+};
+for (const { file, owner, action } of everyCheck()) {
   const prev = checks.get(action.name);
-  if (prev && prev !== action.command) problem(file, `${owner} check "${action.name}" has a different command than an earlier use`);
+  if (prev && prev !== action.command) problem(file, `${owner} check "${action.name}" has a different command than an earlier use (${prev})`);
   checks.set(action.name, action.command);
 }
 

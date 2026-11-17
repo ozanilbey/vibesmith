@@ -34,6 +34,7 @@
 ./config/eslint-rules.json
 ./config/eslint/a11y-warn.mjs
 ./config/next.json
+./db/dialect.ts
 ./db/index.ts
 ./db/schema/api-keys.ts
 ./db/schema/audit.ts
@@ -66,16 +67,12 @@
 ./middleware.ts
 ./next.config.ts
 ./package.json
-./playwright.config.ts
 ./scripts/check-ci-covers-checks.mjs
 ./scripts/check-raw-colours.mjs
 ./scripts/generate-openapi.mjs
 ./scripts/migrate-and-start.sh
 ./server/ws.ts
-./tests/admin/gate.spec.ts
 ./tests/audit/coverage.test.ts
-./tests/auth/invite-required.spec.ts
-./tests/auth/protected-redirect.spec.ts
 ./tests/authz/roles.test.ts
 ./tests/billing/entitlements.test.ts
 ./tests/export/isolation.test.ts

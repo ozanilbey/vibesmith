@@ -2,10 +2,13 @@
 
 Idea: *a community site where home cooks publish recipes and others save and rate them*.
 Persona: a side project with public content: free, indexable, moderated, magic links. Run on
-2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`.
+2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`,
+and again on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the
+second run.
 
 Result: 38 decisions, 37 answered, 1 not applicable (`pm.trial`, since pricing is free).
-21 checks, 5 hooks, 8 denials, 94 files. Finding ids are defined in `../README.md`.
+17 checks (21 in the first run), 5 hooks, 8 denials, 89 files (94). Finding ids are defined in
+`../README.md`.
 
 ## 1. Answer fidelity
 
@@ -14,27 +17,34 @@ Resend, which was also answered, so no implied status appears.
 
 ## 2. Enforcement fidelity
 
-Pass both ways: 44 rules, 16 decision checks, 5 hooks, 8 denials, 77 decision files. The
-`"use client"` hook is present for `pe.rendering=ssr`; the Stop hook is the warning variant and
-`CLAUDE.md` lists it without "(blocks)", matching `do.stop-check=warn`.
+Pass both ways: 44 rules, 12 decision checks, 5 hooks, 8 denials, 72 decision files, and the 10
+actions that `do.testing=unit` suppresses are absent: the checks `admin`, `a11y`, `responsive`
+and `auth`, the five `*.spec.ts` files (admin gate, axe, mobile viewport, no-JS rendering,
+protected redirect) and the `@axe-core/playwright` package. Each is recorded in `DECISIONS.md` as a
+note under the decision that wanted it. The `"use client"` hook is present for `pe.rendering=ssr`;
+the Stop hook is the warning variant and `CLAUDE.md` lists it without "(blocks)", matching
+`do.stop-check=warn`.
 
 ## 3. Build prompt
 
-Template (F1). The model-written version (`BUILD_PROMPT.model.md`) is thorough and found a real
-problem in the scaffold: public pages must read recipes across owners, but `pe.tenancy=single`
-makes every query go through `withOwner()`. The prompt says "if `lib/tenant.ts` offers no
-sanctioned way to read across owners for public content, stop and use the revisit-decision
-skill". That is the right instruction and also a bank gap (F5). It also respects `do.testing=unit`
-("do not add new browser tests") while telling the agent to leave the existing `check:*` scripts
-alone, which is the only coherent thing to say given F3.
+First run: the template (F1). Second run: the model's, 9,275 bytes. It found the same problem the
+2026-11-16 comparison prompt found: public pages must read recipes across owners while
+`pe.tenancy=single` sends every query through `withOwner()`, and it says "if the ownership-scoping
+rule cannot express a public read of other cooks' recipes, stop and use the `revisit-decision`
+skill. Do not bypass the helper." That is the right instruction and still a bank gap (F5). It
+reads the testing decision correctly now that the project matches it: "Tests are Vitest unit tests
+only, so there are no browser tests" and "do not add Playwright, browser tests or Storybook; keep
+logic in plain modules that Vitest can test", with no existing Playwright checks to explain away.
+It also forbids free text in analytics properties and refuses to invent a retention period.
 
 ## 4. Technical judgment
 
-- **Unit-only testing is not what was built (F3).** `do.testing=unit` says "answers that would
-  add browser tests record them as advisory instead", and `CLAUDE.md` says browser tests are out of
-  scope by decision. Yet four checks run Playwright: `check:admin`, `check:a11y`,
-  `check:responsive`, `check:auth`. The engine has no demotion step; the consequence text promises
-  one.
+- **Unit-only testing was not what was built (F3, fixed).** First run: `CLAUDE.md` said browser
+  tests were out of scope while four checks ran Playwright. Second run: `do.testing=unit` carries
+  a `suppress` that vetoes `playwright test` checks, `*.spec.ts` files and Playwright packages;
+  the four checks, five specs and `@axe-core/playwright` are gone and each has a note in
+  `DECISIONS.md`. Accessibility and responsive design therefore hold as advisory here, which is
+  what the option always claimed.
 - **Single tenancy fights public content (F5).** The rule "every domain table has user_id and
   every query goes through withOwner()" is right for private per-user data and wrong for the
   browse page, the recipe page and the sitemap, which are the product.
@@ -56,7 +66,24 @@ alone, which is the only coherent thing to say given F3.
 - Caching or ISR for public pages that change rarely and are read often.
 - Comments and spam, beyond report-and-review.
 
+## 6. Full offline scaffold
+
+Run on 2026-11-17 after the fixes, with the same answers and `--offline`, with create-next-app and
+`npm install`, then every `check:*` script by hand. 15 of 17 pass: types, format, unit, secrets,
+client-bundle, billing, privacy, authz, soft-delete, tokens, ssr, tenancy, migrations, uploads
+and ci-config. No Playwright package or config is installed (F3). The two failures:
+
+- `check:lint`: 27 `i18next/no-literal-string` errors across the admin pages
+  (`app/(admin)/layout.tsx`, `admin/page.tsx`, `admin/users/page.tsx`,
+  `admin/moderation/page.tsx`), `components/consent-banner.tsx` and the starter `app/page.tsx`.
+  `pe.i18n=multi` makes a literal string in JSX a lint error, and the templates from
+  `ad.admin-ui=builtin`, `ad.moderation=queue` and `pm.privacy=gdpr` carry English literals. A
+  fresh scaffold that combines i18n with any of them fails its own lint gate (F16).
+- `check:audit`: 32 vulnerabilities (2 critical) through Vitest's dependency tree (F13).
+
 ## Verdict
 
-Correct against the answers; the two findings that matter (F3, F5) are both cases where a true
-statement in the bank is not what the engine builds.
+Correct against the answers in both runs. The second full scaffold found a new template bug on
+the i18n path (F16). Of the two findings that mattered, F3 is fixed and
+section 6 has the second full scaffold; F5 stands and the model-written prompt tells the agent to
+stop at it rather than work around it.

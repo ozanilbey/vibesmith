@@ -4,7 +4,7 @@
   "idea": "a personal todo app I run on my laptop",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-16",
+  "createdAt": "2026-11-17",
   "skippedDomains": [],
   "decisions": [
     {

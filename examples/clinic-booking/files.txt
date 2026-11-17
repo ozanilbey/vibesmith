@@ -40,6 +40,7 @@
 ./config/eslint-rules.json
 ./config/eslint/a11y.mjs
 ./config/next.json
+./db/dialect.ts
 ./db/index.ts
 ./db/schema/audit.ts
 ./db/schema/auth.ts

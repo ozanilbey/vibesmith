@@ -80,5 +80,9 @@ scripts on purpose, so that last step is the engineer's. See `docs/claude-code.m
 - Model errors never fail the run. They fall back to generic phrasing or the templated prompt
   and are reported at the end.
 - Scaffold failure (create-next-app itself) stops the run; nothing else is attempted.
-- A `write_file` collision is recorded in `DECISIONS.md` under "Conflicts" and the run continues.
+- A `write_file`, `add_script` or `add_check` collision (same path or name, different content or
+  command) keeps the first, is recorded in `DECISIONS.md` under "File, script and check
+  conflicts", and the run continues.
+- An action vetoed by another answer's `suppress` is not applied; a note on the decision that
+  wanted it says why (`docs/schema.md`, "Option").
 - A failing `npm run check` at step 10 is reported as a scaffold bug with the failing check name.

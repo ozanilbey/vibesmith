@@ -44,6 +44,14 @@ export async function loadBank(dir = join(packageRoot, "questions")): Promise<Ba
   for (const { question } of questions.values()) {
     if (question.requires && !questions.has(question.requires.question)) problems.push(`${question.id}: requires unknown ${question.requires.question}`);
     for (const o of question.options) {
+      for (const [k, v] of Object.entries(o.suppress ?? {})) {
+        if (k === "why") continue;
+        try {
+          new RegExp(v);
+        } catch {
+          problems.push(`${question.id}=${o.value}: suppress.${k} is not a regular expression`);
+        }
+      }
       for (const imp of o.implies ?? []) {
         const target = questions.get(imp.question);
         if (!target) problems.push(`${question.id}=${o.value}: implies unknown ${imp.question}`);

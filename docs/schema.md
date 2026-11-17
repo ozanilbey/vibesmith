@@ -70,12 +70,24 @@ domains shrink when earlier ones were answered.
   implies:                         # optional: auto-answer other questions
     - question: do.hosting
       value: vercel
+  suppress:                        # optional: veto matching actions of every other chosen option
+    checks: '^playwright( |$)'     # regular expression over add_check commands
+    files: '\.spec\.ts$'           # over write_file paths
+    packages: playwright           # over add_dependency package names
+    why: browser tests are out of scope by decision
   actions: [...]
 ```
 
 `implies` sets the other question's answer if that question has not yet been answered. If it
 has, and the values differ, the engine records a conflict in `DECISIONS.md` and keeps the
 engineer's explicit answer. Implied answers are recorded as `implied by <id>`.
+
+`suppress` lets one answer drop what other answers would add. The engine gathers every chosen
+option's `suppress` before it applies any action, so a late domain can veto an early one. Each
+dropped check, file or package is recorded as a note on the decision that wanted it, in
+`DECISIONS.md`, with `why` and the vetoing decision; a gate whose check was dropped holds as
+advisory. `do.testing=unit` uses it to keep Playwright out of a project that chose unit tests
+only.
 
 The validator ties `verifier` to actions: `blocked` needs a blocking `add_hook` or a
 `deny_permission` and nothing weaker may carry one; `gate` needs an `add_check`.

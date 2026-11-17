@@ -3,10 +3,11 @@
 Idea: *appointment booking for a physiotherapy clinic with three therapists and a receptionist*.
 Persona: a contractor building for one clinic that will become several; health data, so GDPR,
 audit, self-hosting, invite-only staff. Two deliberate probes. Run on 2026-11-16 with Claude
-attached, `--answers answers.json --depth thorough --no-scaffold --no-install`.
+attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, and again on
+2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the second run.
 
-Result: 38 decisions, all 38 answered, 1 conflict recorded. 23 checks, 6 hooks, 8 denials,
-104 files. Finding ids are defined in `../README.md`.
+Result: 38 decisions, all 38 answered, 1 conflict recorded. 24 checks (23 in the first run),
+6 hooks, 8 denials, 105 files. Finding ids are defined in `../README.md`.
 
 ## 1. Answer fidelity
 
@@ -18,25 +19,27 @@ alarm (F7): fine-grained permissions satisfy what teams need from roles.
 
 ## 2. Enforcement fidelity
 
-Pass both ways: 48 rules, 20 decision checks, 6 hooks, 8 denials, 84 decision files. Hooks:
+Pass both ways: 48 rules, 20 decision checks, 6 hooks, 8 denials, 85 decision files. Hooks:
 the three always-on, no-client-in-public (`ssr`), no-verify (`husky`), stop-check blocking.
 No migrations hook, correctly, since migrations are manual.
 
 ## 3. Build prompt
 
-Template (F1). The model-written version (`BUILD_PROMPT.model.md`) resolved the second probe
-correctly: "signup is invite-only, so patients are records managed by staff. Do not add patient
-accounts". It designed a sensible schema (exclusion constraint against double booking, clinic time
-zone on the organisation, no clinical notes in the MVP), gated booking on the trial through the
-entitlements module, used the SSE route for the live schedule, and noted that `check:image` needs
-Docker running. It also listed what remains for a person: retention period, branch protection,
-the Renovate app, the Stripe, Resend and Sentry secrets. No contradiction with any decision.
+First run: the template (F1). Second run: the model's, 10,471 bytes. It resolves the second probe
+the same way the 2026-11-16 comparison prompt did: "the MVP is a staff-only tool: patients are
+records in the system, not users of it", so no patient accounts, no self-booking page, no
+unauthenticated mutation. It seeds the permissions and three roles before building any screen,
+makes the calendar live over the SSE route, forbids reminder emails because "they need a scheduler
+the MVP does not yet depend on", and labels its own scope cuts honestly ("no clinical notes in this
+version; this is an MVP scope limit, not a recorded decision"). Step 9 covers the main flows with
+Playwright, which is right for `do.testing=unit-e2e`. No contradiction with any decision.
 
 ## 4. Technical judgment
 
-- **The npm audit gate is gone (F2)**, as in every project with `ad.audit=log`.
+- **The npm audit gate was gone (F2, fixed).** `check:audit` is `npm audit` again and the
+  audit-log test is `check:audit-log`.
 - **The blocking Stop hook builds a Docker image every turn (F8).** `check:image` is
-  `docker build -t app:check .`, plus three Playwright suites and `check:e2e`.
+  `docker build -t app:check .`, plus three Playwright suites and `check:e2e`; 24 checks in all.
 - **Two audiences, one signup answer (bank gap).** Staff are invited; patients book. The bank
   can only say "invite", so a patient-facing booking flow has to be a guest flow, which the
   model-written prompt worked out and the template could not.
