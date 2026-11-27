@@ -75,6 +75,9 @@ describe("claude-code adapter with a fake binary", () => {
     expect(args).toContain("--json-schema");
     expect(args.slice(args.indexOf("--output-format"), args.indexOf("--output-format") + 2)).toEqual(["--output-format", "json"]);
     expect(args[args.indexOf("--json-schema") + 1]).toContain('"prompt"');
+    // Headless calls carry none of the user's MCP servers: ~62k cached tokens per call otherwise (F10).
+    expect(args).toContain("--strict-mcp-config");
+    expect(args.some((a) => a.startsWith("--mcp-config=") && a.includes('"mcpServers":{}'))).toBe(true);
     // The prompt travels on stdin: --tools (and any extra list flag) can then never swallow it.
     const stdin = await readFile(join(dir, "stdin.txt"), "utf8");
     expect(stdin).toContain("a model marketplace");

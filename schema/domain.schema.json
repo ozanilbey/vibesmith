@@ -270,6 +270,14 @@
               },
               "value": {
                 "$ref": "#/$defs/value"
+              },
+              "accepts": {
+                "description": "Other values of the target that satisfy the implication; an earlier answer among them is kept without a conflict.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/value"
+                }
               }
             }
           }

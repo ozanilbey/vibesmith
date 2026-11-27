@@ -98,3 +98,17 @@ describe("the idea text is escaped where it lands in JSX (F17)", () => {
     expect(await read("starter-page")).not.toMatch(/\{\{idea\}\}/);
   });
 });
+
+describe("transactions work on better-sqlite3 (F18)", () => {
+  it("no template passes an async callback to db.transaction; multi-statement writes go through runAll()", async () => {
+    const { readdir } = await import("node:fs/promises");
+    const offenders: string[] = [];
+    for (const file of await readdir(templatesDir)) {
+      if (!file.endsWith(".tpl") || file === "dialect-postgres.tpl") continue;
+      const src = await readFile(join(templatesDir, file), "utf8");
+      if (/\.transaction\(\s*async/.test(src)) offenders.push(file);
+    }
+    expect(offenders).toEqual([]);
+    expect(await read("moderation")).toMatch(/runAll\(/);
+  });
+});

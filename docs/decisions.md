@@ -193,6 +193,23 @@ done:** column types the bank does not use yet (decimal, arrays, enums as databa
 them here when a template needs them. **Changes if:** a third database arrives, which is one more
 dialect file and nothing else.
 
+## D17. Replay is dependency-ordered and defaults what the file lacks (2026-11-26)
+
+`replay()` in `src/resolve.ts` applies a decisions file's `answered` entries in `requires` order,
+not file order, and `answer()` records an answer whose gate is unmet as not applicable. With
+`--answers` alone the CLI asks nothing and leaves every question the file does not answer to
+`finalize`, which records it as `defaulted`; `--yes` still means the recommended option. An
+implication may list `accepts`, values of its target that satisfy it without a conflict. An
+explicit answer in the file to a question an earlier entry already implied is recorded as
+`answered`; if it disagrees with the implication it wins and the conflict is recorded, as it would
+be interactively. **Why:**
+the `revisit-decision` skill is a replay (D11), and the first version recorded the recommended
+option as `answered` for anything missing and never checked `requires`, so a replay could say a
+person decided what they did not (`examples/README.md`, F9); and exact-value implications raised
+a conflict when the earlier answer was stronger than the implied one (F7). **Not built:** replaying
+`implied` or `defaulted` entries (they follow from the answers again); a replay that reports which
+entries it skipped. **Changes if:** the bank gets a `requires` cycle, which the validator forbids.
+
 ## Open questions
 
 - Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them

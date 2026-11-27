@@ -5,7 +5,7 @@
 import { db } from "@/db";
 import { auditLog } from "@/db/schema/audit";
 
-/** The db or a transaction handle from db.transaction(async (tx) => ...). */
+/** The db, or the tx handle inside a db.transaction() callback (synchronous on better-sqlite3). */
 export type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export interface AuditEntry {

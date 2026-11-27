@@ -17,7 +17,7 @@ the cited pages when something stops matching.
 The three model calls (select, phrase, build prompt; prompts in `src/model/index.ts`) run as
 
 ```
-claude -p --output-format json --tools "" [--json-schema <schema>] "<prompt>"
+claude -p --output-format json --tools "" --strict-mcp-config --mcp-config='{"mcpServers":{}}' [--json-schema <schema>] < prompt
 ```
 
 - `--output-format json` returns one JSON envelope with `result` (the text), `is_error`,
@@ -27,6 +27,11 @@ claude -p --output-format json --tools "" [--json-schema <schema>] "<prompt>"
   https://code.claude.com/docs/en/cli-reference.md.
 - `--tools ""` disables every tool, so each call is a single model turn that reads the prompt and
   answers. Source: `claude --help`.
+- `--strict-mcp-config --mcp-config='{"mcpServers":{}}'` loads no MCP server, so the call does
+  not carry the engineer's own servers' tool definitions. Measured on 2026-11-26 with Claude Code
+  2.1.322 and this machine's servers: a one-word prompt read 76,408 tokens of context without the
+  flags and 6,573 with them (4.7 s against 2.4 s). Both `--tools` and `--mcp-config` take lists,
+  which is why the prompt goes on stdin and `--mcp-config` uses the `=` form.
 - The adapter reads `structured_output` first, then falls back to the last JSON object in
   `result` (fenced or not), then returns `null`. `is_error: true` is `null`. Any `null` means the
   engine uses the generic wording for that step; the run never fails because of the model.
@@ -276,3 +281,11 @@ select plus 8 to 10 s per asked question for phrasing.
   checks pass, `npm audit` the exception), `ops-dashboard` (WebSockets, OpenAPI) and a SQLite
   project answering every schema-writing option, where `drizzle-kit generate` produced thirteen
   SQLite tables; results per project in `examples/README.md`.
+- 2026-11-26 (F7, F9, F10, F18 there): implications accept a set of values; replay applies
+  answers in dependency order, records gated-out answers as not applicable, defaults what the file
+  lacks and keeps an explicit answer over an implied one; headless calls pass
+  `--strict-mcp-config` with an empty MCP config (76,408 against 6,573 tokens of context on this
+  machine); and the moderation `ban()` runs through `runAll()` instead of an async transaction
+  callback. Verified by 71 tests, a stdin probe with both flag sets, and fresh full scaffolds of
+  the SQLite project (19 of 20 checks, thirteen tables) and `recipe-community` (16 of 17); `npm
+  audit` is the failure in both.

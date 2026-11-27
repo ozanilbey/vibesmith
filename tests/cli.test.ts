@@ -61,6 +61,18 @@ describe("create-claude-app --yes --offline", () => {
     expect(prompt.startsWith("# Build prompt for fallback")).toBe(true);
   }, 150_000);
 
+  it("--answers without --yes defaults the questions the file does not answer, instead of accepting recommended", async () => {
+    const answers = join(dir, "partial-answers.json");
+    await writeFile(answers, JSON.stringify({ decisions: [{ id: "pe.database", value: "sqlite", status: "answered" }, { id: "pe.rendering", value: "ssr", status: "answered" }] }));
+    await run("npx", ["tsx", "src/cli.ts", "partial", "a notebook for my own garden", "--answers", answers, "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
+    const decisions = JSON.parse(await readFile(join(dir, "partial/decisions.json"), "utf8")) as { decisions: { id: string; value: string; status: string; source?: string }[] };
+    const by = new Map(decisions.decisions.map((d) => [d.id, d]));
+    expect(by.get("pe.database")).toMatchObject({ value: "sqlite", status: "answered" });
+    expect(by.get("do.hosting")).toMatchObject({ value: "none", status: "implied" });
+    expect(by.get("pe.auth")).toMatchObject({ value: "email-password", status: "defaulted" }); // the default, not the recommended
+    expect(decisions.decisions.filter((d) => d.status === "answered")).toHaveLength(2);
+  }, 150_000);
+
   it("--dry-run writes nothing", async () => {
     const out = await run("npx", ["tsx", "src/cli.ts", "dry", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--offline", "--dry-run", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
     expect(out.stdout).toContain("Dry run");

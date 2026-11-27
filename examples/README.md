@@ -67,8 +67,10 @@ create-next-app and `npm install`) and every `check:*` script run by hand; `todo
   `ops-dashboard` 15 of 16 (Docker build not run), and a SQLite project answering every
   schema-writing option (email-password auth, invites, permissions, audit log, admin pages,
   impersonation, exports, moderation, soft delete, database flags, GDPR, SSE, OpenAPI, structured
-  logs) 19 of 20, where `drizzle-kit generate` produced thirteen SQLite tables. In every case the
-  one failure is `npm audit` (F13).
+  logs) 19 of 20, where `drizzle-kit generate` produced thirteen SQLite tables. After F18 (and F7,
+  F9, F10) on 2026-11-26: the same SQLite project 19 of 20 again with `ban()` through `runAll()`,
+  `recipe-community` 16 of 17 (Postgres, moderation queue). In every case the one failure is
+  `npm audit` (F13).
 
 ## Findings
 
@@ -146,7 +148,10 @@ security skip its auth-only rules.
 **F7. Implications are exact-value, so a stronger answer registers as a conflict.**
 `pe.tenancy=teams` implies `ad.roles=roles`; answering `permissions` first is kept and recorded as
 a conflict in `clinic-booking`. Correct behaviour, wrong alarm: fine-grained permissions satisfy
-what teams need. `implies` could accept a set of values.
+what teams need. `implies` could accept a set of values. **Fixed (2026-11-26):** an implication
+may list `accepts`, other values of the target that satisfy it; `pe.tenancy=teams` accepts
+`permissions`, and `clinic-booking` regenerates without a conflict. The validator checks the
+values exist and `docs/bank.md` shows them.
 
 **F8. The blocking Stop hook runs everything, every turn.** `invoice-saas`: 26 checks including
 five Playwright suites, a Storybook build and an OpenAPI regenerate-and-lint. `clinic-booking`:
@@ -159,12 +164,18 @@ the CLI sets `acceptAllRun`, so any selected question missing from the file gets
 answer and is recorded as `answered`; and `answer()` does not check `requires`, so an answer to a
 question its gate rules out is recorded as answered rather than not applicable. These five files
 answer every applicable question, so neither path fired, but the `revisit-decision` skill relies
-on replay and the first one would misreport what a person decided.
+on replay and the first one would misreport what a person decided. **Fixed (2026-11-26):**
+`replay()` in the resolver applies the file's answers in dependency order, and `answer()` records
+an answer whose `requires` is unmet as not applicable; `--answers` alone no longer accepts the
+recommended option for what the file lacks but leaves it to finalize as defaulted (`--yes` still
+means recommended). Tests cover the file-order case and the CLI's defaulted status.
 
 **F10. Every headless call carries the user's MCP servers.** A trivial `claude -p` call from this
 machine reads 62,789 cached tokens of context; with `--strict-mcp-config --mcp-config=<empty>` it
 reads 649. The adapter does not pass those flags. Note that `--mcp-config` is a list flag like
-`--tools`, so it needs the `=` form or it swallows the prompt too.
+`--tools`, so it needs the `=` form or it swallows the prompt too. **Fixed (2026-11-26):** every
+call passes `--strict-mcp-config --mcp-config={"mcpServers":{}}`. Measured again: a one-word
+prompt reads 76,408 tokens of context without the flags and 6,573 with them, in half the time.
 
 **F11. The model-written prompts are the strongest artefact in the set.** Between 7,000 and
 12,000 characters against the template's 3,000, concrete about the domain, ordered so permissions
@@ -228,7 +239,10 @@ better-sqlite3 driver runs `db.transaction` synchronously; `lib/moderation.ts` `
 async callback, which typechecks on both dialects but on SQLite commits before the awaited
 statements run. `runAll()` in `db/dialect.ts` is written synchronously for SQLite; `ban()` is not
 ported. A dialect-level `transaction()` helper, or a rule that templates never pass async
-callbacks to `db.transaction`, would close it.
+callbacks to `db.transaction`, would close it. **Fixed (2026-11-26):** `ban()` builds its two
+statements with the query builders and runs them through `runAll()`; a test fails if any template
+passes an async callback to `db.transaction`; and `pe.database=sqlite` adds the rule to
+`CLAUDE.md` so the build agent does not reintroduce it.
 
 ## Bank gaps, across the five
 
@@ -240,7 +254,7 @@ or OIDC sign-in; background jobs and queues; backups. Each review lists the ones
 
 ## What to do with this
 
-F1 to F4, then F14 to F17, are fixed and the examples regenerated twice. What stands: F5 and F6
-as bank design; F7 (set-valued implications), F9 (replay semantics) and F10 (MCP context per call)
-as small engine and adapter changes; F8 (the Stop hook's cost) as an open question; F13 as an
-upstream Vitest advisory; F18 as the next template bug to fix.
+F1 to F4, F14 to F18, and F7, F9 and F10 are fixed and the examples regenerated after each
+pass (five regenerations in all; the last one, with the dependency-ordered replay, also showed
+that an explicit answer to an implied question must stay `answered`, which the replay now does). What stands: F5 and F6 as bank design; F8 (the Stop hook's cost) as an open question; F13
+as an upstream Vitest advisory. F11 and F12 were observations, not defects.

@@ -56,6 +56,7 @@ export async function loadBank(dir = join(packageRoot, "questions")): Promise<Ba
         const target = questions.get(imp.question);
         if (!target) problems.push(`${question.id}=${o.value}: implies unknown ${imp.question}`);
         else if (!target.question.options.some((x) => x.value === imp.value)) problems.push(`${question.id}=${o.value}: implies ${imp.question}=${imp.value}, not an option`);
+        for (const a of imp.accepts ?? []) if (target && !target.question.options.some((x) => x.value === a)) problems.push(`${question.id}=${o.value}: implies ${imp.question} accepts ${a}, not an option`);
       }
     }
   }

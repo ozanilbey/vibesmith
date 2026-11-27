@@ -16,7 +16,7 @@ import { materialize } from "./materialize.js";
 import { claudeCodeAgent } from "./enforce/claude-code.js";
 import { claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
 import { fixedBuildPromptHeader, offlineAdapter, templatedBuildPrompt, type ModelAdapter, type SelectResult } from "./model/index.js";
-import { answer, createRun, estimateRemaining, finalize, nextQuestion, requiresState, selectDomain, skipDomain } from "./resolve.js";
+import { answer, createRun, estimateRemaining, finalize, nextQuestion, replay, requiresState, selectDomain, skipDomain } from "./resolve.js";
 import { formatProject, npmInstall, runCheck, runScaffold } from "./scaffold.js";
 import type { Bank, Depth, Domain, Question, RunState } from "./types.js";
 
@@ -43,7 +43,8 @@ if (flags.help) {
   --depth quick|standard|thorough   how many questions (default: asked)
   --yes                             accept every recommended answer, no prompts
   --domains pm,ad,ds,pe,do          only these domains; others take defaults
-  --answers decisions.json          replay a previous run, non-interactive
+  --answers decisions.json          replay a previous run, non-interactive; questions the file does
+                                    not answer take their default (add --yes for the recommended answer)
   --dry-run                         plan only; write nothing
   --offline                         do not use a model even if one is available
   --no-scaffold                     skip create-next-app (for tests)
@@ -120,16 +121,20 @@ async function main() {
     s.stop(selection ? `Pre-selected ${selection.ask.length} of ${bank.questions.size} questions for this idea` : "Could not classify questions; everything pre-ticked");
   }
 
-  // Replay
+  // Replay: answers in dependency order (resolve.ts replay); implied and defaulted entries in the
+  // file are not replayed, they fall out of the answers again.
   const run = createRun(bank);
   if (flags.answers) {
     const data = JSON.parse(await readFile(flags.answers, "utf8")) as { decisions: { id: string; value: string; status: string }[] };
-    for (const d of data.decisions) if (d.status === "answered" && bank.questions.has(d.id)) answer(bank, run, d.id, d.value);
+    replay(bank, run, data.decisions.filter((d) => d.status === "answered"));
   }
 
   const onlyDomains = flags.domains ? new Set(flags.domains.split(",").map((d) => DOMAIN_ALIASES[d.trim()] ?? d.trim())) : null;
   const phrased = new Map<string, { prompt: string; labels: Map<string, string> }>();
-  let acceptAllRun = flags.yes || Boolean(flags.answers);
+  // --yes answers every remaining question with the recommended option. --answers alone asks
+  // nothing and leaves what the file does not answer to finalize, which records it as defaulted.
+  let acceptAllRun = flags.yes;
+  const replayOnly = Boolean(flags.answers) && !flags.yes;
 
   // 4. Domain by domain
   for (const domain of gatedDomains(bank)) {
@@ -138,8 +143,9 @@ async function main() {
       continue;
     }
     const preTicked = preTick(domain, selection, depth);
-    if (acceptAllRun) {
+    if (acceptAllRun || replayOnly) {
       selectDomain(bank, run, domain.domain, preTicked);
+      if (replayOnly) continue;
     } else {
       const decided = domain.questions.filter((q) => run.decisions.has(q.id));
       if (decided.length) p.log.step(pc.dim(`Already decided: ${decided.map((q) => `${q.topic} (${run.decisions.get(q.id)!.value}, ${run.decisions.get(q.id)!.status === "implied" ? "from " + run.decisions.get(q.id)!.source : "answered"})`).join(", ")}`));
@@ -207,7 +213,7 @@ async function main() {
 
   // 5. Resolve and review
   finalize(bank, run);
-  if (!acceptAllRun) await review(bank, run, model, idea, phrased);
+  if (!acceptAllRun && !replayOnly) await review(bank, run, model, idea, phrased);
   const plan = buildPlan(bank, run);
   const meta: RunMeta = { name, idea, depth, model: model.name, createdAt: new Date().toISOString().slice(0, 10) };
 

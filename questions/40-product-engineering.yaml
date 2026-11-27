@@ -206,6 +206,7 @@ questions:
         implies:
           - question: ad.roles
             value: roles
+            accepts: [permissions]
         actions:
           - type: write_file
             path: db/schema/organisations.ts
@@ -324,6 +325,8 @@ questions:
           - type: write_file
             path: db/dialect.ts
             template: dialect-sqlite
+          - type: add_rule
+            text: db.transaction() is synchronous on better-sqlite3. Never pass it an async callback; a write of several statements goes through runAll() from db/dialect.ts.
           - type: write_file
             path: db/schema/index.ts
             template: db-schema-index

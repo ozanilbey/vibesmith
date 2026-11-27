@@ -4,7 +4,10 @@
 //   - a question whose `requires` target is unanswered pulls that target forward;
 //   - a question whose `requires` is unmet is not applicable;
 //   - an answer's `implies` sets unanswered questions (status implied) and records a conflict
-//     when the target was already answered differently; implications chain;
+//     when the target was already answered differently, unless the implication `accepts` that
+//     value; implications chain;
+//   - an answer to a question whose `requires` is unmet is recorded as not applicable (only
+//     replay can get there; the ask loop never offers such a question);
 //   - finalize gives every remaining question its default (status defaulted) or not-applicable.
 import type { Bank, Decision, Question, RunState } from "./types.js";
 
@@ -80,14 +83,53 @@ export function nextQuestion(bank: Bank, run: RunState): NextQuestion | null {
   return null;
 }
 
-/** Record an explicit answer and cascade its implications. */
+/** Record an explicit answer and cascade its implications. An answer whose `requires` is unmet is recorded as not applicable instead. */
 export function answer(bank: Bank, run: RunState, id: string, value: string): void {
   const entry = bank.questions.get(id);
   if (!entry) throw new Error(`unknown question ${id}`);
   const option = entry.question.options.find((o) => o.value === value);
   if (!option) throw new Error(`${id} has no option ${value}`);
+  if (requiresState(bank, run, entry.question) === "unmet") {
+    run.decisions.set(id, { id, value: entry.question.default, status: "not-applicable" });
+    return;
+  }
   run.decisions.set(id, { id, value, status: "answered" });
   cascade(bank, run, id, value);
+}
+
+/**
+ * Replay recorded answers (a decisions.json, or the revisit skill's edited copy) in dependency
+ * order rather than file order: a question whose `requires` target is in the file but not yet
+ * decided waits for it, so an answer the target rules out becomes not applicable instead of
+ * being recorded as answered. Unknown ids are ignored. Questions missing from the file are left
+ * for finalize, which defaults them. An entry for a question an earlier entry implied is recorded
+ * as answered; if it disagrees it wins and the conflict is recorded.
+ */
+export function replay(bank: Bank, run: RunState, answers: { id: string; value: string }[]): void {
+  const pending = answers.filter((a) => bank.questions.has(a.id));
+  const inFile = new Set(pending.map((a) => a.id));
+  while (pending.length) {
+    const ready = pending.filter((a) => {
+      const q = bank.questions.get(a.id)!.question;
+      return !q.requires || run.decisions.has(q.requires.question) || !inFile.has(q.requires.question);
+    });
+    // Nothing ready means a cycle in `requires`, which the validator forbids; answer in file order then.
+    const batch = ready.length ? ready : [pending[0]!];
+    for (const a of batch) {
+      pending.splice(pending.indexOf(a), 1);
+      const existing = run.decisions.get(a.id);
+      if (!existing) {
+        answer(bank, run, a.id, a.value);
+        continue;
+      }
+      // Already decided by an earlier entry's implication: the person's explicit answer is the
+      // record. If it disagrees, it wins and the conflict is written down, as interactively.
+      if (existing.status !== "implied") continue;
+      if (existing.value !== a.value) run.conflicts.push({ question: a.id, kept: a.value, rejected: existing.value, from: existing.source ?? "" });
+      run.decisions.set(a.id, { id: a.id, value: a.value, status: "answered" });
+      if (existing.value !== a.value) cascade(bank, run, a.id, a.value);
+    }
+  }
 }
 
 function cascade(bank: Bank, run: RunState, id: string, value: string): void {
@@ -95,7 +137,8 @@ function cascade(bank: Bank, run: RunState, id: string, value: string): void {
   for (const imp of option.implies ?? []) {
     const existing = run.decisions.get(imp.question);
     if (existing) {
-      if (existing.value !== imp.value) run.conflicts.push({ question: imp.question, kept: existing.value, rejected: imp.value, from: id });
+      const satisfied = existing.value === imp.value || (imp.accepts ?? []).includes(existing.value);
+      if (!satisfied) run.conflicts.push({ question: imp.question, kept: existing.value, rejected: imp.value, from: id });
       continue;
     }
     run.decisions.set(imp.question, { id: imp.question, value: imp.value, status: "implied", source: id });

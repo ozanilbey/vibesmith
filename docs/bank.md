@@ -390,7 +390,7 @@ Default when skipped: `single`.
 
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
-| `teams` ★ | In teams, and data must stay inside the team | gate | 3 write_file, 1 add_check, 2 add_rule; implies `ad.roles=roles` |
+| `teams` ★ | In teams, and data must stay inside the team | gate | 3 write_file, 1 add_check, 2 add_rule; implies `ad.roles=roles` (or `permissions`) |
 | `single` | Alone, each person has their own account | gate | 2 write_file, 1 add_check, 1 add_rule |
 
 ### pe.database (database)
@@ -404,7 +404,7 @@ Default when skipped: `postgres`.
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
 | `postgres` ★ | A deployed service | gate | 2 add_dependency, 5 write_file, 3 add_script, 1 add_env, 1 add_check, 1 add_rule |
-| `sqlite` | A local tool on one machine | gate | 2 add_dependency, 4 write_file, 2 add_script, 1 add_env, 1 add_check, 1 add_rule; implies `do.hosting=none` |
+| `sqlite` | A local tool on one machine | gate | 2 add_dependency, 4 write_file, 2 add_rule, 2 add_script, 1 add_env, 1 add_check; implies `do.hosting=none` |
 
 ### pe.uploads (uploads)
 

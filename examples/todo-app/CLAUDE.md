@@ -42,6 +42,7 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 
 - Routes under app/(app) are not indexed and may be client components. Do not put product content there that should be found by search.
 - This project has no user accounts by decision. Do not add a login, a users table or per-user storage without revisiting DECISIONS.md.
+- db.transaction() is synchronous on better-sqlite3. Never pass it an async callback; a write of several statements goes through runAll() from db/dialect.ts.
 - This project targets SQLite on one machine by decision. Do not add deployment config without revisiting DECISIONS.md.
 - No file uploads by decision. Do not accept multipart bodies or write to public/ without revisiting DECISIONS.md.
 - No realtime by decision. Do not add polling loops or sockets; use router.refresh() after mutations.

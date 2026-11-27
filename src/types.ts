@@ -18,7 +18,10 @@ export type Action =
 
 export interface Implication {
   question: string;
+  /** Set on the target when it is still undecided. */
   value: string;
+  /** Other values of the target that satisfy this implication: no conflict when one is already answered. */
+  accepts?: string[];
 }
 
 export interface Option {

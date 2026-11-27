@@ -111,7 +111,10 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions = {}): ModelAdapter {
     // goes on stdin, never as a positional argument: `--tools` (and `--mcp-config`) are list
     // flags that swallow a following argument, which is how the build prompt went missing
     // (examples/README.md, F1). Stdin also has no ARG_MAX.
-    const args = ["-p", "--output-format", "json", "--tools", "", ...(schema ? ["--json-schema", JSON.stringify(schema)] : []), ...(opts.args ?? [])];
+    // No MCP servers either: with the user's own servers attached every call read ~62k cached
+    // tokens of tool context the model never uses (examples/README.md, F10). Both list flags take
+    // the `=` form so nothing after them can be read as a value.
+    const args = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", '--mcp-config={"mcpServers":{}}', ...(schema ? ["--json-schema", JSON.stringify(schema)] : []), ...(opts.args ?? [])];
     return runWithStdin(binary, args, prompt, timeout);
   };
   return {

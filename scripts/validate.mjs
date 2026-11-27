@@ -76,6 +76,7 @@ for (const { file, q } of allQuestions(bank)) {
       const target = valuesOf.get(imp.question);
       if (!target) problem(file, `${q.id}=${o.value} implies unknown question ${imp.question}`);
       else if (!target.has(imp.value)) problem(file, `${q.id}=${o.value} implies ${imp.question}=${imp.value}, not an option`);
+      for (const a of imp.accepts ?? []) { if (target && !target.has(a)) problem(file, `${q.id}=${o.value} implies ${imp.question} accepts "${a}", not an option`); if (a === imp.value) problem(file, `${q.id}=${o.value} implies ${imp.question}: accepts repeats the value`); }
       if (imp.question === q.id) problem(file, `${q.id} implies itself`);
     }
   }

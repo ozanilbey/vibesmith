@@ -70,6 +70,7 @@ domains shrink when earlier ones were answered.
   implies:                         # optional: auto-answer other questions
     - question: do.hosting
       value: vercel
+      accepts: [docker]            # optional: earlier answers that satisfy it without a conflict
   suppress:                        # optional: veto matching actions of every other chosen option
     checks: '^playwright( |$)'     # regular expression over add_check commands
     files: '\.spec\.ts$'           # over write_file paths
@@ -80,7 +81,9 @@ domains shrink when earlier ones were answered.
 
 `implies` sets the other question's answer if that question has not yet been answered. If it
 has, and the values differ, the engine records a conflict in `DECISIONS.md` and keeps the
-engineer's explicit answer. Implied answers are recorded as `implied by <id>`.
+engineer's explicit answer, unless the earlier value is in `accepts`: a stronger answer than the
+implied one (fine-grained permissions where teams need roles) is then simply kept. Implied answers
+are recorded as `implied by <id>`.
 
 `suppress` lets one answer drop what other answers would add. The engine gathers every chosen
 option's `suppress` before it applies any action, so a late domain can veto an early one. Each

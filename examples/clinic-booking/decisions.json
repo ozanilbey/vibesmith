@@ -4,7 +4,7 @@
   "idea": "appointment booking for a physiotherapy clinic with three therapists and a receptionist",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-17",
+  "createdAt": "2026-11-27",
   "skippedDomains": [],
   "decisions": [
     {
@@ -198,12 +198,5 @@
       "status": "answered"
     }
   ],
-  "conflicts": [
-    {
-      "question": "ad.roles",
-      "kept": "permissions",
-      "rejected": "roles",
-      "from": "pe.tenancy"
-    }
-  ]
+  "conflicts": []
 }

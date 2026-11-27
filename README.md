@@ -44,7 +44,10 @@ found fourteen things to fix or decide. On 2026-11-17 the four engine bugs among
 really drops Playwright, soft delete works on SQLite through `db/dialect.ts`) and the five examples
 regenerated. A second pass the same day ported every schema template to `db/dialect.ts`, so SQLite
 projects get SQLite schemas, and fixed the OpenAPI, WebSocket, i18n and starter-page templates that
-failed their own gates on fresh scaffolds; the bank-design findings stand.
+failed their own gates on fresh scaffolds. On 2026-11-26 replay became dependency-ordered and
+honest about defaults, implications gained `accepts`, headless calls stopped carrying the user's
+MCP servers, and the one async transaction left for SQLite was removed; the bank-design findings
+(F5, F6) stand.
 
 ```bash
 npm install
@@ -55,8 +58,8 @@ npm run check                                                       # validate b
 ```
 
 Flags: `--depth quick|standard|thorough`, `--yes`, `--domains pm,ad,ds,pe,do`,
-`--answers decisions.json`, `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`,
-`--dir`. Personal defaults: `~/.config/create-claude-app/defaults.yaml` with
+`--answers decisions.json` (replay; what the file does not answer is defaulted, or recommended with
+`--yes`), `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`, `--dir`. Personal defaults: `~/.config/create-claude-app/defaults.yaml` with
 `{ "<question id>": { default, recommended } }`.
 
 Model: if `claude` is installed (or `CLAUDE_BIN` names it), the three model steps run through

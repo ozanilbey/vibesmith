@@ -4,7 +4,7 @@
 // Callers authorize() first (moderators need "admin.access") and audit() in the same transaction.
 import { and, eq, isNull, sql, type AnyColumn, type Table } from "drizzle-orm";
 import { db } from "@/db";
-import { run } from "@/db/dialect";
+import { run, runAll } from "@/db/dialect";
 import { session } from "@/db/schema/auth";
 import { bans, reports, type ReportStatus } from "@/db/schema/moderation";
 
@@ -58,12 +58,16 @@ export async function unhide(table: Moderated, id: string) {
   );
 }
 
-/** Records the ban and revokes every session of the user. */
+/**
+ * Records the ban and revokes every session of the user, in one transaction. Built as statements
+ * and run through runAll() because db.transaction() is synchronous on better-sqlite3: an async
+ * callback there commits before its awaited statements run.
+ */
 export async function ban(userId: string, reason: string, actorId: string) {
-  await db.transaction(async (tx) => {
-    await tx.insert(bans).values({ userId, bannedBy: actorId, reason });
-    await tx.delete(session).where(eq(session.userId, userId));
-  });
+  await runAll([
+    db.insert(bans).values({ userId, bannedBy: actorId, reason }).getSQL(),
+    db.delete(session).where(eq(session.userId, userId)).getSQL(),
+  ]);
 }
 
 export async function liftBan(userId: string) {

@@ -6,16 +6,18 @@ audit, self-hosting, invite-only staff. Two deliberate probes. Run on 2026-11-16
 attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, and again on
 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the second run.
 
-Result: 38 decisions, all 38 answered, 1 conflict recorded. 24 checks (23 in the first run),
-6 hooks, 8 denials, 105 files. Finding ids are defined in `../README.md`.
+Result: 38 decisions, all 38 answered, no conflict (one in the first two runs, see section 1).
+24 checks (23 in the first run), 6 hooks, 8 denials, 105 files. Finding ids are defined in
+`../README.md`.
 
 ## 1. Answer fidelity
 
 Pass, and the first probe behaved well. `ad.roles=permissions` was answered before
-`pe.tenancy=teams`, which implies `ad.roles=roles`. The explicit answer was kept and
-`DECISIONS.md` has a Conflicts section: "`ad.roles`: kept `permissions`, `pe.tenancy` implied
-`roles`." That is the right outcome recorded in the right place. The conflict itself is a false
-alarm (F7): fine-grained permissions satisfy what teams need from roles.
+`pe.tenancy=teams`, which implies `ad.roles=roles`. In the first two runs the explicit answer was
+kept and `DECISIONS.md` had a Conflicts section: "`ad.roles`: kept `permissions`, `pe.tenancy`
+implied `roles`." The right outcome in the right place, but a false alarm (F7): fine-grained
+permissions satisfy what teams need from roles. Since 2026-11-26 the implication `accepts`
+`permissions`, and the run records no conflict.
 
 ## 2. Enforcement fidelity
 
@@ -59,5 +61,6 @@ Playwright, which is right for `do.testing=unit-e2e`. No contradiction with any 
 
 ## Verdict
 
-The resolver handled the deliberate conflict exactly as documented. The product-level gaps are the
+The resolver handled the deliberate conflict exactly as documented, and since F7 was fixed it no
+longer calls it one. The product-level gaps are the
 bank's, and the model-written prompt papered over them well, which is what it is for.

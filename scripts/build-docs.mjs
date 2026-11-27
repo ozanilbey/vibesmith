@@ -93,7 +93,7 @@ for (const { data } of bank) {
           const kinds = {};
           for (const a of o.actions) kinds[a.type] = (kinds[a.type] ?? 0) + 1;
           const summary = Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(", ") || "no actions";
-          const implies = (o.implies ?? []).map((i) => `implies \`${i.question}=${i.value}\``).join(", ");
+          const implies = (o.implies ?? []).map((i) => `implies \`${i.question}=${i.value}\`${i.accepts ? ` (or ${i.accepts.map((a) => `\`${a}\``).join(", ")})` : ""}`).join(", ");
           const suppress = o.suppress ? "; suppresses " + Object.entries(o.suppress).filter(([k]) => k !== "why").map(([k, v]) => `${k} matching \`${v}\``).join(", ") : "";
           return `| \`${o.value}\`${o.recommended ? " ★" : ""} | ${o.label} | ${o.verifier} | ${summary}${implies ? `; ${implies}` : ""}${suppress} |`;
         })

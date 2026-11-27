@@ -77,6 +77,12 @@ scripts on purpose, so that last step is the engineer's. See `docs/claude-code.m
 
 ## Error handling
 
+- Replay (`--answers`) applies the file's `answered` entries in dependency order, so an answer
+  whose `requires` target rules it out is recorded as not applicable; questions the file does not
+  answer are defaulted (with `--yes`, answered with the recommended option). Implied and defaulted
+  entries in the file are not replayed; they follow from the answers again. An `answered` entry
+  for a question another entry implies is recorded as answered, and wins with a recorded conflict
+  if it disagrees.
 - Model errors never fail the run. They fall back to generic phrasing or the templated prompt
   and are reported at the end.
 - Scaffold failure (create-next-app itself) stops the run; nothing else is attempted.

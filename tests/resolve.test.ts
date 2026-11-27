@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { answer, createRun, finalize, nextQuestion, selectAll, selectDomain, skipDomain } from "../src/resolve.js";
+import { answer, createRun, finalize, nextQuestion, replay, selectAll, selectDomain, skipDomain } from "../src/resolve.js";
 
 const bank = await loadBank();
 
@@ -81,12 +81,72 @@ describe("implies", () => {
     expect(run.conflicts).toEqual([{ question: "pe.tenancy", kept: "single", rejected: "teams", from: "pm.pricing" }]);
   });
 
+  it("an earlier answer the implication accepts is kept without a conflict (F7)", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "ad.roles", "permissions"); // stronger than roles
+    answer(bank, run, "pe.tenancy", "teams"); // implies ad.roles=roles, accepts permissions
+    expect(run.decisions.get("ad.roles")).toMatchObject({ value: "permissions", status: "answered" });
+    expect(run.conflicts).toEqual([]);
+    const run2 = createRun(bank);
+    selectAll(bank, run2);
+    answer(bank, run2, "ad.roles", "admin-flag"); // weaker: still a conflict
+    answer(bank, run2, "pe.tenancy", "teams");
+    expect(run2.conflicts).toEqual([{ question: "ad.roles", kept: "admin-flag", rejected: "roles", from: "pe.tenancy" }]);
+  });
+
   it("implications chain: teams implies roles", () => {
     const run = createRun(bank);
     selectDomain(bank, run, "product-engineering", ["pe.tenancy"]);
     answer(bank, run, "pe.auth", "email-password");
     answer(bank, run, "pe.tenancy", "teams");
     expect(run.decisions.get("ad.roles")).toMatchObject({ value: "roles", status: "implied" });
+  });
+});
+
+describe("replay (F9)", () => {
+  it("an answer to a question its gate rules out is recorded as not applicable, whatever the file order", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    replay(bank, run, [
+      { id: "pm.pricing", value: "seat" }, // requires pe.auth in accounts; listed first
+      { id: "pe.auth", value: "none" },
+      { id: "pe.database", value: "sqlite" },
+    ]);
+    expect(run.decisions.get("pm.pricing")?.status).toBe("not-applicable");
+    expect(run.decisions.get("pe.tenancy")).toBeUndefined(); // seat never implied teams
+    expect(run.decisions.get("pe.database")).toMatchObject({ value: "sqlite", status: "answered" });
+    expect(run.decisions.get("do.hosting")).toMatchObject({ value: "none", status: "implied" });
+  });
+
+  it("an explicit answer in the file to a question an earlier answer implied is recorded as answered", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    replay(bank, run, [
+      { id: "pm.signup", value: "invite" }, // implies ad.admin-ui=builtin
+      { id: "ad.admin-ui", value: "builtin" }, // agrees: answered, not implied
+    ]);
+    expect(run.decisions.get("ad.admin-ui")).toEqual({ id: "ad.admin-ui", value: "builtin", status: "answered" });
+    expect(run.conflicts).toEqual([]);
+  });
+
+  it("an explicit answer in the file that disagrees with an implication wins and records the conflict", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    replay(bank, run, [
+      { id: "pe.tenancy", value: "teams" }, // implies ad.roles=roles
+      { id: "ad.roles", value: "admin-flag" },
+    ]);
+    expect(run.decisions.get("ad.roles")).toMatchObject({ value: "admin-flag", status: "answered" });
+    expect(run.conflicts).toEqual([{ question: "ad.roles", kept: "admin-flag", rejected: "roles", from: "pe.tenancy" }]);
+  });
+
+  it("answer() itself refuses to record an answer whose requires is unmet", () => {
+    const run = createRun(bank);
+    answer(bank, run, "pe.auth", "none");
+    answer(bank, run, "pm.pricing", "seat");
+    expect(run.decisions.get("pm.pricing")?.status).toBe("not-applicable");
+    expect(run.conflicts).toEqual([]);
   });
 });
 
