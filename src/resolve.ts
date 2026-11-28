@@ -5,7 +5,9 @@
 //   - a question whose `requires` is unmet is not applicable;
 //   - an answer's `implies` sets unanswered questions (status implied) and records a conflict
 //     when the target was already answered differently, unless the implication `accepts` that
-//     value; implications chain;
+//     value; implications chain; an implication into a question whose `requires` is unmet is
+//     skipped, and an implied decision whose gate a later answer rules out becomes not
+//     applicable (with what it implied in turn);
 //   - an answer to a question whose `requires` is unmet is recorded as not applicable (only
 //     replay can get there; the ask loop never offers such a question);
 //   - finalize gives every remaining question its default (status defaulted) or not-applicable.
@@ -95,6 +97,7 @@ export function answer(bank: Bank, run: RunState, id: string, value: string): vo
   }
   run.decisions.set(id, { id, value, status: "answered" });
   cascade(bank, run, id, value);
+  retireUngatedImplications(bank, run);
 }
 
 /**
@@ -128,6 +131,7 @@ export function replay(bank: Bank, run: RunState, answers: { id: string; value: 
       if (existing.value !== a.value) run.conflicts.push({ question: a.id, kept: a.value, rejected: existing.value, from: existing.source ?? "" });
       run.decisions.set(a.id, { id: a.id, value: a.value, status: "answered" });
       if (existing.value !== a.value) cascade(bank, run, a.id, a.value);
+      retireUngatedImplications(bank, run);
     }
   }
 }
@@ -141,8 +145,31 @@ function cascade(bank: Bank, run: RunState, id: string, value: string): void {
       if (!satisfied) run.conflicts.push({ question: imp.question, kept: existing.value, rejected: imp.value, from: id });
       continue;
     }
+    // A gate already ruled out wins over the implication; finalize records the target as not applicable.
+    if (requiresState(bank, run, bank.questions.get(imp.question)!.question) === "unmet") continue;
     run.decisions.set(imp.question, { id: imp.question, value: imp.value, status: "implied", source: id });
     cascade(bank, run, imp.question, imp.value);
+  }
+}
+
+/**
+ * Implied decisions whose `requires` a later answer ruled out become not applicable, as they
+ * would have if the gate had been decided first; so does whatever they implied in turn. Runs
+ * until nothing changes because retiring one can retire its dependants.
+ */
+function retireUngatedImplications(bank: Bank, run: RunState): void {
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const d of run.decisions.values()) {
+      if (d.status !== "implied") continue;
+      const q = bank.questions.get(d.id)!.question;
+      const sourceRetired = d.source !== undefined && run.decisions.get(d.source)?.status === "not-applicable";
+      if (requiresState(bank, run, q) === "unmet" || sourceRetired) {
+        run.decisions.set(d.id, { id: d.id, value: q.default, status: "not-applicable" });
+        changed = true;
+      }
+    }
   }
 }
 

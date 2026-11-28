@@ -4,9 +4,14 @@
   "idea": "a personal todo app I run on my laptop",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-27",
+  "createdAt": "2026-11-28",
   "skippedDomains": [],
   "decisions": [
+    {
+      "id": "pm.audience",
+      "value": "me",
+      "status": "answered"
+    },
     {
       "id": "pm.pricing",
       "value": "free",

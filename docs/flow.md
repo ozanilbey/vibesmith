@@ -35,7 +35,8 @@ CLI's main loop (`src/cli.ts`).
      estimate shrinks as implications fire.
    - An answer may `implies` another question. If that question is unanswered, set it and mark
      it `implied by <id>`. If it was already answered differently, record a conflict and keep
-     the explicit answer.
+     the explicit answer. If its `requires` is already unmet, skip it; if a later answer rules
+     its `requires` out, it becomes `not applicable`, with what it implied in turn.
 5. **Resolve and review.** Every question now has one of: `answered`, `implied`, `skipped`
    (take `default`, mark `defaulted, not asked`), `not applicable` (`requires` unmet). A review
    screen lists them all with status; the engineer may re-answer any by number, which drops the

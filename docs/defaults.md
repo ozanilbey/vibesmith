@@ -13,10 +13,11 @@ Security has no gate and no defaults; its rules and checks always apply.
 
 ## Product management
 
-Multiselect: *Which business and pricing decisions do you want to handle now?* Topics left unticked take the defaults below. Skip all means: Safe minimums applied: free product with a plans file so limits have a home, open signup, no analytics, no feature flags, no regional compliance work, no transactional email. All recorded as defaulted.
+Multiselect: *Which business and pricing decisions do you want to handle now?* Topics left unticked take the defaults below. Skip all means: Safe minimums applied: a product for customers or the public, free with a plans file so limits have a home, open signup, no analytics, no feature flags, no regional compliance work, no transactional email. All recorded as defaulted.
 
 | Topic | Question | Default | Verifier | What it does |
 | --- | --- | --- | --- | --- |
+| audience | `pm.audience` | `public` | advisory | A product. Accounts, pricing, signup, tenancy and the public site are asked, or defaulted, as usual. |
 | pricing | `pm.pricing` | `free` (recommended: `seat`) | gate | No Stripe. A plans file with one free plan still exists so limits have a home, and the entitlements module reads from it. Adding a paid plan later is data plus Stripe wiring, not a refactor. Only when `pe.auth` is one of `email-password`, `magic-link`. |
 | trial | `pm.trial` | `free-tier` | gate | A free plan entry in the plans file. Nothing expires. Only when `pm.pricing` is one of `seat`, `usage`, `flat`. |
 | signup | `pm.signup` | `open` | advisory | Public signup page. Rate limited like every auth endpoint. Only when `pe.auth` is one of `email-password`, `magic-link`. |
@@ -59,9 +60,9 @@ Multiselect: *Which architecture decisions do you want to handle now?* Topics le
 
 | Topic | Question | Default | Verifier | What it does |
 | --- | --- | --- | --- | --- |
-| search | `pe.rendering` | `ssr` | blocked | Public routes live in app/(public) and are server components. A hook refuses any edit that adds "use client" there; a check renders each public route without JavaScript and fails if the main content is missing. |
+| SEO | `pe.rendering` | `ssr` | blocked | Public routes live in app/(public) and are server components. A hook refuses any edit that adds "use client" there; a check renders each public route without JavaScript and fails if the main content is missing. |
 | sign-in | `pe.auth` | `email-password` | gate | Better Auth with the email/password plugin, sessions in Postgres, a users table owned by auth. Protected routes redirect; a test proves it. |
-| teams | `pe.tenancy` | `single` (recommended: `teams`) | gate | Domain tables carry user_id. Queries are scoped by the session user. Upgrading to teams later means a migration that introduces organisations and backfills one per user. Only when `pe.auth` is one of `email-password`, `magic-link`. |
+| teams | `pe.tenancy` | `single` (recommended: `teams`) | gate | Domain tables carry user_id. Writes and private reads are scoped by the session user; pages anyone may see read across owners only through withPublic(), on tables with an is_public column. Upgrading to teams later means a migration that introduces organisations and backfills one per user. Only when `pe.auth` is one of `email-password`, `magic-link`. |
 | database | `pe.database` | `postgres` | gate | Drizzle ORM over Postgres, migrations generated and committed, a check that the schema and migrations agree. Local Postgres via docker compose. |
 | uploads | `pe.uploads` | `none` (recommended: `object-storage`) | advisory | No storage client. Adding uploads later means answering this question first. |
 | realtime | `pe.realtime` | `none` | advisory | Plain request and response. Nothing to run or scale. |

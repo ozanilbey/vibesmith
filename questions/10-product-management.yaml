@@ -10,11 +10,64 @@ gate:
   id: pm.gate
   prompt: Which business and pricing decisions do you want to handle now?
   skip_note: >
-    Safe minimums applied: free product with a plans file so limits have a home, open signup,
+    Safe minimums applied: a product for customers or the public, free with a plans file so limits have a home, open signup,
     no analytics, no feature flags, no regional compliance work, no transactional email. All
     recorded as defaulted.
 
 questions:
+  - id: pm.audience
+    topic: audience
+    prompt: Who is this for?
+    why: >
+      The first thing an agent assumes is a product with customers: accounts, pricing, a public
+      site. A personal tool has none of that, and an internal tool has accounts but nobody pays
+      and everyone works in one shared workspace. Saying so here settles those questions before
+      they are asked, in the right words.
+    phrase_hint: >
+      Name the people in the second and third options ("the dispatch team", "home cooks"). Keep
+      the three options and their order.
+    default: public
+    options:
+      - value: public
+        label: Customers or the public
+        recommended: true
+        consequence: >
+          A product. Accounts, pricing, signup, tenancy and the public site are asked, or
+          defaulted, as usual.
+        verifier: advisory
+        actions: []
+      - value: team
+        label: My team or company, as an internal tool
+        consequence: >
+          Accounts, but nobody pays and everyone works in one shared workspace. Pricing is implied
+          to internal, signup to invite-only, tenancy to one shared workspace and the public pages
+          to not indexed; each is recorded with its source and can be revisited. How people sign in
+          is still asked.
+        verifier: advisory
+        implies:
+          - question: pm.pricing
+            value: internal
+          - question: pm.signup
+            value: invite
+          - question: pe.tenancy
+            value: shared
+          - question: pe.rendering
+            value: spa
+        actions: []
+      - value: me
+        label: Just me
+        consequence: >
+          No accounts and nothing to index. Sign-in is implied to none, which makes pricing,
+          signup, privacy, tenancy and the administration questions not applicable; the public
+          pages are implied to not indexed.
+        verifier: advisory
+        implies:
+          - question: pe.auth
+            value: none
+          - question: pe.rendering
+            value: spa
+        actions: []
+
   - id: pm.pricing
     topic: pricing
     prompt: How will you charge for this?
@@ -24,7 +77,7 @@ questions:
       place, with a test that proves an over-limit action is refused.
     phrase_hint: >
       Name the unit the project would plausibly meter: "per workspace member", "per generated
-      image". Keep the four options.
+      image". Keep the five options.
     requires:
       question: pe.auth
       in: [email-password, magic-link]
@@ -199,6 +252,16 @@ questions:
             stage: ci
           - type: add_rule
             text: Even on the free plan, limits are read through lib/billing/entitlements.ts and enforced server-side. Do not hardcode a limit anywhere else.
+      - value: internal
+        label: Nobody pays, it is an internal tool
+        consequence: >
+          No Stripe, no plans file, no entitlements module. A limit, if one is ever needed, is a
+          configuration value, not a plan. Charging for it later means revisiting this decision,
+          which adds the billing module as if it had been answered now.
+        verifier: advisory
+        actions:
+          - type: add_rule
+            text: This is an internal tool by decision. No billing, plans or entitlements; a limit, if one is ever needed, is a configuration value, not a plan.
 
   - id: pm.trial
     topic: trial

@@ -3,6 +3,7 @@
   "idea": "a community site where home cooks publish recipes and others save and rate them",
   "persona": "A side project with public content. Free, SEO matters, people publish things others see, so moderation and GDPR are on, and magic links keep passwords out of a hobby project.",
   "decisions": [
+    { "id": "pm.audience", "value": "public", "status": "answered" },
     { "id": "pm.pricing", "value": "free", "status": "answered", "why": "no revenue plan yet; recipes are free to read and publish" },
     { "id": "pm.signup", "value": "open", "status": "answered" },
     { "id": "pm.analytics", "value": "posthog", "status": "answered" },

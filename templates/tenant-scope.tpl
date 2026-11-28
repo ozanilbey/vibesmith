@@ -4,6 +4,10 @@
 // Dialect-agnostic on purpose; tests/tenancy asserts on generated SQL without a database.
 import { and, eq, type Column, type SQL, type Table } from "drizzle-orm";
 
+/** Which tenancy answer this module implements. lib/export.ts reads it to know what a scoped query is. */
+export type TenancyScope = "teams" | "single" | "shared";
+export const scope: TenancyScope = "teams";
+
 /** A table that carries the tenant boundary. */
 export type TenantTable = Table & { organisationId: Column };
 

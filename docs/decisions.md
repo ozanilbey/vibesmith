@@ -210,6 +210,29 @@ a conflict when the earlier answer was stronger than the implied one (F7). **Not
 `implied` or `defaulted` entries (they follow from the answers again); a replay that reports which
 entries it skipped. **Changes if:** the bank gets a `requires` cycle, which the validator forbids.
 
+## D18. "Who is this for" is a question, and the bank has words for tools that are not products (2026-11-28)
+
+`pm.audience` opens product management: customers or the public (the default, implies nothing),
+my team or company (implies `pm.pricing=internal`, `pm.signup=invite`, `pe.tenancy=shared`,
+`pe.rendering=spa`), just me (implies `pe.auth=none` and `pe.rendering=spa`, which makes every
+account question not applicable). Three bank changes carry it: `pm.pricing=internal` adds one
+rule and no billing module; `pe.tenancy=shared` writes a `lib/tenant.ts` with `requireUser()` and
+no per-row scope, and the export guard reads `scope` from it instead of refusing every query;
+`pe.tenancy=single` gains `withPublic()`, the one sanctioned read across owners, on tables with
+an `is_public` column, with its own isolation test cases. The labels that assumed a SaaS are
+reworded (`pe.auth=none`, `pe.rendering=spa`), the `pe.rendering` topic is `SEO`, and the
+auth rate-limit rule moved from always-on security to the two sign-in options, since a project
+with no sign-in has nothing to rate limit. Two resolver rules make implications into gated
+questions safe: an implication whose target's `requires` is already unmet is skipped, and an
+implied decision whose gate a later answer rules out becomes not applicable, with whatever it
+implied in turn. **Why:** two of the five reviewed use cases could not use `pe.tenancy=single`
+(a shared internal board, a public content site) and every label described a SaaS
+(`examples/README.md`, F5, F6); a question about the audience was the one place to settle all of
+it with the engine's existing `implies`. **Not built:** `shared` implying a role model (it keeps
+whatever `ad.roles` decides); SSO; a `me` answer that also skips the devops questions. **Changes
+if:** a fourth audience appears (a client's project, an open-source library), which is one more
+option here.
+
 ## Open questions
 
 - Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them

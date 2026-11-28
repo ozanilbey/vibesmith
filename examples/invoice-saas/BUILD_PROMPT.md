@@ -7,121 +7,92 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first usable version of an invoicing and expense tracking product in which a small accounting firm (one organisation) manages its clients, issues invoices to them, and reviews expenses that clients submit with receipts. The MVP is finished when a firm can go from signup to a paid invoice and an approved expense, with every action tenant-scoped, authorised, audited and tested.
+Build the first usable version of invoice-saas: an accounting firm signs up, adds its clients, issues invoices to them and tracks expenses with receipts, with each client able to sign in and see only their own records. Every feature must sit inside the scaffold's tenancy, authorization, audit and billing structure, not beside it.
 
 ## What exists already
 
-The scaffold is generated and passes its own checks. Read `CLAUDE.md` and `DECISIONS.md` before writing code; the rules there apply to every step and are not repeated here.
+The scaffold is a Next.js app with every decision in `DECISIONS.md` wired in and the rules in `CLAUDE.md` enforced by checks and hooks. Read both before writing code; this prompt does not repeat them.
 
-- **Stack:** Next.js on Vercel (serverless only), Drizzle over Postgres with committed migrations that run on deploy, local Postgres via docker compose.
-- **Accounts:** Better Auth with email and password, open public signup, rate-limited auth endpoints.
-- **Tenancy and access:** `organisations` and `memberships` tables, an active organisation in the session, `withTenant()`, a role enum on membership, and `authorize()` in `lib/authz.ts`.
-- **Billing:** Stripe per-seat subscriptions with quantity equal to active members, a plans file with a free plan (nothing expires), and `lib/billing/entitlements.ts` as the only place limits are read.
-- **Administration:**
-  - `audit()` and the `audit_log` table.
-  - Admin pages under `app/(admin)`, with a users list and a flags page.
-  - Audited 30-minute impersonation that refuses billing actions.
-  - Streaming CSV export in `lib/export.ts`.
-  - Soft delete with `withLive()` and a purge route.
-- **Product plumbing:**
-  - S3-compatible uploads through `lib/storage.ts` and `lib/upload-policy.ts`.
-  - Resend email through `lib/email.ts`, logged in development.
-  - PostHog behind `track()`, gated by the consent banner.
-  - Database-backed feature flags in `lib/flags.ts`.
-  - GDPR account export and deletion endpoints.
-- **Interface:**
-  - shadcn/ui primitives under `components/ui`, each with a Storybook story.
-  - Design tokens in `design/tokens.json`, light and dark themes following the system.
-  - One typeface through `next/font`.
-  - WCAG AA linting and axe tests, and a phone viewport in the Playwright tests.
-  - next-intl with locale-prefixed routes.
-  - A client-rendered app shell under `app/(app)`, which is not indexed.
-- **API:** versioned REST under `app/api/v1` with API keys and an OpenAPI document generated from zod schemas.
-- **Operations:**
-  - GitHub Actions running `npm run check`, with per-PR previews on a shared preview database.
-  - Sentry and pino logging.
-  - A husky pre-commit hook, and a Stop hook that blocks ending a turn while checks fail.
-  - Renovate for dependency updates.
-- **Not present by decision:** realtime and moderation.
-
-No domain tables for this product exist yet. Everything below is new.
+- **Product shape**: a public product with open signup and email/password sign-in (Better Auth). Nothing is rendered for search engines; product routes live in `app/(app)`.
+- **Tenancy and roles**: organisations and memberships, with an active organisation in the session. An organisation is one accounting firm. `withTenant()`, `authorize()` and a role enum on membership are in place.
+- **Billing**: per-seat Stripe subscriptions with quantity equal to active members, and a free plan with low limits that never expires. Limits are read only through the entitlements module.
+- **Administration**: audit log, built-in admin pages, 30-minute audited impersonation, streaming CSV export, and soft delete with a 30-day purge route.
+- **Data and files**: Postgres through Drizzle with committed migrations that run on deploy. Uploads go to S3-compatible storage through signed URLs with a server-side upload policy.
+- **Interface**: shadcn/ui primitives, light and dark themes from `design/tokens.json`, one `next/font` typeface, WCAG AA, mobile-first, Storybook, and next-intl with locale-prefixed routes.
+- **Public API**: versioned REST under `app/api/v1` with API keys and an OpenAPI document generated from the zod schemas.
+- **Operations**: Vercel (serverless), GitHub Actions running `npm run check`, per-PR previews on a preview database, Sentry and pino, husky pre-commit, and a Stop hook that blocks while checks fail.
+- **Other services**: PostHog behind consent, database feature flags, Resend email (logged in development), and GDPR export and deletion endpoints.
 
 ## Build this first
 
-1. **Add the domain schema.**
-   - Create `clients`, `invoices`, `invoice_lines`, `expenses` and `expense_receipts` in `db/schema`, each with `organisation_id` and `deleted_at`.
-   - Store money as integer minor units plus an ISO 4217 currency code, and tax as basis points per invoice line.
-   - Give invoices a number that is sequential and unique per organisation, and a status of `draft`, `sent`, `paid` or `void`.
-   - Give expenses a status of `submitted`, `approved` or `rejected`.
-   - Generate the migration with `npm run db:generate` in the same commit.
-   - *Verify:* `check:migrations` and `check:soft-delete` pass, and `tests/tenancy` has an isolation case for every new table.
+1. **Finish the i18n wiring.**
+   - Wrap `next.config.ts` with `createNextIntlPlugin` and add the locale middleware, as described in `i18n/request.ts`.
+   - Ship `messages/en.json` plus one second locale (`de` unless told otherwise).
+   - Verify: `/en` and the second locale both render the starter page, and every new screen in later steps has no JSX string literals.
 
-2. **Extend roles and permissions for firm staff and client contacts.**
-   - Add a `client` role to the membership role enum, with a nullable `client_id` on the membership that restricts that person to one client's records.
-   - Add these actions to the permission table in `lib/authz.ts`: `client.manage`, `invoice.write`, `invoice.send`, `invoice.markPaid`, `invoice.read`, `expense.submit`, `expense.review`, `expense.read`.
-   - Owners, admins and members act across the firm. A client contact can read invoices and submit and read expenses for their own client only.
-   - Client-role memberships count as seats, because seat count is derived from memberships. If that is commercially wrong, raise it through the `revisit-decision` skill; do not special-case it.
-   - *Verify:* `tests/authz` proves each role is refused what it should be, including a client contact reading another client's invoice in the same organisation.
+2. **Add the domain schema.**
+   - Tables in `db/schema`: `clients`, `invoices`, `invoice_lines`, `expenses`. Each carries `organisation_id` and `deleted_at`.
+   - Store money as integer minor units plus an ISO currency code, never as floats.
+   - Invoices get a number that is sequential per organisation and a status of `draft`, `sent`, `paid` or `void`.
+   - Expenses get a category enum, a date, an optional receipt object key and a status of `submitted`, `approved` or `rejected`.
+   - Generate the migration with `npm run db:generate`.
+   - Add a tenancy isolation case per table in `tests/tenancy`, and list any table holding personal data in `lib/account-deletion.ts`.
+   - Verify: `check:migrations`, `check:tenancy`, `check:soft-delete` and `check:privacy` pass.
 
-3. **Build client management and client-contact invites.**
-   - Add server actions and screens under `app/(app)` to create, edit, soft-delete and restore clients (name, billing email, address, tax id, default currency).
-   - Let staff invite a client contact by email, using a template in `emails/`.
-   - Set concrete free-plan limits in the plans file. Start with 2 seats and 3 clients and record the values in `DECISIONS.md`.
-   - Refuse an over-limit invite or client creation on the server through the entitlements module. Sync the Stripe quantity in the same transaction as the membership change.
-   - *Verify:* `tests/billing` covers the over-limit invite, the over-limit client and the free-to-paid boundary, and a Playwright test creates a client and invites a contact.
+3. **Define the permissions.**
+   - Add a `client` role to the membership role enum, linked to one `clients` row.
+   - Add the actions for clients, invoices, expenses and exports to the permission table in `lib/authz.ts`.
+   - Owner and admin manage everything in the firm, a member manages clients, invoices and expenses, and a client reads only their own invoices and submits and reads only their own expenses.
+   - Verify: tests in `tests/authz` show each role is refused what it should be, including a client reading another client's invoice in the same firm.
 
-4. **Build invoices.**
-   - Staff create a draft for a client, add and edit lines (description, quantity, unit price, tax rate), and see totals.
-   - Compute subtotal, tax and total on the server from the lines. Never accept totals from the browser.
-   - Sending assigns the number, sets `sent`, and emails the client contact a link to the invoice inside the app, behind sign-in.
-   - Staff can mark a sent invoice paid, with a paid date, or void it. Only drafts can be edited or soft-deleted.
-   - *Verify:* unit tests cover total calculation, numbering under concurrent sends and the allowed status transitions, and a Playwright test goes from draft to sent to paid.
+4. **Build client management and invites.**
+   - Firm staff can list, create, edit and soft-delete clients, and invite a client contact by email using a template in `emails/`.
+   - The invite is checked against the seat limit through the entitlements module on the server.
+   - Every active membership counts as a seat, as recorded in `pm.pricing`. If client contacts should not be billed, raise it with the `revisit-decision` skill; do not special-case it.
+   - Set the free plan's seat and client-count limits in the plans file.
+   - Verify: a `tests/billing` case refuses an over-limit invite and an over-limit client on the free plan, and the audit check sees an audit row for every action.
 
-5. **Build expenses with receipts.**
-   - A client contact or staff member submits an expense (date, merchant, category enum, amount, currency, note) with one or more receipts.
-   - Upload receipts by signed URL. Extend `lib/upload-policy.ts` to allow PDF, JPEG and PNG up to 10 MB.
-   - Staff approve or reject with a reason. The submitter sees the status after `router.refresh()`.
-   - *Verify:* `tests/uploads` rejects a disallowed type and an oversized file, and a Playwright test submits an expense as a client contact and approves it as staff.
+5. **Build invoices.**
+   - Staff create a draft for a client, add line items (description, quantity, unit price, tax rate), and see totals computed on the server.
+   - Sending assigns the number, emails the client and sets `sent`. Staff mark it `paid` or `void` manually. A sent invoice's lines are no longer editable.
+   - Verify: unit tests cover totals and rounding, number sequencing per organisation, and refusal to edit a sent invoice. A Playwright test covers create, send and mark paid.
 
-6. **Expose the same operations through the public API.**
-   - Add `app/api/v1` handlers to list and read clients, create, list and read invoices, and create, list and read expenses.
-   - Authenticate with API keys and reuse the zod schemas the UI uses. Register every handler in `app/api/v1/openapi.ts`.
-   - *Verify:* `check:openapi` passes with the regenerated `public/openapi.json` committed, and a test shows a key from one organisation cannot read another organisation's invoice.
+6. **Build expenses with receipts.**
+   - Staff or a client contact records an expense and attaches a receipt through a signed URL.
+   - The upload policy allows PDF, JPEG and PNG up to a fixed size.
+   - Staff approve or reject the expense.
+   - Verify: `check:uploads` includes a rejected disallowed type, a test shows a receipt URL is not issued for another tenant's expense, and a Playwright test covers submit and approve.
 
-7. **Add CSV exports.**
-   - Export invoices and expenses through `lib/export.ts`, with filters for client and date range.
-   - Make the exports available to staff roles only.
-   - *Verify:* `tests/export` proves neither export contains another tenant's rows or soft-deleted rows, and that each export writes an audit row.
+7. **Build the firm and client home screens.**
+   - The firm view shows outstanding and overdue invoice totals and expenses awaiting approval, filterable by client.
+   - The client view shows that client's own invoices and expenses.
+   - Compose from `components/ui`, style for 375px first, and call `router.refresh()` after mutations.
+   - Verify: `check:a11y`, `check:responsive` and `check:storybook` pass with these pages included.
 
-8. **Finish the cross-cutting work for the new code.**
-   - Put all new user-facing text in `messages/<locale>.json`, with the same keys in every configured locale. Format amounts and dates with the next-intl formatters.
-   - Declare `client_created`, `invoice_created`, `invoice_sent`, `invoice_paid`, `expense_submitted` and `expense_reviewed` in `lib/analytics-events.ts`, with ids and enums only.
-   - List every new table that holds personal data in `lib/account-deletion.ts`.
-   - Add a story for any new `components/ui` primitive.
-   - *Verify:* `check:privacy`, `check:audit-log`, `check:a11y`, `check:responsive` and `check:storybook` pass with the new screens included.
+8. **Add CSV export and the v1 API.**
+   - Export invoices and expenses through `lib/export.ts`.
+   - Add list, read and create endpoints for clients, invoices and expenses under `app/api/v1`, authenticated by API key and registered in `app/api/v1/openapi.ts` with the same zod schemas the UI uses.
+   - Verify: `check:export` shows no other tenant's rows in an export, an API test refuses a key from another organisation, and `check:openapi` passes with the regenerated document committed.
+
+9. **Declare the analytics events.**
+   - Add events for client created, invoice sent, invoice paid, expense submitted and expense approved to `lib/analytics-events.ts`, with only ids and enums as properties.
+   - Verify: the events are typed, sent through `track()`, and nothing fires before consent.
 
 ## Do not
 
-- Do not add public or unauthenticated invoice links or pages. Public routes are marketing and auth only, so clients view invoices after signing in.
-- Do not add polling, sockets, server-sent events or background workers. Refresh after mutations and use the platform's cron for scheduled work.
-- Do not add a time-limited trial, usage-based pricing, or limit checks outside the entitlements module.
-- Do not add social sign-in, invite-only signup or a waitlist gate. Email and password with open signup is the decision.
-- Do not add moderation, reporting or any publicly visible user content.
-- Do not hard-delete domain rows outside the purge job, and do not write a query without `withTenant()` and `withLive()`.
-- Do not write receipts to the filesystem or `public/`, and do not issue a signed URL before validating type and size on the server.
-- Do not put emails, names, merchant names, notes or amounts typed as free text into analytics properties.
-- Do not edit an existing file under `drizzle/`, bypass the pre-commit hook, or weaken a check or hook.
-- Do not add a dependency (for example a PDF renderer) without recording why in `DECISIONS.md`. PDF invoices are out of scope for this MVP.
+- Do not add online payment of invoices. Stripe is only for the firm's own subscription, and invoices are marked paid by hand.
+- Do not add a time-limited trial, social sign-in, a waitlist or invite-only signup.
+- Do not add polling, sockets, background workers or anything that needs a long-lived process. PDF generation or scheduled reminders that need a queue are out of the MVP.
+- Do not build public, indexable pages or server-render for SEO.
+- Do not add moderation, reporting or any content shared across firms.
+- Do not hard-delete domain rows, write an ad hoc export query, or write a query outside `withTenant()`.
+- Do not invent a data retention period. It is undecided and belongs to the owner.
+- Do not edit an existing file under `drizzle/`, weaken a check or hook, or add a dependency without recording why in `DECISIONS.md`.
+- Do not work around a decision. Use the `revisit-decision` skill.
 
 ## Done when
 
-- `npm run check` passes locally and in CI with no check, hook or lint rule weakened, skipped or exempted for the new code.
-- A new user can complete this flow in a phone viewport and a desktop viewport, with a Playwright test covering each part:
-  1. Sign up and create a firm.
-  2. Add a client and invite a client contact.
-  3. Send an invoice and mark it paid.
-  4. Receive and approve an expense with a receipt.
-  5. Export both lists as CSV.
-- Every new table has a tenancy isolation test, every new mutation calls `authorize()` and `audit()`, and every new action has a case in `tests/authz`.
-- `public/openapi.json`, `app/tokens.css` and the generated migrations are committed and current.
-- `DECISIONS.md` records the free-plan limits, any added dependency, and the open question of whether client contacts count as seats.
+- `npm run check` passes in full, with no check skipped, weakened or exempted. The Stop hook will not let the turn end otherwise.
+- Every step above has the tests it names, and each user-facing flow has a Playwright test: sign up, add a client, invite a client contact, create and send an invoice, mark it paid, submit and approve an expense with a receipt, and export CSV.
+- A firm owner can complete that whole path on a phone viewport in both locales, and a client contact signing in sees only their own invoices and expenses.
+- The migration and the regenerated `public/openapi.json` are committed, and `DECISIONS.md` records any dependency added along the way.

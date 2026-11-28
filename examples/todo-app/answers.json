@@ -3,6 +3,7 @@
   "idea": "a personal todo app I run on my laptop",
   "persona": "One engineer, one machine, no other users. The smallest path through the bank: no accounts, so pricing, signup, privacy, roles, audit, admin pages, impersonation, exports and moderation should all come out not applicable.",
   "decisions": [
+    { "id": "pm.audience", "value": "me", "status": "answered", "why": "one engineer, one machine; should imply no sign-in and nothing to index" },
     { "id": "pm.analytics", "value": "none", "status": "answered", "why": "one user; nothing to measure" },
     { "id": "pm.flags", "value": "none", "status": "answered", "why": "no audience to stage releases to" },
     { "id": "pm.email", "value": "none", "status": "answered", "why": "no accounts, no invites, no receipts" },

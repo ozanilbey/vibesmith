@@ -2,15 +2,17 @@
 
 Idea: *invoicing and expense tracking for small accounting firms and their clients*. Persona: a
 B2B SaaS founder taking nearly every recommended answer. The heavy path. Run on 2026-11-16 with
-Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, and again
-on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the second run.
+Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, again
+on 2026-11-17 after F1 to F4 were fixed, and on 2026-11-28 after F5 and F6 with
+`pm.audience=public` added to the answer file (it implies nothing); the documents in this folder
+are from that sixth run.
 
-Result: 38 decisions, all 38 answered. 27 checks (26 in the first run), 6 hooks, 8 denials,
-122 files. Finding ids are defined in `../README.md`.
+Result: 39 decisions, all 39 answered. 27 checks (26 in the first run), 6 hooks, 8 denials,
+120 files (122). Finding ids are defined in `../README.md`.
 
 ## 1. Answer fidelity
 
-Pass. All 38 answers recorded as given. Seat pricing implies teams and teams implies roles; both
+Pass. All 39 answers recorded as given. Seat pricing implies teams and teams implies roles; both
 were also answered with the same values, so no implied status and no conflict appears, which is
 correct.
 

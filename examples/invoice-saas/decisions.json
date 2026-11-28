@@ -4,9 +4,14 @@
   "idea": "invoicing and expense tracking for small accounting firms and their clients",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-27",
+  "createdAt": "2026-11-28",
   "skippedDomains": [],
   "decisions": [
+    {
+      "id": "pm.audience",
+      "value": "public",
+      "status": "answered"
+    },
     {
       "id": "pm.pricing",
       "value": "seat",

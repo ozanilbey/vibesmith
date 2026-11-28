@@ -46,8 +46,11 @@ regenerated. A second pass the same day ported every schema template to `db/dial
 projects get SQLite schemas, and fixed the OpenAPI, WebSocket, i18n and starter-page templates that
 failed their own gates on fresh scaffolds. On 2026-11-26 replay became dependency-ordered and
 honest about defaults, implications gained `accepts`, headless calls stopped carrying the user's
-MCP servers, and the one async transaction left for SQLite was removed; the bank-design findings
-(F5, F6) stand.
+MCP servers, and the one async transaction left for SQLite was removed. On 2026-11-28 the bank
+gained the two design changes the review asked for (F5, F6): a "who is this for" question whose
+team and just-me answers imply the internal-tool and personal-tool decisions, an internal pricing
+answer, a shared-workspace tenancy answer, a sanctioned public read for single-user tenancy, and
+labels that no longer assume a SaaS (`docs/decisions.md` D18).
 
 ```bash
 npm install
@@ -103,10 +106,10 @@ In dependency order. Business answers imply architecture, architecture implies o
 | Domain | Topics on its multiselect |
 | --- | --- |
 | Security | always on: rules, 3 checks, 2 hooks, 6 denials, no questions |
-| Product management | pricing, trial, signup, analytics, feature flags, privacy, email |
+| Product management | audience, pricing, trial, signup, analytics, feature flags, privacy, email |
 | Administration | roles, audit log, admin pages, impersonation, exports, moderation, deletion |
 | Design | component kit, theming, tokens, typography, accessibility, responsive, storybook |
-| Product engineering | search, sign-in, teams, database, uploads, realtime, languages, public API |
+| Product engineering | SEO, sign-in, teams, database, uploads, realtime, languages, public API |
 | DevOps | CI, hosting, previews, migrations, observability, pre-commit, stop check, testing, dependency updates |
 
 The run opens with your one-line idea. Each domain then shows its topics, pre-ticked by what the

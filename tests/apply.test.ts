@@ -246,3 +246,45 @@ describe("materialize", () => {
     if (result.skippedMissingTemplates.length) expect(decisions).toContain("## Not yet generated");
   });
 });
+
+describe("internal tools (F5, F6)", () => {
+  it("pm.pricing=internal writes no plans file, no entitlements and no billing check, only a rule", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "email-password");
+    answer(bank, run, "pm.pricing", "internal");
+    finalize(bank, run);
+    const plan = buildPlan(bank, run);
+    expect(plan.files.has("lib/billing/plans.ts")).toBe(false);
+    expect(plan.files.has("lib/billing/entitlements.ts")).toBe(false);
+    expect(plan.checks.has("billing")).toBe(false);
+    expect(plan.rules.get("Product management")?.some((r) => /internal tool/.test(r))).toBe(true);
+  });
+
+  it("pe.tenancy=shared writes lib/tenant.ts with no per-row scope, no tenancy check and no isolation test", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "email-password");
+    answer(bank, run, "pe.tenancy", "shared");
+    finalize(bank, run);
+    const plan = buildPlan(bank, run);
+    expect(plan.files.get("lib/tenant.ts")?.template).toBe("shared-scope");
+    expect(plan.files.has("tests/tenancy/isolation.test.ts")).toBe(false);
+    expect(plan.checks.has("tenancy")).toBe(false);
+    const rules = plan.rules.get("Product engineering") ?? [];
+    expect(rules.some((r) => /shared workspace/.test(r))).toBe(true);
+    expect(rules.some((r) => /withOwner|withTenant/.test(r))).toBe(false);
+  });
+
+  it("the auth rate-limit rule comes with a sign-in mechanism, not with always-on security", () => {
+    const withAuth = buildPlan(bank, finalize(bank, createRun(bank))); // pe.auth defaults to email-password
+    expect(withAuth.rules.get("Security")?.some((r) => /rate limited/.test(r))).toBe(false);
+    expect(withAuth.rules.get("Product engineering")?.some((r) => /rate limited/.test(r))).toBe(true);
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "none");
+    finalize(bank, run);
+    const without = buildPlan(bank, run);
+    expect([...without.rules.values()].flat().some((r) => /rate limited/.test(r))).toBe(false);
+  });
+});

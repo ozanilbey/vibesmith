@@ -3,6 +3,7 @@
   "idea": "invoicing and expense tracking for small accounting firms and their clients",
   "persona": "A B2B SaaS founder who has run one before. Takes almost every recommended answer; this is the heavy path, with seat pricing implying teams implying roles, and every devops option on.",
   "decisions": [
+    { "id": "pm.audience", "value": "public", "status": "answered" },
     { "id": "pm.pricing", "value": "seat", "status": "answered" },
     { "id": "pm.trial", "value": "free-tier", "status": "answered" },
     { "id": "pm.signup", "value": "open", "status": "answered" },

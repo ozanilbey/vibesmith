@@ -22,7 +22,6 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Authorization is checked on the server, in the server action or route handler that performs the mutation. UI-level hiding is not authorization.
 - Database access goes through Drizzle query builders or parameterised SQL. String-built SQL is forbidden.
 - Security headers (CSP, frame-ancestors, referrer-policy, HSTS in production) are set in middleware.ts. Do not loosen them to make a feature work; ask first.
-- Authentication endpoints are rate limited. Do not remove the limiter to fix a flaky test.
 - Errors returned to clients never include stack traces, SQL, or internal ids beyond what the client already holds.
 - Third-party scripts are loaded only through next/script with an explicit reason recorded in DECISIONS.md.
 
@@ -55,7 +54,8 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Routes under app/(public) are server components. Never add "use client" to a page or layout there; push interactivity into leaf components.
 - Every public entity page exports generateMetadata and is listed in app/sitemap.ts.
 - Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
-- Every domain table has user_id and every query goes through withOwner() from lib/tenant.ts.
+- Authentication endpoints are rate limited in middleware.ts. Do not remove the limiter to fix a flaky test.
+- Every domain table has user_id. Writes and private reads go through withOwner() from lib/tenant.ts; a read across owners goes only through withPublic(), on a table with an is_public column, for pages anyone may see.
 - Schema changes are made in db/schema and turned into a migration with `npm run db:generate` in the same commit. Never edit an applied migration.
 - Files go to object storage through lib/storage.ts, never to the filesystem or public/. Type and size are validated server-side with lib/upload-policy.ts before a signed URL is issued.
 - No realtime by decision. Do not add polling loops or sockets; use router.refresh() after mutations.

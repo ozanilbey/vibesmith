@@ -1,7 +1,10 @@
 // Created by create-claude-app for decision ad.exports=csv. See DECISIONS.md.
 // Streaming CSV export. Callers build the row source through withTenant()/withOwner() from
-// lib/tenant.ts (assertScoped() refuses a query that is not), rate limit the route, and write an
-// audit row ("export.<entity>") before streaming. The CSV functions are pure.
+// lib/tenant.ts (assertScoped() refuses a query that is not, unless the workspace is shared by
+// decision), rate limit the route, and write an audit row ("export.<entity>") before streaming.
+// The CSV functions are pure.
+import { scope } from "@/lib/tenant";
+
 export type CsvRow = Record<string, unknown>;
 
 export class UnscopedQueryError extends Error {
@@ -15,6 +18,7 @@ export class UnscopedQueryError extends Error {
 
 /** Throws unless the compiled SQL mentions the tenant or owner column. Call before iterating. */
 export function assertScoped(query: { toSQL(): { sql: string } }): void {
+  if (scope === "shared") return; // one workspace by decision (pe.tenancy=shared): nothing to scope by
   const sql = query.toSQL().sql.toLowerCase();
   if (!/\b(organisation_id|user_id)\b/.test(sql)) throw new UnscopedQueryError();
 }

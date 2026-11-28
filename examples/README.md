@@ -5,20 +5,22 @@ then checked three ways: the answers against `DECISIONS.md`, the rules, checks, 
 denials against the answers, and the bank's defaults and implications against what the idea
 actually needs. Written 2026-11-16 against commit `4d859f4`, when nothing in `src/`, `questions/`
 or `templates/` was changed for it. On 2026-11-17 findings F1 to F4 were fixed and all five were
-regenerated with the same answer files; the documents here are from that second run, and the
-reviews say what changed.
+regenerated with the same answer files. Five more regenerations followed the later fix passes; the
+documents here are from the sixth run (2026-11-28), after the `pm.audience` question was added
+and every answer file gained an audience line, and the reviews say what changed in each.
 
 | Folder | Idea | Stresses | Answered / implied / n.a. | Checks / hooks |
 | --- | --- | --- | --- | --- |
-| `todo-app` | a personal todo app I run on my laptop | no accounts, SQLite, no hosting | 24 / 1 / 13 | 10 / 4 |
-| `invoice-saas` | invoicing and expense tracking for small accounting firms and their clients | the heavy path: seat pricing, teams, admin, API, i18n, every devops option | 38 / 0 / 0 | 27 / 6 |
-| `recipe-community` | a community site where home cooks publish recipes and others save and rate them | public SEO pages, magic links, moderation, uploads, GDPR, free, unit tests only | 37 / 0 / 1 | 17 / 5 |
-| `clinic-booking` | appointment booking for a physiotherapy clinic with three therapists and a receptionist | flat pricing with trial, invite-only, fine-grained permissions, Docker, SSE; two probes | 38 / 0 / 0 | 24 / 6 |
-| `ops-dashboard` | an internal live dispatch dashboard for a logistics company's operations team | invite without email, WebSockets implying Docker, desktop, hard deletes, unit tests only; two probes | 36 / 1 / 1 | 17 / 5 |
+| `todo-app` | a personal todo app I run on my laptop | just me, no accounts, SQLite, no hosting | 25 / 1 / 13 | 10 / 4 |
+| `invoice-saas` | invoicing and expense tracking for small accounting firms and their clients | the heavy path: seat pricing, teams, admin, API, i18n, every devops option | 39 / 0 / 0 | 27 / 6 |
+| `recipe-community` | a community site where home cooks publish recipes and others save and rate them | public SEO pages with single-user ownership, magic links, moderation, uploads, GDPR, free, unit tests only | 38 / 0 / 1 | 17 / 5 |
+| `clinic-booking` | appointment booking for a physiotherapy clinic with three therapists and a receptionist | flat pricing with trial, invite-only, fine-grained permissions, Docker, SSE; two probes | 39 / 0 / 0 | 24 / 6 |
+| `ops-dashboard` | an internal live dispatch dashboard for a logistics company's operations team | my team: internal pricing and one shared workspace, invite without email, WebSockets implying Docker, desktop, hard deletes, unit tests only; two probes | 37 / 1 / 1 | 15 / 5 |
 
-Check counts moved between the two runs: `invoice-saas` and `clinic-booking` got `check:audit` back
+Check counts moved between runs: `invoice-saas` and `clinic-booking` got `check:audit` back
 (F2), `recipe-community` lost four Playwright checks and `ops-dashboard` two while gaining
-`check:audit` (F3, F2).
+`check:audit` (F3, F2); on 2026-11-28 `ops-dashboard` lost `check:billing` and `check:tenancy` with
+its new `internal` and `shared` answers (F5, F6).
 
 ## What is in each folder
 
@@ -52,15 +54,19 @@ create-next-app and `npm install`) and every `check:*` script run by hand; `todo
 
 ## Results in one line each
 
-- Answer fidelity: 5 of 5 pass, both runs. Every answer recorded as given; every implied,
-  defaulted and not-applicable status correct; the one deliberate conflict recorded.
+- Answer fidelity: 5 of 5 pass, every run. Every answer recorded as given; every implied,
+  defaulted and not-applicable status correct; the one deliberate conflict recorded while it was
+  one (F7). Sixth run: 195 answers across the five files, no conflicts, the `me` and `team`
+  audience answers agreeing with what the files answer explicitly.
 - Enforcement fidelity: 5 of 5 pass both ways, both runs. Second run: 220 rules, 69 decision
   checks, 26 hooks, 40 denials and 352 decision files expected from the YAML were all present,
   16 actions correctly suppressed and absent, nothing present that no decision produced.
 - Build prompt: first run 0 of 5 reached the model (F1); second run 5 of 5 did, 7,355 to 10,971
   bytes each, contradicting no decision.
-- Technical fit: good for the SaaS the bank was designed around (`invoice-saas`), with sharp
-  edges for a local tool, a public-content site and a shared internal tool (F5, F6, F15).
+- Technical fit: good for the SaaS the bank was designed around (`invoice-saas`); the sharp
+  edges for a local tool, a public-content site and a shared internal tool (F5, F6, F15) are
+  fixed, and the sixth run's prompts for `ops-dashboard` and `recipe-community` build on the
+  shared workspace and the public read instead of warning about them.
 - Full scaffold, first run: `todo-app` 8 of 10 checks pass, `ops-dashboard` 15 of 18 (F4, F13,
   F14). After F1 to F4: `todo-app` 9 of 10 (only `npm audit` fails, F13), `recipe-community` 15 of
   17 (`npm audit`, and 27 i18n lint errors, F16). After F14 to F17: `invoice-saas` 26 of 27,
@@ -70,7 +76,11 @@ create-next-app and `npm install`) and every `check:*` script run by hand; `todo
   logs) 19 of 20, where `drizzle-kit generate` produced thirteen SQLite tables. After F18 (and F7,
   F9, F10) on 2026-11-26: the same SQLite project 19 of 20 again with `ban()` through `runAll()`,
   `recipe-community` 16 of 17 (Postgres, moderation queue). In every case the one failure is
-  `npm audit` (F13).
+  `npm audit` (F13). After F5 and F6 (2026-11-28): `ops-dashboard` with the shared
+  workspace 13 of 14 run (`check:image` not run; `npm audit` the failure), `recipe-community` with
+  the public read 16 of 17, `todo-app` 9 of 10, and a SQLite project with single-user tenancy and
+  CSV exports passes its tenancy and export checks, so the public read and the `scope` guard work
+  on both dialects. The one failure everywhere is `npm audit` (F13).
 
 ## Findings
 
@@ -136,6 +146,12 @@ prompt noticed and told the agent to report it rather than widen the scope. For
 told the agent to stop and revisit if `lib/tenant.ts` had no sanctioned cross-owner read. The bank
 needs a third answer, "one shared workspace", and the `single` option needs a sanctioned public
 read for content sites. This is the finding most likely to stop a real build on day one.
+**Fixed (2026-11-28):** `pe.tenancy=shared` writes a `lib/tenant.ts` with `requireUser()` and no
+per-row scope, and the CSV export guard reads the module's `scope` instead of refusing every
+query; `pe.tenancy=single` gains `withPublic()` and `publicWhere()`, the one sanctioned read
+across owners, on tables with an `is_public` column, with two isolation test cases and a reworded
+rule. `ops-dashboard` now answers `shared`; `recipe-community` keeps `single` and has a sanctioned
+path for its browse page (`docs/decisions.md` D18).
 
 **F6. The bank's vocabulary assumes a SaaS.** `pe.auth=none` is labelled "No accounts, it is a
 public tool"; `pe.rendering=spa` is "No, it is an app behind a login"; both are false for a
@@ -143,7 +159,13 @@ private local tool and land in `DECISIONS.md` and the build prompt. `pm.pricing`
 not a product" answer, and `free` still writes a plans file, entitlements and `check:billing`.
 The topic shown for `pe.rendering` is "search", which reads as site search and means Google
 indexing. A "who is this for" question (just me, my team, the public) would fix the labels and let
-security skip its auth-only rules.
+security skip its auth-only rules. **Fixed (2026-11-28):** `pm.audience` opens product management
+with exactly those three answers; "my team" implies `pm.pricing=internal` (a rule, no billing
+module), `pm.signup=invite`, `pe.tenancy=shared` and `pe.rendering=spa`, and "just me" implies
+`pe.auth=none` and `pe.rendering=spa`. The two labels are reworded, the topic is `SEO`, and the
+rate-limit rule moved from always-on security to the two sign-in options. The resolver skips an
+implication whose gate is already unmet and retires an implied decision whose gate a later answer
+rules out, so the new cross-domain implications cannot leave a stale record (D18).
 
 **F7. Implications are exact-value, so a stronger answer registers as a conflict.**
 `pe.tenancy=teams` implies `ad.roles=roles`; answering `permissions` first is kept and recorded as
@@ -246,8 +268,8 @@ passes an async callback to `db.transaction`; and `pe.database=sqlite` adds the 
 
 ## Bank gaps, across the five
 
-Questions the ideas needed and the bank does not ask: who the users are (staff, customers, both,
-just me); data sensitivity (health, finance) driving read auditing, encryption and retention; site
+Questions the ideas needed and the bank does not ask (who the users are was added on 2026-11-28
+as `pm.audience`): data sensitivity (health, finance) driving read auditing, encryption and retention; site
 search; scheduling and reminders; payments the product collects for its customers as opposed to
 charging them; generated documents; image processing for uploads; caching for public pages; SSO
 or OIDC sign-in; background jobs and queues; backups. Each review lists the ones its idea hit.
@@ -256,5 +278,7 @@ or OIDC sign-in; background jobs and queues; backups. Each review lists the ones
 
 F1 to F4, F14 to F18, and F7, F9 and F10 are fixed and the examples regenerated after each
 pass (five regenerations in all; the last one, with the dependency-ordered replay, also showed
-that an explicit answer to an implied question must stay `answered`, which the replay now does). What stands: F5 and F6 as bank design; F8 (the Stop hook's cost) as an open question; F13
-as an upstream Vitest advisory. F11 and F12 were observations, not defects.
+that an explicit answer to an implied question must stay `answered`, which the replay now does).
+F5 and F6, the bank-design findings, were fixed on 2026-11-28 with the `pm.audience` question and
+the sixth regeneration. What stands: F8 (the Stop hook's cost) as an open question; F13 as an
+upstream Vitest advisory. F11 and F12 were observations, not defects.

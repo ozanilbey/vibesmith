@@ -22,7 +22,6 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Authorization is checked on the server, in the server action or route handler that performs the mutation. UI-level hiding is not authorization.
 - Database access goes through Drizzle query builders or parameterised SQL. String-built SQL is forbidden.
 - Security headers (CSP, frame-ancestors, referrer-policy, HSTS in production) are set in middleware.ts. Do not loosen them to make a feature work; ask first.
-- Authentication endpoints are rate limited. Do not remove the limiter to fix a flaky test.
 - Errors returned to clients never include stack traces, SQL, or internal ids beyond what the client already holds.
 - Third-party scripts are loaded only through next/script with an explicit reason recorded in DECISIONS.md.
 

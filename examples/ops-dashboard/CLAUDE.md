@@ -22,13 +22,12 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Authorization is checked on the server, in the server action or route handler that performs the mutation. UI-level hiding is not authorization.
 - Database access goes through Drizzle query builders or parameterised SQL. String-built SQL is forbidden.
 - Security headers (CSP, frame-ancestors, referrer-policy, HSTS in production) are set in middleware.ts. Do not loosen them to make a feature work; ask first.
-- Authentication endpoints are rate limited. Do not remove the limiter to fix a flaky test.
 - Errors returned to clients never include stack traces, SQL, or internal ids beyond what the client already holds.
 - Third-party scripts are loaded only through next/script with an explicit reason recorded in DECISIONS.md.
 
 ## Product management
 
-- Even on the free plan, limits are read through lib/billing/entitlements.ts and enforced server-side. Do not hardcode a limit anywhere else.
+- This is an internal tool by decision. No billing, plans or entitlements; a limit, if one is ever needed, is a configuration value, not a plan.
 - Signup requires a valid single-use invite token checked on the server in the signup action. Do not add an environment flag that disables the check.
 - New risky features ship behind a flag from lib/flags.ts, read on the server. Remove the flag within two releases of full rollout.
 - Every table holding personal data is listed in lib/account-deletion.ts, even without a compliance requirement.
@@ -55,7 +54,8 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 
 - Routes under app/(app) are not indexed and may be client components. Do not put product content there that should be found by search.
 - Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
-- Every domain table has user_id and every query goes through withOwner() from lib/tenant.ts.
+- Authentication endpoints are rate limited in middleware.ts. Do not remove the limiter to fix a flaky test.
+- One shared workspace by decision. Domain tables carry no user_id or organisation_id boundary and no query is scoped by who created a row; access is decided by role through lib/authz.ts. A second company means revisiting pe.tenancy, not adding a column.
 - Schema changes are made in db/schema and turned into a migration with `npm run db:generate` in the same commit. Never edit an applied migration.
 - No file uploads by decision. Do not accept multipart bodies or write to public/ without revisiting DECISIONS.md.
 - Realtime goes through server/ws.ts. Authenticate the socket with the same session as HTTP; never trust a user id from the socket payload.
@@ -83,12 +83,10 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - `check:secrets`: `secretlint "**/*"`
 - `check:audit`: `npm audit --audit-level=high`
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
-- `check:billing`: `vitest run tests/billing`
 - `check:authz`: `vitest run tests/authz`
 - `check:audit-log`: `vitest run tests/audit`
 - `check:export`: `vitest run tests/export`
 - `check:tokens`: `node scripts/check-raw-colours.mjs`
-- `check:tenancy`: `vitest run tests/tenancy`
 - `check:migrations`: `drizzle-kit check`
 - `check:openapi`: `npm run api:docs && redocly lint public/openapi.json && git diff --exit-code public/openapi.json`
 - `check:ci-config`: `node scripts/check-ci-covers-checks.mjs`

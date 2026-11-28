@@ -54,8 +54,6 @@
 ./lib/auth-client.ts
 ./lib/auth.ts
 ./lib/authz.ts
-./lib/billing/entitlements.ts
-./lib/billing/plans.ts
 ./lib/env.ts
 ./lib/export.ts
 ./lib/flags.ts
@@ -74,8 +72,6 @@
 ./server/ws.ts
 ./tests/audit/coverage.test.ts
 ./tests/authz/roles.test.ts
-./tests/billing/entitlements.test.ts
 ./tests/export/isolation.test.ts
 ./tests/security/client-bundle.test.ts
-./tests/tenancy/isolation.test.ts
 ./vitest.config.ts

@@ -16,7 +16,7 @@ gate:
 
 questions:
   - id: pe.rendering
-    topic: search
+    topic: SEO
     prompt: Should people be able to find your public pages through Google?
     why: >
       Decides server versus client rendering for public routes. An agent left alone builds a
@@ -65,10 +65,10 @@ questions:
           - type: add_rule
             text: Every public entity page exports generateMetadata and is listed in app/sitemap.ts.
       - value: spa
-        label: No, it is an app behind a login
+        label: No, nothing public needs to be found by search
         consequence: >
-          Public routes are limited to marketing and auth pages. Everything else is client
-          rendered inside app/(app) with a shared client shell. robots.txt disallows the app.
+          Nothing is rendered for crawlers. Routes live in app/(app) with a shared client shell,
+          and robots.txt keeps the app and the API out of search engines.
         verifier: advisory
         actions:
           - type: write_file
@@ -130,6 +130,8 @@ questions:
             stage: ci
           - type: add_rule
             text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
+          - type: add_rule
+            text: Authentication endpoints are rate limited in middleware.ts. Do not remove the limiter to fix a flaky test.
       - value: magic-link
         label: Email magic links, no passwords
         consequence: >
@@ -171,11 +173,14 @@ questions:
             stage: ci
           - type: add_rule
             text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
+          - type: add_rule
+            text: Authentication endpoints are rate limited in middleware.ts. Do not remove the limiter to fix a flaky test.
       - value: none
-        label: No accounts, it is a public tool
+        label: Nobody signs in, it is a personal tool or an open page
         consequence: >
-          No auth tables, no sessions. Anything that later needs identity must come back to this
-          decision. Tenancy and administration questions become not applicable.
+          No auth tables, no sessions, nothing to rate limit. Anything that later needs identity
+          must come back to this decision. Pricing, signup, tenancy and the administration
+          questions become not applicable.
         verifier: advisory
         actions:
           - type: add_rule
@@ -183,13 +188,13 @@ questions:
 
   - id: pe.tenancy
     topic: teams
-    prompt: Do customers work in shared teams, or alone?
+    prompt: Do people work in separate teams, alone, or all together?
     why: >
       Multi-tenancy is the hardest thing to retrofit. If a team can ever exist, every table and
       every query needs an organisation boundary from the first migration.
     phrase_hint: >
-      Use the project's word for a group: "agency", "school", "workspace". Keep "alone" as the
-      second option.
+      Use the project's word for a group: "agency", "school", "workspace". Keep the three options
+      and their order; the third is the internal-tool answer.
     requires:
       question: pe.auth
       in: [email-password, magic-link]
@@ -228,8 +233,10 @@ questions:
       - value: single
         label: Alone, each person has their own account
         consequence: >
-          Domain tables carry user_id. Queries are scoped by the session user. Upgrading to
-          teams later means a migration that introduces organisations and backfills one per user.
+          Domain tables carry user_id. Writes and private reads are scoped by the session user;
+          pages anyone may see read across owners only through withPublic(), on tables with an
+          is_public column. Upgrading to teams later means a migration that introduces
+          organisations and backfills one per user.
         verifier: gate
         actions:
           - type: write_file
@@ -243,7 +250,21 @@ questions:
             command: vitest run tests/tenancy
             stage: ci
           - type: add_rule
-            text: Every domain table has user_id and every query goes through withOwner() from lib/tenant.ts.
+            text: Every domain table has user_id. Writes and private reads go through withOwner() from lib/tenant.ts; a read across owners goes only through withPublic(), on a table with an is_public column, for pages anyone may see.
+      - value: shared
+        label: Together, in one shared workspace
+        consequence: >
+          One workspace for everyone who signs in: no owner or organisation column and no per-row
+          scope. What a person may do is decided by role (ad.roles), not by who created a row.
+          lib/tenant.ts keeps requireUser() so modules that need the signed-in user have one
+          import. A second company later means a migration that introduces organisations.
+        verifier: advisory
+        actions:
+          - type: write_file
+            path: lib/tenant.ts
+            template: shared-scope
+          - type: add_rule
+            text: One shared workspace by decision. Domain tables carry no user_id or organisation_id boundary and no query is scoped by who created a row; access is decided by role through lib/authz.ts. A second company means revisiting pe.tenancy, not adding a column.
 
   - id: pe.database
     topic: database

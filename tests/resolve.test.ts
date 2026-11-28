@@ -185,3 +185,84 @@ describe("finalize", () => {
     expect(after).toBeLessThan(before - 2);
   });
 });
+
+describe("audience (F5, F6)", () => {
+  it("just me implies no sign-in and nothing to index, which makes the account questions not applicable", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pm.audience", "me");
+    expect(run.decisions.get("pe.auth")).toMatchObject({ value: "none", status: "implied", source: "pm.audience" });
+    expect(run.decisions.get("pe.rendering")).toMatchObject({ value: "spa", status: "implied", source: "pm.audience" });
+    finalize(bank, run);
+    for (const id of ["pm.pricing", "pm.signup", "pm.privacy", "pe.tenancy", "ad.roles", "ad.audit"]) expect(run.decisions.get(id)?.status, id).toBe("not-applicable");
+    expect(run.conflicts).toEqual([]);
+  });
+
+  it("my team implies an internal tool: nobody pays, invite-only signup, one shared workspace, nothing indexed", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pm.audience", "team");
+    expect(run.decisions.get("pm.pricing")).toMatchObject({ value: "internal", status: "implied", source: "pm.audience" });
+    expect(run.decisions.get("pm.signup")).toMatchObject({ value: "invite", status: "implied" });
+    expect(run.decisions.get("pe.tenancy")).toMatchObject({ value: "shared", status: "implied" });
+    expect(run.decisions.get("pe.rendering")).toMatchObject({ value: "spa", status: "implied" });
+    expect(run.decisions.get("ad.admin-ui")).toMatchObject({ value: "builtin", status: "implied", source: "pm.signup" }); // chained
+    expect(run.decisions.has("pe.auth")).toBe(false); // still asked: email and password or magic links
+    finalize(bank, run);
+    expect(run.decisions.get("pe.auth")).toMatchObject({ value: "email-password", status: "defaulted" });
+    expect(run.decisions.get("pm.trial")?.status).toBe("not-applicable");
+  });
+
+  it("an implied decision whose gate is ruled out later becomes not applicable", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pm.audience", "team");
+    answer(bank, run, "pe.auth", "none"); // an internal tool on a private network with no login
+    for (const id of ["pm.pricing", "pm.signup", "pe.tenancy", "ad.admin-ui"]) expect(run.decisions.get(id)?.status, id).toBe("not-applicable");
+    expect(run.decisions.get("pe.rendering")).toMatchObject({ value: "spa", status: "implied" }); // no gate, stays
+    expect(run.conflicts).toEqual([]);
+  });
+
+  it("an implication into a question whose gate is already unmet is skipped, not recorded", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    answer(bank, run, "pe.auth", "none");
+    answer(bank, run, "pm.audience", "team");
+    expect(run.decisions.get("pm.pricing")?.status ?? "undecided").not.toBe("implied");
+    expect(run.decisions.get("pe.tenancy")?.status ?? "undecided").not.toBe("implied");
+    finalize(bank, run);
+    expect(run.decisions.get("pm.pricing")?.status).toBe("not-applicable");
+    expect(run.conflicts).toEqual([]);
+  });
+
+  it("customers or the public is the default and implies nothing", () => {
+    const run = finalize(bank, createRun(bank));
+    expect(run.decisions.get("pm.audience")).toMatchObject({ value: "public", status: "defaulted" });
+    expect(run.decisions.get("pe.auth")).toMatchObject({ value: "email-password", status: "defaulted" });
+    expect(run.decisions.get("pe.tenancy")).toMatchObject({ value: "single", status: "defaulted" });
+  });
+
+  it("replaying an answers file that names both the audience and what it implies records them all as answered", () => {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    replay(bank, run, [
+      { id: "pm.audience", value: "team" },
+      { id: "pm.pricing", value: "internal" },
+      { id: "pe.auth", value: "magic-link" },
+      { id: "pe.tenancy", value: "shared" },
+    ]);
+    expect(run.decisions.get("pm.pricing")).toEqual({ id: "pm.pricing", value: "internal", status: "answered" });
+    expect(run.decisions.get("pe.tenancy")).toEqual({ id: "pe.tenancy", value: "shared", status: "answered" });
+    expect(run.conflicts).toEqual([]);
+  });
+
+  it("the sign-in and SEO labels hold for a personal tool, not only for a SaaS", () => {
+    const auth = bank.questions.get("pe.auth")!.question.options.find((o) => o.value === "none")!;
+    expect(auth.label).not.toMatch(/public tool/);
+    const rendering = bank.questions.get("pe.rendering")!.question;
+    expect(rendering.topic).toBe("SEO");
+    const spa = rendering.options.find((o) => o.value === "spa")!;
+    expect(spa.label).not.toMatch(/login/);
+    expect(spa.consequence).not.toMatch(/login|marketing/);
+  });
+});

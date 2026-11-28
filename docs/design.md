@@ -40,10 +40,10 @@ Six domains. Five are asked; one is always on.
 | Order | Domain | File | Multiselect over topics |
 | --- | --- | --- | --- |
 | 1 | Security | `questions/00-security.yaml` | none, always applied |
-| 2 | Product management | `questions/10-product-management.yaml` | pricing, trial, signup, analytics, feature flags, privacy, email |
+| 2 | Product management | `questions/10-product-management.yaml` | audience, pricing, trial, signup, analytics, feature flags, privacy, email |
 | 3 | Administration | `questions/20-administration.yaml` | roles, audit log, admin pages, impersonation, exports, moderation, deletion |
 | 4 | Design | `questions/30-design.yaml` | component kit, theming, tokens, typography, accessibility, responsive, storybook |
-| 5 | Product engineering | `questions/40-product-engineering.yaml` | search, sign-in, teams, database, uploads, realtime, languages, public API |
+| 5 | Product engineering | `questions/40-product-engineering.yaml` | SEO, sign-in, teams, database, uploads, realtime, languages, public API |
 | 6 | DevOps | `questions/50-devops.yaml` | CI, hosting, previews, migrations, observability, pre-commit, stop check, testing, dependency updates |
 
 The run opens with the idea, one line. Every asked domain then opens with a multiselect of its

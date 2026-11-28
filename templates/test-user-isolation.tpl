@@ -4,14 +4,15 @@
 // with toSQL(); the placeholder is $1 on Postgres and ? on SQLite. Add a case here for every new domain table.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { QueryBuilder, table, text } from "@/db/dialect";
-import { ownerWhere, withOwner } from "@/lib/tenant";
+import { boolean, QueryBuilder, table, text } from "@/db/dialect";
+import { ownerWhere, publicWhere, withOwner, withPublic } from "@/lib/tenant";
 
 // A stand-in domain table; replace with real tables as they appear.
 const notes = table("notes", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   body: text("body").notNull(),
+  isPublic: boolean("is_public").notNull().default(false),
 });
 
 const qb = new QueryBuilder();
@@ -39,5 +40,25 @@ describe("user isolation", () => {
     const { params } = qb.select().from(notes).where(withOwner(notes, OWNER)).toSQL();
     expect(params).not.toContain(OTHER);
     expect(() => withOwner(notes, "")).toThrow();
+  });
+});
+
+describe("public reads", () => {
+  it("reads across owners only through is_public, never by user id", () => {
+    const { sql, params } = qb.select().from(notes).where(withPublic(notes)).toSQL();
+    expect(sql).toMatch(/"notes"."is_public" = (\$1|\?)/);
+    expect(sql.split(" where ")[1]).not.toMatch(/user_id/); // the column is selected, never filtered on
+    expect([true, 1]).toContain(params[0]); // a boolean on Postgres, 1 on SQLite
+  });
+
+  it("keeps the public filter when more conditions are added", () => {
+    const { sql, params } = qb
+      .select()
+      .from(notes)
+      .where(publicWhere(notes, eq(notes.id, "n1")))
+      .toSQL();
+    expect(sql).toMatch(/"notes"."is_public" = (\$1|\?)/);
+    expect(params).toHaveLength(2);
+    expect(params[1]).toBe("n1");
   });
 });

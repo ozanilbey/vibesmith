@@ -3,16 +3,17 @@
 Idea: *a community site where home cooks publish recipes and others save and rate them*.
 Persona: a side project with public content: free, indexable, moderated, magic links. Run on
 2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`,
-and again on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the
-second run.
+again on 2026-11-17 after F1 to F4 were fixed, and on 2026-11-28 after F5 and F6 with
+`pm.audience=public` added to the answer file; the documents in this folder are from that sixth
+run.
 
-Result: 38 decisions, 37 answered, 1 not applicable (`pm.trial`, since pricing is free).
-17 checks (21 in the first run), 5 hooks, 8 denials, 89 files (94). Finding ids are defined in
+Result: 39 decisions, 38 answered, 1 not applicable (`pm.trial`, since pricing is free).
+17 checks (21 in the first run), 5 hooks, 8 denials, 88 files (89, 94). Finding ids are defined in
 `../README.md`.
 
 ## 1. Answer fidelity
 
-Pass. All 37 answers recorded as given; `pm.trial` correctly not applicable. Magic link implies
+Pass. All 38 answers recorded as given; `pm.trial` correctly not applicable. Magic link implies
 Resend, which was also answered, so no implied status appears.
 
 ## 2. Enforcement fidelity
@@ -45,17 +46,22 @@ It also forbids free text in analytics properties and refuses to invent a retent
   the four checks, five specs and `@axe-core/playwright` are gone and each has a note in
   `DECISIONS.md`. Accessibility and responsive design therefore hold as advisory here, which is
   what the option always claimed.
-- **Single tenancy fights public content (F5).** The rule "every domain table has user_id and
-  every query goes through withOwner()" is right for private per-user data and wrong for the
-  browse page, the recipe page and the sitemap, which are the product.
+- **Single tenancy fights public content (F5, fixed).** The rule "every domain table has user_id
+  and every query goes through withOwner()" was right for private per-user data and wrong for the
+  browse page, the recipe page and the sitemap, which are the product. Sixth run: `lib/tenant.ts`
+  gains `withPublic()` and `publicWhere()`, the one sanctioned read across owners, on tables with
+  an `is_public` column; the rule says so, the isolation test has two cases for it, and the
+  model's prompt uses it without being told: recipes and ratings carry `is_public`, "all reads go
+  through `withPublic()` combined with `withLive()` and the moderation helper", and it refuses to
+  denormalise an average onto the recipe row because that would write to another owner's row.
 - **No audit log next to a moderation queue.** My answer, and the bank let it through. Hiding a
   recipe and banning a cook are the actions a maintainer most wants a record of. `ad.moderation=queue`
   could imply `ad.audit=log` the way impersonation does.
 - **Billing vocabulary on a free site.** `pm.pricing=free` still writes a plans file, an
   entitlements module and `check:billing`. Defensible as "limits live in one place", but the words
   are a tell (F6).
-- **The topic called "search" is about Google (F6).** For a recipe site the engineer expects
-  site search; `pe.rendering` is SEO.
+- **The topic called "search" is about Google (F6, fixed).** For a recipe site the engineer
+  expects site search; the topic is now `SEO`.
 - The rest fits: GDPR with consent-gated PostHog, object storage for photos with a server-side
   upload policy, next-intl, Vercel with manual migrations, Dependabot on GitHub.
 
@@ -68,8 +74,12 @@ It also forbids free text in analytics properties and refuses to invent a retent
 
 ## 6. Full offline scaffold
 
-Run on 2026-11-17 after the fixes, with the same answers and `--offline`, with create-next-app and
-`npm install`, then every `check:*` script by hand. 15 of 17 pass: types, format, unit, secrets,
+Run on 2026-11-17 after the fixes, and again on 2026-11-28 with the public read (16 of 17 pass;
+`check:tenancy` runs the two public-read cases and only `check:audit` fails, F13; the first
+version of the public-read test asserted on the whole statement, which selects `user_id`, and was
+narrowed to the where clause before this run). The 2026-11-17 run, with the same answers and
+`--offline`, with create-next-app and `npm install`, then every `check:*` script by hand: 15 of 17
+pass: types, format, unit, secrets,
 client-bundle, billing, privacy, authz, soft-delete, tokens, ssr, tenancy, migrations, uploads
 and ci-config. No Playwright package or config is installed (F3). The two failures:
 
@@ -83,7 +93,7 @@ and ci-config. No Playwright package or config is installed (F3). The two failur
 
 ## Verdict
 
-Correct against the answers in both runs. The second full scaffold found a new template bug on
-the i18n path (F16). Of the two findings that mattered, F3 is fixed and
-section 6 has the second full scaffold; F5 stands and the model-written prompt tells the agent to
-stop at it rather than work around it.
+Correct against the answers in every run. The second full scaffold found a new template bug on
+the i18n path (F16). Both findings that mattered are fixed: F3 on 2026-11-17 and F5 on
+2026-11-28, after which the model-written prompt builds the public pages on the sanctioned read
+instead of telling the agent to stop.

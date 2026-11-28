@@ -3,6 +3,7 @@
   "idea": "appointment booking for a physiotherapy clinic with three therapists and a receptionist",
   "persona": "A contractor building for one clinic that will become several. Health data, so GDPR, audit, self-hosting and a locked-down staff signup. Two deliberate probes: roles=permissions answered before tenancy=teams implies roles=roles, and a single signup answer for two audiences, staff and patients.",
   "decisions": [
+    { "id": "pm.audience", "value": "public", "status": "answered" },
     { "id": "pm.pricing", "value": "flat", "status": "answered", "why": "the clinic pays one subscription; seats would punish adding a receptionist" },
     { "id": "pm.trial", "value": "time-trial", "status": "answered", "why": "a clinic evaluates for a month, then pays or leaves; a free plan with limits makes no sense for bookings" },
     { "id": "pm.signup", "value": "invite", "status": "answered", "why": "staff are invited by the clinic owner; patients book through a public page and should not need accounts" },

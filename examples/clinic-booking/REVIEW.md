@@ -3,11 +3,12 @@
 Idea: *appointment booking for a physiotherapy clinic with three therapists and a receptionist*.
 Persona: a contractor building for one clinic that will become several; health data, so GDPR,
 audit, self-hosting, invite-only staff. Two deliberate probes. Run on 2026-11-16 with Claude
-attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, and again on
-2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the second run.
+attached, `--answers answers.json --depth thorough --no-scaffold --no-install`, again on
+2026-11-17 after F1 to F4 were fixed, and on 2026-11-28 after F5 and F6 with `pm.audience=public`
+added to the answer file (it implies nothing); the documents in this folder are from that sixth run.
 
-Result: 38 decisions, all 38 answered, no conflict (one in the first two runs, see section 1).
-24 checks (23 in the first run), 6 hooks, 8 denials, 105 files. Finding ids are defined in
+Result: 39 decisions, all 39 answered, no conflict (one in the first two runs, see section 1).
+24 checks (23 in the first run), 6 hooks, 8 denials, 102 files (105). Finding ids are defined in
 `../README.md`.
 
 ## 1. Answer fidelity

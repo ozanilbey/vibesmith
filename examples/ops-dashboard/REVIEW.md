@@ -3,22 +3,26 @@
 Idea: *an internal live dispatch dashboard for a logistics company's operations team*. Persona:
 an in-house team replacing a spreadsheet: internal, free, desktop, live. Two deliberate probes.
 Run on 2026-11-16 with Claude attached, `--answers answers.json --depth thorough --no-scaffold --no-install`,
-and again on 2026-11-17 after F1 to F4 were fixed; the documents in this folder are from the
-second run.
+again on 2026-11-17 after F1 to F4 were fixed, and on 2026-11-28 after F5 and F6, with the answer
+file now opening with `pm.audience=team` and answering `pm.pricing=internal` and
+`pe.tenancy=shared`; the documents in this folder are from that sixth run.
 
-Result: 38 decisions, 36 answered, 1 implied (`do.hosting=docker` from `pe.realtime=websocket`),
-1 not applicable (`pm.trial`). 17 checks (18 in the first run: `audit` back, `auth` and `admin`
-suppressed), 5 hooks, 8 denials, 83 files (86). Finding ids are defined in `../README.md`.
+Result: 39 decisions, 37 answered, 1 implied (`do.hosting=docker` from `pe.realtime=websocket`),
+1 not applicable (`pm.trial`). 15 checks (17 before F5 and F6: `billing` and `tenancy` gone with
+the internal and shared answers; 18 in the first run), 5 hooks, 8 denials, 77 files (83, 86).
+Finding ids are defined in `../README.md`.
 
 ## 1. Answer fidelity
 
-Pass. All 36 answers recorded as given. Hosting was left unanswered on purpose and came out as
+Pass. All 37 answers recorded as given. Hosting was left unanswered on purpose and came out as
 `docker (implied by pe.realtime)`, as the WebSocket option promises. `pm.trial` correctly not
-applicable.
+applicable. The audience answer implies `pm.pricing=internal`, `pm.signup=invite`,
+`pe.tenancy=shared` and `pe.rendering=spa`; the file answers all four explicitly with the same
+values, so they are recorded as answered with no conflict.
 
 ## 2. Enforcement fidelity
 
-Pass both ways: 45 rules, 11 decision checks, 5 hooks, 8 denials, 65 decision files, and the 6
+Pass both ways: 45 rules, 9 decision checks, 5 hooks, 8 denials, 61 decision files, and the 6
 actions `do.testing=unit` suppresses are absent: the `auth` check (wanted by both `pm.signup=invite`
 and `pe.auth=email-password`), the `admin` check, and the three specs, each with a note in
 `DECISIONS.md`. Hooks: the three always-on, no-edit-migrations (`on-deploy`), the warning Stop
@@ -39,19 +43,25 @@ forbids browser tests, matching the fixed testing answer.
 
 ## 4. Technical judgment
 
-- **Single tenancy means per-user ownership, which is wrong for a shared internal tool (F5).**
-  `pe.tenancy=single` writes `withOwner()` and a rule that every domain table has `user_id` and
-  every query is scoped to one user. Dispatch jobs belong to the company. `teams` would be wrong
-  too (one company is not many tenants). The bank has no "one shared workspace" answer, and this
-  is the first thing the build agent would hit.
+- **Single tenancy means per-user ownership, which is wrong for a shared internal tool (F5,
+  fixed).** `pe.tenancy=single` writes `withOwner()` and a rule that every domain table has
+  `user_id` and every query is scoped to one user. Dispatch jobs belong to the company. `teams`
+  would be wrong too (one company is not many tenants). Sixth run: `pe.tenancy=shared` writes a
+  `lib/tenant.ts` that only resolves the signed-in user, the rule says access is by role through
+  `lib/authz.ts` and no query is scoped by who created a row, `check:tenancy` is gone, and
+  `lib/export.ts` reads `scope` from the module instead of refusing every export query. The
+  model's prompt now builds on it: "one shared board", "do not add a `user_id` or
+  `organisation_id` boundary to domain tables ... access is by role only".
 - **Invite without email is coherent (probe passed).** `lib/invites.ts` depends on nothing in
   `lib/email`; the schema comment says the token is "handed once to the inviter (or emailed)".
 - **The npm audit gate was gone (F2, fixed).** `check:audit` is `npm audit` again;
   `check:audit-log` is the audit-log test.
 - **Unit-only testing shipped Playwright checks (F3, fixed).** `check:auth` and `check:admin` and
   their specs are no longer generated; `DECISIONS.md` notes each under the decision that wanted it.
-- **Billing on an internal tool (F6).** `pm.pricing=free` writes a plans file, entitlements and
-  `check:billing` for a product nobody is charged for. `pm.pricing` has no "not a product" answer.
+- **Billing on an internal tool (F6, fixed).** `pm.pricing=free` wrote a plans file, entitlements
+  and `check:billing` for a product nobody is charged for. Sixth run: `pm.audience=team` implies
+  `pm.pricing=internal`, which adds one rule and no billing module; the prompt's "Do not" list
+  starts with billing and plans.
 - **Best-effort accessibility was my wrong call.** A tool used eight hours a day by a team is
   exactly where keyboard access matters. The bank recommended AA; it was right, and advisory means
   it could only say so.
@@ -61,7 +71,6 @@ forbids browser tests, matching the fixed testing answer.
 
 ## 5. Bank gaps
 
-- A shared-workspace tenancy option (one organisation, everyone sees everything).
 - SSO or OIDC sign-in. A company with Google Workspace or Entra will not want email and password;
   `pe.auth` offers only "social sign-in later".
 - Background jobs and queues for ingesting telematics events.
@@ -74,7 +83,10 @@ Run after the first replay (2026-11-16) and again after F14 to F17 were fixed (2
 the same answers and `--offline`, with create-next-app and `npm install`, then every `check:*`
 script by hand; `check:image` (`docker build`) was not run either time.
 
-Second run: 15 of 16 pass, `check:audit` the exception (F13). `check:lint` passes with the
+Third run (2026-11-28, with `team`, `internal` and `shared`): 13 of 14 pass, `check:audit` the
+exception (F13); `check:export` passes with `assertScoped()` reading the shared scope, and
+`check:authz` and `check:audit-log` pass with no tenancy module to scope by. Second run: 15 of 16
+pass, `check:audit` the exception (F13). `check:lint` passes with the
 WebSocket server writing to stdout and the idea's apostrophe escaped in the starter page (F14,
 F17); `check:openapi` passes with the API key scheme applied at document level (F14); the authz
 and tenancy suites pass with the schema files importing `db/dialect.ts` (F15).
@@ -92,6 +104,7 @@ First run: 15 of 18 passed. The failures, since fixed:
 
 ## Verdict
 
-Both probes resolved correctly in both runs. The tenancy mismatch (F5) is the most important bank
-finding in the set; both model-written prompts saw it, one as a step and one as a prohibition. The two template bugs on the non-recommended path (F14) and the apostrophe in the idea (F17) are
+Both probes resolved correctly in every run. The tenancy mismatch (F5) was the most important bank
+finding in the set; the first two model-written prompts saw it, one as a step and one as a
+prohibition, and the third builds on the shared workspace the bank now offers. The two template bugs on the non-recommended path (F14) and the apostrophe in the idea (F17) are
 fixed; the second full scaffold passes everything but `npm audit`.

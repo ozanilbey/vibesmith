@@ -7,102 +7,98 @@ that were made deliberately. If a step below seems to require deviating from one
 
 ## Goal
 
-Build the first working version of an internal live dispatch dashboard on which a logistics operations team creates delivery jobs, assigns them to drivers and watches status changes arrive without refreshing. The MVP is one dispatch board with jobs and drivers, kept live over WebSocket, with a versioned REST API so other systems can push status updates into it.
+Build the first version of an internal live dispatch dashboard where a logistics company's operations team sees every delivery job and its driver on one shared board. Dispatchers create jobs, assign drivers and move jobs through their statuses, and everyone else sees each change without refreshing.
 
 ## What exists already
 
-The scaffold is generated from `DECISIONS.md`. Read it and `CLAUDE.md` before writing code; the rules there apply to every step below and are not repeated here.
+The scaffold is generated and `DECISIONS.md` records every choice. Read it and `CLAUDE.md` before writing code, and follow the rules in `CLAUDE.md`. Extend the scaffold's modules; do not replace them.
 
-- **Stack:** Next.js, with Drizzle over Postgres (local via docker compose). Migrations are generated, committed and applied on deploy.
-- **Sign-in and signup:** Better Auth with email and password. Signup is invite-only with single-use tokens. No email provider exists, so an invite reaches a person as a link an admin copies by hand.
-- **Roles:** owner, admin and member, enforced through `authorize()` in `lib/authz.ts`.
-- **Ownership:** single-user tenancy. Every domain table carries `user_id` and every query goes through `withOwner()` in `lib/tenant.ts`.
-- **Audit and deletion:** `audit()` in `lib/audit.ts` runs in the same transaction as each mutation. Deletes are hard deletes.
-- **Admin:** the `app/(admin)` route group is gated on the server and noindex, with a users list as its first page. Database-backed feature flags are read through `lib/flags.ts`.
-- **Product surface:** `app/(app)` is client rendered behind login. It uses shadcn/ui primitives in `components/ui`, one fixed brand scheme with tokens in `app/globals.css`, the system font stack, and is desktop only with a 1024px minimum width.
+- **Product:** an internal tool with one shared workspace for everyone who signs in. There is no billing, analytics, email, uploads or moderation, and no EU/UK consent flow.
+- **Access:** Better Auth with email and password, with sessions in Postgres. Signup is invite-only with single-use tokens. Roles sit on the user, and `authorize()` in `lib/authz.ts` decides what each role may do.
+- **Administration:** built-in admin pages live under `app/(admin)`, gated in the layout, with a users list as the first page. The scaffold provides `audit()` in `lib/audit.ts`, streaming CSV export in `lib/export.ts` and database-backed feature flags in `lib/flags.ts`. Deletes are permanent.
+- **Data:** Drizzle over Postgres, with committed migrations that run on deploy. Local Postgres runs through docker compose.
 - **Realtime:** a separate WebSocket process in `server/ws.ts`, authenticated with the same session as HTTP.
-- **Public API:** handlers live under `app/api/v1` and are registered in `app/api/v1/openapi.ts` from shared zod schemas. They authenticate with API keys through `lib/api-keys.ts`, and `public/openapi.json` is generated and committed.
-- **Exports and limits:** CSV export goes through `lib/export.ts`. Pricing is free, with one plan whose limits are read through `lib/billing/entitlements.ts`.
-- **Operations:** the app ships as a Docker container with a compose file, a health route and pino structured logs through `lib/log.ts`. GitHub Actions runs `npm run check`.
-- **Testing:** Vitest only. A Stop hook runs the checks and warns on failure.
-- **Ruled out:** analytics, email, uploads, i18n, Storybook, impersonation, moderation, PR previews, pre-commit hooks and browser tests.
+- **API:** versioned REST under `app/api/v1`, authenticated with API keys. The OpenAPI document is generated from the shared zod schemas and committed to `public/openapi.json`.
+- **Interface:** shadcn/ui primitives, one fixed brand scheme from CSS-variable tokens, and the system font stack. It is desktop only with a 1024px minimum width, in one language, with dates and numbers formatted through `Intl`. Routes live in `app/(app)` and nothing is indexed.
+- **Operations:** the app ships as a self-run Docker container with a health route. Logging is pino through `lib/log.ts`. GitHub Actions runs `npm run check`. Tests are Vitest only, and a Stop hook reports failing checks as a warning.
 
 ## Build this first
 
-1. **Add the domain schema.**
-   - In `db/schema`, add `drivers` (name, phone, vehicle label, status: `available`, `on_job`, `off_duty`) and `jobs` (reference, pickup address, drop-off address, scheduled window, status, nullable `driver_id`, notes). Job statuses are `unassigned`, `assigned`, `en_route`, `delivered` and `failed`.
-   - Both tables carry `user_id`.
-   - Generate the migration with `npm run db:generate` and list `drivers` in `lib/account-deletion.ts`, because it holds personal data.
-   - *Verify:* `check:migrations` passes, and a test in `tests/tenancy` proves one user's queries never return another user's jobs or drivers.
+1. **Add the dispatch schema.**
+   - In `db/schema`, add `drivers` (name, phone, vehicle label, availability: `available`, `on_job`, `off_duty`).
+   - Add `jobs` (reference, pickup address, drop-off address, time window, notes, status: `unassigned`, `assigned`, `en_route`, `delivered`, `failed`, a nullable assigned driver, timestamps).
+   - Do not add an owner or organisation column to either table.
+   - Generate the migration with `npm run db:generate` and list `drivers` in `lib/account-deletion.ts`, since it holds personal data.
+   - Verify: `check:migrations` passes.
 
-2. **Write the dispatch rules as pure functions.**
-   - Create `lib/dispatch/` with the allowed job status transitions (for example `unassigned → assigned → en_route → delivered | failed`, and unassigning back to `unassigned`).
-   - Encode two rules: a job can only be assigned to an `available` driver, and assigning or completing a job updates the driver's status.
-   - Add zod schemas for job and driver input to `lib/validate.ts`, to be shared by the UI and the API.
-   - *Verify:* Vitest tests cover every legal transition and refuse every illegal one.
+2. **Define permissions before any UI.**
+   - Add `job.create`, `job.assign`, `job.set-status`, `job.delete`, `driver.manage` and `job.export` to the permission table in `lib/authz.ts`, using the scaffold's existing roles.
+   - Members create and assign jobs and set their status. Deleting jobs, managing drivers and exporting are for admins and above.
+   - Verify: tests in `tests/authz` show each role is refused what it should be, and `check:authz` passes.
 
-3. **Add permissions, then server actions.**
-   - Register `job.create`, `job.update`, `job.assign`, `job.setStatus`, `job.delete`, `driver.create`, `driver.update`, `driver.delete` and `export.run` in the permission table in `lib/authz.ts`, with tests in `tests/authz`, before any UI.
-   - Implement the matching server actions. Each parses input, calls `authorize()`, scopes through `withOwner()` and writes `audit()` with a diff in the same transaction.
-   - *Verify:* `check:authz` and `check:audit-log` pass, with every new action enumerated by the audit test.
+3. **Write the mutations as server actions.**
+   - Cover creating a job, assigning or unassigning a driver, setting job status, deleting a job, and creating, updating and deleting a driver.
+   - Each action parses its input with a zod schema from `lib/validate.ts`, calls `authorize()` first, and calls `audit()` in the same transaction.
+   - Put the status transition rules in a pure module (for example `lib/dispatch/transitions.ts`): no `en_route` without a driver, and `delivered` and `failed` are terminal.
+   - Assigning a driver sets the driver to `on_job`. Finishing the job returns the driver to `available`.
+   - Verify: unit tests cover the transition rules and an illegal transition is refused. `check:audit-log` passes.
 
-4. **Build the dispatch board at `app/(app)/dispatch`.**
-   - Lay it out as a client-rendered board with one column per job status and a driver panel showing each driver's status and current job.
-   - Add a dialog to create a job, a control to assign or reassign a driver, and status actions on each job card.
-   - Deleting a job or driver requires a confirmation dialog.
-   - Compose it from `components/ui` primitives, format times with `Intl`, and show a notice below 1024px that the tool is desktop only.
-   - Keep board state logic (grouping, sorting, applying an update) in plain functions under `lib/dispatch/`.
-   - *Verify:* unit tests cover the board state functions, and a manual run shows a job moving from unassigned to delivered.
+4. **Broadcast changes over the socket.**
+   - After each committed mutation, publish a typed event (`job.created`, `job.updated`, `job.deleted`, `driver.updated`) through `server/ws.ts` to every connected, authenticated client.
+   - Refuse socket connections without a valid session.
+   - Client-to-server messages are limited to subscribe and presence ("viewing job X"), and are parsed with zod. Mutations stay in the server actions so they are authorised and audited.
+   - Make sure the socket process runs in the compose file alongside the app.
+   - Verify: unit tests cover the event schemas, the refusal of an unauthenticated connection, and the broadcast after a mutation.
 
-5. **Make the board live.**
-   - After each committed job or driver mutation, publish a typed event (`job.created`, `job.updated`, `job.deleted`, `driver.updated`) through `server/ws.ts`.
-   - Deliver events only to sockets whose session user owns the row.
-   - On the client, apply events through the same board state functions and refetch the board on reconnect.
-   - Ship this behind a `live-board` flag from `lib/flags.ts`. With the flag off, the board still works with manual refresh.
-   - *Verify:* unit tests show the event router never delivers an event to a different user's socket and rejects an unauthenticated connection. With two browser windows on the same account, a change in one appears in the other without a refresh.
+5. **Build the dispatch board at `app/(app)`.**
+   - Show one column per status. Each job card shows the reference, drop-off, time window and assigned driver.
+   - Add a side panel listing drivers by availability, an assign control on each card, and status controls that offer only legal transitions.
+   - Apply socket events to board state through a pure reducer.
+   - Show a visible "reconnecting" state when the socket drops, and refetch the whole board on reconnect so nothing is stale.
+   - State in the interface that the minimum supported width is 1024px.
+   - Verify: reducer unit tests cover each event type and the refetch on reconnect.
 
-6. **Expose the v1 API.**
-   - Add `GET` and `POST /api/v1/jobs`, `GET` and `PATCH /api/v1/jobs/{id}` (including status and assignment), and `GET /api/v1/drivers`.
-   - Authenticate with API keys through `lib/api-keys.ts`, reuse the zod schemas and dispatch rules from step 2, and register each endpoint in `app/api/v1/openapi.ts`.
-   - API mutations authorize, audit and publish the same realtime events as the server actions.
-   - *Verify:* handler tests cover a missing key, another user's job id and an illegal transition. `check:openapi` passes with `public/openapi.json` regenerated and committed. A `PATCH` from `curl` moves a card on the open board.
+6. **Add job and driver management screens.**
+   - Build a create-job form, and a drivers page to add, edit and delete drivers.
+   - The forms use the same zod schemas as the actions.
+   - Deleting a job or driver asks for confirmation first.
+   - Verify: schema tests reject a job with a missing address or a time window that ends before it starts.
 
-7. **Add CSV export for jobs and drivers.**
-   - Put export buttons on the board that stream through `lib/export.ts`. Do not write a separate query.
-   - *Verify:* `check:export` passes, including a test that an export contains only the session user's rows and writes an audit row.
+7. **Complete the admin pages under `app/(admin)`.**
+   - Users list with role change.
+   - Invite issuing that shows the single-use link for the admin to copy, since no email is sent.
+   - Feature flag switches.
+   - A read-only audit log view, filterable by actor and action.
+   - Verify: unit tests show signup without a valid token is refused and a used token cannot be reused.
 
-8. **Complete the admin pages the team needs on day one.**
-   - Under `app/(admin)`, confirm or build an invites page that issues a single-use token and shows a copyable signup link.
-   - Confirm or build a flags page that can flip `live-board`.
-   - Add a read-only audit log page, filterable by actor and target.
-   - *Verify:* unit tests cover invite token issue and single-use redemption. Signing up with a copied link works once and is refused the second time.
+8. **Expose jobs through the API.**
+   - Add `GET /api/v1/jobs`, `POST /api/v1/jobs`, `GET /api/v1/jobs/{id}` and `PATCH /api/v1/jobs/{id}/status` under `app/api/v1`.
+   - Authenticate through `lib/api-keys.ts` and reuse the zod schemas and transition rules from step 3.
+   - Register each endpoint in `app/api/v1/openapi.ts`.
+   - API mutations are authorised, audited and broadcast exactly like UI mutations.
+   - Add an admin page to issue and revoke API keys.
+   - Verify: `check:openapi` passes with `public/openapi.json` committed, and a request without a key is refused in a unit test.
 
-9. **Make the container setup run the whole product.**
-   - Update the Dockerfile and compose file so the app, the WebSocket process and Postgres start together.
-   - Migrations run at the entrypoint before the app starts, and the health route reports ready.
-   - *Verify:* `docker compose up` on a clean checkout gives a working, live board, and `check:image` passes.
+9. **Add CSV export of jobs.**
+   - Add an export action on the board that goes through `lib/export.ts`, filterable by status and date range, gated by `job.export`.
+   - Verify: `check:export` passes, and a test shows the export writes an audit row and refuses a role without the permission.
 
 ## Do not
 
-- **Do not share jobs or drivers across accounts.** Tenancy is single-user and every query goes through `withOwner()`. If the operations team needs one shared board across several dispatcher accounts, stop and use the `revisit-decision` skill on `pe.tenancy` rather than loosening the scope.
-- **Do not send email.** That includes invite emails and password-reset emails; no provider exists.
-- **Do not add billing or tracking.** No Stripe, paid plans, analytics, tracking scripts or consent banner.
-- **Do not add Playwright or any browser test.** Keep logic out of components and cover it with Vitest.
-- **Do not build out-of-scope UI.** No phone layouts, dark mode, light/dark toggle, web fonts, Storybook or i18n library.
-- **Do not accept uploads.** No proof-of-delivery photos or documents, and no multipart bodies.
-- **Do not add soft deletes, impersonation or moderation.**
-- **Do not replace the WebSocket process** with polling or server-sent events, and do not target serverless hosting.
-- **Do not edit an existing file under `drizzle/`,** and do not weaken a check or hook to get a green run.
+- Do not add billing, plans, analytics, email sending, file uploads, moderation, impersonation or soft deletes.
+- Do not add a `user_id` or `organisation_id` boundary to domain tables, and do not scope queries by who created a row. Access is by role only.
+- Do not add open signup, a waitlist, or any switch that bypasses the invite token.
+- Do not add Playwright or any browser test. Keep logic in pure modules and unit test it.
+- Do not replace the WebSocket process with polling or server-sent events, and do not target serverless hosting.
+- Do not add a dark mode, web fonts, raw colour values, phone layouts or an i18n library.
+- Do not add a dependency or third-party script (a map or tile provider, for example) without recording why in `DECISIONS.md`.
+- Do not edit an existing migration under `drizzle/`, weaken a check or hook, or use `console.*`.
+- Do not work around a decision. If the MVP seems to need one changed, use the `revisit-decision` skill.
 
 ## Done when
 
-- `npm run check` passes in full with no check skipped or weakened. The Stop hook only warns, so a red check at the end of a turn is the next task, not a finish line. `check:image` needs a running Docker daemon.
-- Every step above has its verification met, and the tests it names exist and pass.
-- A clean `docker compose up` supports this walkthrough:
-  1. An admin issues an invite and a new user signs up with the link.
-  2. The user creates a driver and a job, then assigns the job.
-  3. An API call with an API key moves the job to `en_route`, and the card moves on the open board without a refresh.
-  4. The job is marked delivered.
-  5. The CSV export contains the job.
-  6. The audit log shows every one of those changes.
-- `DECISIONS.md` records the reason for any dependency added along the way, and no recorded decision has been worked around.
+- `npm run check` passes in full, with no check skipped or weakened.
+- Using the compose stack, an invited user can sign in, create a job, assign a driver and move the job to `delivered`, and a second signed-in browser shows each change without a refresh.
+- The audit log view shows every one of those mutations with its actor.
+- A job created through `POST /api/v1/jobs` with an API key appears live on the board.
+- An admin can download a CSV export of jobs.

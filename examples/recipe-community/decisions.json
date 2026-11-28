@@ -4,9 +4,14 @@
   "idea": "a community site where home cooks publish recipes and others save and rate them",
   "depth": "thorough",
   "model": "claude-code",
-  "createdAt": "2026-11-27",
+  "createdAt": "2026-11-28",
   "skippedDomains": [],
   "decisions": [
+    {
+      "id": "pm.audience",
+      "value": "public",
+      "status": "answered"
+    },
     {
       "id": "pm.pricing",
       "value": "free",

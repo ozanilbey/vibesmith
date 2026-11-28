@@ -112,3 +112,31 @@ describe("transactions work on better-sqlite3 (F18)", () => {
     expect(await read("moderation")).toMatch(/runAll\(/);
   });
 });
+
+describe("tenancy for internal tools and public content (F5)", () => {
+  it("the single-user scope offers a sanctioned public read and its isolation test covers it", async () => {
+    const scope = await read("user-scope");
+    expect(scope).toMatch(/export function withPublic</);
+    expect(scope).toMatch(/export function publicWhere</);
+    const test = await read("test-user-isolation");
+    expect(test).toMatch(/withPublic\(/);
+    expect(test).toMatch(/is_public/);
+  });
+
+  it("the shared-workspace scope resolves the signed-in user and scopes nothing by row", async () => {
+    const scope = await read("shared-scope");
+    expect(scope).toMatch(/export async function requireUser\(/);
+    expect(scope).toMatch(/export class UnauthorizedError/);
+    expect(scope).not.toMatch(/withOwner|withTenant|organisationId|userId: Column/);
+  });
+
+  it("every tenancy module names its scope kind and the export guard honours a shared workspace", async () => {
+    for (const [key, kind] of [["tenant-scope", "teams"], ["user-scope", "single"], ["shared-scope", "shared"]] as const) {
+      expect(await read(key), key).toContain(`export const scope: TenancyScope = "${kind}";`);
+    }
+    const exportCsv = await read("export-csv");
+    expect(exportCsv).toMatch(/import \{ scope \} from "@\/lib\/tenant";/);
+    expect(exportCsv).toMatch(/scope === "shared"/);
+    expect(await read("test-export-isolation")).toMatch(/scope === "shared"/);
+  });
+});

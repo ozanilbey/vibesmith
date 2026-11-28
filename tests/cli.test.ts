@@ -18,7 +18,7 @@ afterAll(() => rm(dir, { recursive: true, force: true }));
 describe("create-claude-app --yes --offline", () => {
   it("writes the aggregates", async () => {
     const decisions = JSON.parse(await readFile(join(dir, "demo/decisions.json"), "utf8"));
-    expect(decisions.decisions).toHaveLength(38);
+    expect(decisions.decisions).toHaveLength(39);
     expect(decisions.model).toBe("offline");
     const md = await readFile(join(dir, "demo/DECISIONS.md"), "utf8");
     expect(md).toContain("## Product management");

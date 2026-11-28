@@ -34,7 +34,7 @@ domain are shown as already decided, with the source, and are not asked again.
 
 ```yaml
 - id: pe.rendering                 # <domain-prefix>.<slug>, unique across the bank
-  topic: search                    # short noun shown on the domain multiselect (max 24 chars)
+  topic: SEO                       # short noun shown on the domain multiselect (max 24 chars)
   prompt: Should people find your public pages through Google?
   why: >
     One or two sentences for the engineer, shown under the prompt. Technical, honest.
@@ -83,7 +83,9 @@ domains shrink when earlier ones were answered.
 has, and the values differ, the engine records a conflict in `DECISIONS.md` and keeps the
 engineer's explicit answer, unless the earlier value is in `accepts`: a stronger answer than the
 implied one (fine-grained permissions where teams need roles) is then simply kept. Implied answers
-are recorded as `implied by <id>`.
+are recorded as `implied by <id>`. An implication into a question whose `requires` is already
+unmet is skipped, and an implied answer whose gate a later answer rules out becomes
+`not applicable`, together with what it implied in turn, as if the gate had been decided first.
 
 `suppress` lets one answer drop what other answers would add. The engine gathers every chosen
 option's `suppress` before it applies any action, so a late domain can veto an early one. Each

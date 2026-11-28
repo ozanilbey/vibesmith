@@ -3,6 +3,7 @@
 // owner predicate. Nothing here needs a database; the query is a stub with toSQL().
 import { describe, expect, it } from "vitest";
 import { assertScoped, csvLine, escapeCsv, streamCsv, UnscopedQueryError } from "../../lib/export";
+import { scope } from "../../lib/tenant";
 
 async function* rows(items: Record<string, unknown>[]) {
   for (const item of items) yield item;
@@ -56,7 +57,9 @@ describe("assertScoped", () => {
     ).not.toThrow();
   });
 
-  it("refuses a query that walks around tenancy", () => {
-    expect(() => assertScoped(query('select * from "projects"'))).toThrow(UnscopedQueryError);
+  it("refuses a query that walks around tenancy, unless the workspace is shared by decision", () => {
+    const unscoped = () => assertScoped(query('select * from "projects"'));
+    if (scope === "shared") expect(unscoped).not.toThrow();
+    else expect(unscoped).toThrow(UnscopedQueryError);
   });
 });
