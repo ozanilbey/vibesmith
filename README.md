@@ -50,7 +50,10 @@ MCP servers, and the one async transaction left for SQLite was removed. On 2026-
 gained the two design changes the review asked for (F5, F6): a "who is this for" question whose
 team and just-me answers imply the internal-tool and personal-tool decisions, an internal pricing
 answer, a shared-workspace tenancy answer, a sanctioned public read for single-user tenancy, and
-labels that no longer assume a SaaS (`docs/decisions.md` D18).
+labels that no longer assume a SaaS (`docs/decisions.md` D18). The same day the Stop hook stopped
+running the whole check suite at every turn end: checks that need a browser, a container or the
+network are marked slow in the bank and run in `npm run check` and CI, while the hook runs
+`npm run check:fast` (D19).
 
 ```bash
 npm install

@@ -147,7 +147,8 @@ describe("renderers", () => {
     const run = finalize(bank, createRun(bank));
     const scripts = checkScripts(buildPlan(bank, run));
     expect(scripts["check:types"]).toBe("tsc --noEmit");
-    expect(scripts.check).toContain("npm run check:types");
+    expect(scripts["check:fast"]).toContain("npm run check:types");
+    expect(scripts.check).toContain("npm run check:fast");
   });
 
   it("CLAUDE.md groups rules by domain, imports AGENTS.md and lists hooks and denials", () => {
@@ -238,7 +239,8 @@ describe("materialize", () => {
     expect(top).toContain("decisions.json");
     expect(top).toContain("package.json");
     const pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-    expect(pkg.scripts.check).toContain("check:types");
+    expect(pkg.scripts["check:fast"]).toContain("check:types");
+    expect(pkg.scripts.check).toContain("check:fast");
     expect(pkg.dependencies.zod).toBe("latest");
     expect(result.written).toContain("lib/env.ts");
     // Templates are authored progressively; whatever is missing must be listed, never silently skipped.
@@ -286,5 +288,52 @@ describe("internal tools (F5, F6)", () => {
     finalize(bank, run);
     const without = buildPlan(bank, run);
     expect([...without.rules.values()].flat().some((r) => /rate limited/.test(r))).toBe(false);
+  });
+});
+
+describe("slow checks and the fast aggregate (F8)", () => {
+  it("browser, container and network checks are marked slow; the rest are not", () => {
+    const run = createRun(bank);
+    answer(bank, run, "do.testing", "unit-e2e");
+    answer(bank, run, "do.hosting", "docker");
+    finalize(bank, run);
+    const plan = buildPlan(bank, run);
+    expect(plan.checks.get("e2e")?.slow).toBe(true);
+    expect(plan.checks.get("image")?.slow).toBe(true);
+    expect(plan.checks.get("audit")?.slow).toBe(true);
+    expect(plan.checks.get("types")?.slow).toBeFalsy();
+    expect(plan.checks.get("unit")?.slow).toBeFalsy();
+  });
+
+  it("check:fast runs everything but the slow checks, and check runs check:fast then the slow ones", () => {
+    const run = createRun(bank);
+    answer(bank, run, "do.testing", "unit-e2e");
+    answer(bank, run, "do.hosting", "docker");
+    finalize(bank, run);
+    const scripts = checkScripts(buildPlan(bank, run));
+    expect(scripts["check:fast"]).toContain("npm run check:types");
+    expect(scripts["check:fast"]).not.toMatch(/check:(e2e|image|audit)( |$)/);
+    expect(scripts.check).toMatch(/^npm run check:fast && /);
+    expect(scripts.check).toContain("npm run check:e2e");
+    expect(scripts.check).toContain("npm run check:image");
+    expect(scripts.check).toContain("npm run check:audit");
+    expect(scripts.check).not.toContain("npm run check:types");
+  });
+
+  it("with no slow checks, check is just check:fast", () => {
+    const plan = { checks: new Map([["types", { name: "types", command: "tsc --noEmit", stage: "both" }]]) } as unknown as Parameters<typeof checkScripts>[0];
+    const scripts = checkScripts(plan);
+    expect(scripts["check:fast"]).toBe("npm run check:types");
+    expect(scripts.check).toBe("npm run check:fast");
+  });
+
+  it("CLAUDE.md says which checks the Stop hook leaves to npm run check and CI", () => {
+    const run = createRun(bank);
+    answer(bank, run, "do.testing", "unit-e2e");
+    finalize(bank, run);
+    const md = renderClaudeMd(buildPlan(bank, run));
+    expect(md).toContain("`npm run check:fast`");
+    expect(md).toMatch(/- `check:e2e`: `playwright test` \(slow/);
+    expect(md).toMatch(/- `check:types`: `tsc --noEmit`\n/);
   });
 });

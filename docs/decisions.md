@@ -117,6 +117,7 @@ failure shows in the transcript and the turn ends. **Why:** the learnings asked 
 is the cautious-engineer answer and so is recommended, while the safe minimum when skipped is the
 one that cannot trap anyone, so `warn` is the default. **Changes if:** the full check is too slow
 to run on every turn end in practice; then the hook runs only the fast checks and CI runs the rest.
+It was (D19).
 
 ## D11. The revisit skill replays `--answers` instead of editing in place (2026-11-10)
 
@@ -233,10 +234,27 @@ whatever `ad.roles` decides); SSO; a `me` answer that also skips the devops ques
 if:** a fourth audience appears (a client's project, an open-source library), which is one more
 option here.
 
+## D19. The Stop hook runs the fast checks; a check that needs a browser, a container or the network is marked `slow` (2026-11-28)
+
+A check may carry `slow: true`. The engine writes `check:fast`, every check without the mark, and
+`check` as `npm run check:fast && <the slow ones>`, so `npm run check` and CI still mean everything
+while both Stop hooks run `check:fast` (falling back to `check` where there is no `check:fast`).
+`CLAUDE.md` says which checks are slow and that done still means all of them pass; the CI coverage
+script follows `npm run <script>` references, so a check reached through `check:fast` counts as
+covered; the validator rejects a `playwright`, `storybook build`, `docker` or `npm audit` command
+that is not marked slow. Eleven checks are marked: the five Playwright suites, the Storybook
+build, the Docker image and `npm audit`. **Why:** the replayed use cases put between ten and
+twenty-seven checks behind every turn end, among them five browser suites, a Storybook build, a
+Docker build that did not finish in ten minutes, and `npm audit` on the network
+(`examples/README.md`, F8). A gate the agent waits minutes for on every turn is a gate it learns
+to resent; one that answers in seconds is one it keeps. **Not built:** a time budget in the hook;
+running the slow checks in the background; a per-project override of what counts as slow (that
+is a bank change, as the check is). **Changes if:** a fast check turns out slow in practice,
+which is one `slow: true` in the bank; or Claude Code gains a Stop hook timeout that makes the
+distinction moot.
+
 ## Open questions
 
-- Whether the Stop hook should skip the slow checks (Storybook build, Playwright) and leave them
-  to CI. Today it runs `npm run check` whole.
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`
   already points at `DECISIONS.md`; not needed yet.
 - A matrix run over option combinations (SQLite with paid pricing, the non-default token

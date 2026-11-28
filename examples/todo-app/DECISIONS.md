@@ -342,8 +342,8 @@ Summary: 25 answered, 1 implied, 0 defaulted, 13 not applicable.
 
 - Decision: `block` (answered)
 - No, keep working until the checks pass. Verifier: blocked.
-- Consequence: A Stop hook runs `npm run check` and refuses to end the turn while it fails, feeding the output back to the agent. Slow checks make every turn end slower; that is the price.
-- Why it was asked: An agent declares victory with a red check more often than you would think. A Stop hook runs `npm run check` when the agent wants to end its turn. Blocking means it cannot stop until the checks pass (Claude Code gives up after eight refusals); warning means you see the failure but the turn ends.
+- Consequence: A Stop hook runs `npm run check:fast` and refuses to end the turn while it fails, feeding the output back to the agent. Browser, container and network checks are left to `npm run check` and CI, so a turn end costs seconds, not a Playwright run.
+- Why it was asked: An agent declares victory with a red check more often than you would think. A Stop hook runs the fast checks (`npm run check:fast`: everything in `npm run check` that needs no browser, container runtime or network) when the agent wants to end its turn; the slow ones stay in `npm run check` and CI. Blocking means it cannot stop until the fast checks pass (Claude Code gives up after eight refusals); warning means you see the failure but the turn ends.
 
 ### do.testing: testing
 

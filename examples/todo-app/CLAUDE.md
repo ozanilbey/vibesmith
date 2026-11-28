@@ -51,19 +51,19 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 ## DevOps
 
 - There is no CI by decision. Run `npm run check` before every push; nothing else will.
-- A turn cannot end while `npm run check` fails; the Stop hook refuses it. Fix the failure, never the check.
+- A turn cannot end while `npm run check:fast` fails; the Stop hook refuses it. Fix the failure, never the check. The checks marked slow run in `npm run check` and CI, and done means all of them pass.
 - Browser tests are out of scope by decision. Keep logic out of components so it can be unit tested.
 
 ## Checks
 
-`npm run check` runs all of these. A failing check means the task is not done.
+`npm run check` runs all of these. A failing check means the task is not done. `npm run check:fast` runs the ones not marked slow; the Stop hook runs that, and CI runs everything.
 
 - `check:types`: `tsc --noEmit`
 - `check:lint`: `eslint . --max-warnings 0`
 - `check:format`: `prettier --check .`
 - `check:unit`: `vitest run`
 - `check:secrets`: `secretlint "**/*"`
-- `check:audit`: `npm audit --audit-level=high`
+- `check:audit`: `npm audit --audit-level=high` (slow: `npm run check` and CI only)
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
 - `check:soft-delete`: `vitest run tests/soft-delete`
 - `check:tokens`: `node scripts/check-raw-colours.mjs`

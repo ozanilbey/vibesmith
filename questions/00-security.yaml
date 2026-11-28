@@ -66,6 +66,7 @@ checks:
   - name: audit
     command: npm audit --audit-level=high
     stage: ci
+    slow: true
   - name: client-bundle
     command: vitest run tests/security/client-bundle.test.ts
     stage: ci

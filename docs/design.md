@@ -61,7 +61,7 @@ However many questions the engineer answers, the tool decides everything. A skip
 takes its `default`, which is the safe minimum, not necessarily the recommended answer. Safe
 minimum means the cheapest choice that is painless to upgrade later and painful to retrofit if
 absent. Skipping administration still adds a role column and an audit log table. Skipping devops
-still adds a lint-and-typecheck CI workflow and a Stop hook that warns when checks fail.
+still adds a lint-and-typecheck CI workflow and a Stop hook that warns when the fast checks fail.
 
 Defaulted decisions are recorded in `DECISIONS.md` as `defaulted, not asked`, so they are
 visible and revisitable. See `docs/defaults.md`.
@@ -74,8 +74,10 @@ visible and revisitable. See `docs/defaults.md`.
 3. `CLAUDE.md`: the rules file Claude Code loads on every session. Short, imperative, one line
    per rule, grouped by domain, with the checks, hooks and denials listed. `AGENTS.md` is a
    pointer to it for other agents, with create-next-app's own framework notes kept below.
-4. Checks wired as npm scripts under `check:*`, with `npm run check` running them all, and a
-   GitHub Actions workflow that runs `npm run check` when devops asks for CI.
+4. Checks wired as npm scripts under `check:*`, with `npm run check:fast` running the ones that
+   need no browser, container runtime or network, `npm run check` running those and then the slow
+   ones, and a GitHub Actions workflow that runs `npm run check` when devops asks for CI. The
+   Stop hook runs `check:fast`.
 5. `.claude/settings.json` with hooks and permission denials, `.claude/hooks/*.sh` scripts, and
    the `.claude/skills/revisit-decision` skill. See `docs/claude-code.md`.
 6. `BUILD_PROMPT.md`: the MVP build prompt, written by Claude from `DECISIONS.md` and the

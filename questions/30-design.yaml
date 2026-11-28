@@ -236,6 +236,7 @@ questions:
             name: a11y
             command: playwright test tests/a11y
             stage: ci
+            slow: true
           - type: add_rule
             text: Interactive elements are <button> or <a>, never a div with onClick. Every image has alt text or is marked decorative. The a11y check runs axe on every public page.
       - value: best-effort
@@ -276,6 +277,7 @@ questions:
             name: responsive
             command: playwright test tests/responsive
             stage: ci
+            slow: true
           - type: add_rule
             text: Style for the smallest viewport first and add breakpoints upward. No horizontal scroll at 375px; the responsive check fails on it.
       - value: desktop
@@ -322,6 +324,7 @@ questions:
             name: storybook
             command: storybook build --quiet
             stage: ci
+            slow: true
           - type: add_rule
             text: Every component under components/ui has a story. A new primitive without a story is not done.
       - value: none

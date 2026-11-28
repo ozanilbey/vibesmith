@@ -566,7 +566,7 @@ Default when skipped: `none`.
 
 **When Claude Code thinks it is done, should it be allowed to stop while a check fails?**
 
-An agent declares victory with a red check more often than you would think. A Stop hook runs `npm run check` when the agent wants to end its turn. Blocking means it cannot stop until the checks pass (Claude Code gives up after eight refusals); warning means you see the failure but the turn ends.
+An agent declares victory with a red check more often than you would think. A Stop hook runs the fast checks (`npm run check:fast`: everything in `npm run check` that needs no browser, container runtime or network) when the agent wants to end its turn; the slow ones stay in `npm run check` and CI. Blocking means it cannot stop until the fast checks pass (Claude Code gives up after eight refusals); warning means you see the failure but the turn ends.
 
 Default when skipped: `warn`.
 

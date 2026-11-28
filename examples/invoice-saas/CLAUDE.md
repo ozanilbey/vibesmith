@@ -77,40 +77,40 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - Migrations run on deploy. Every migration must work with the previous app version still running: add columns before using them, drop them one release after you stop. Existing files under drizzle/ are applied migrations; a hook refuses edits to them. Fix forward with a new migration.
 - Log through lib/log.ts with structured fields. console.* is a lint error. Errors that reach a boundary are reported to Sentry with the request id.
 - Do not bypass the pre-commit hook with --no-verify; a hook refuses it. If a check is wrong, fix the check.
-- A turn cannot end while `npm run check` fails; the Stop hook refuses it. Fix the failure, never the check.
+- A turn cannot end while `npm run check:fast` fails; the Stop hook refuses it. Fix the failure, never the check. The checks marked slow run in `npm run check` and CI, and done means all of them pass.
 - Every user-facing flow named in DECISIONS.md has a Playwright test. A feature without one is not done.
 
 ## Checks
 
-`npm run check` runs all of these. A failing check means the task is not done.
+`npm run check` runs all of these. A failing check means the task is not done. `npm run check:fast` runs the ones not marked slow; the Stop hook runs that, and CI runs everything.
 
 - `check:types`: `tsc --noEmit`
 - `check:lint`: `eslint . --max-warnings 0`
 - `check:format`: `prettier --check .`
 - `check:unit`: `vitest run`
 - `check:secrets`: `secretlint "**/*"`
-- `check:audit`: `npm audit --audit-level=high`
+- `check:audit`: `npm audit --audit-level=high` (slow: `npm run check` and CI only)
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
 - `check:billing`: `vitest run tests/billing`
 - `check:privacy`: `vitest run tests/privacy`
 - `check:authz`: `vitest run tests/authz`
 - `check:audit-log`: `vitest run tests/audit`
-- `check:admin`: `playwright test tests/admin`
+- `check:admin`: `playwright test tests/admin` (slow: `npm run check` and CI only)
 - `check:impersonation`: `vitest run tests/impersonation`
 - `check:export`: `vitest run tests/export`
 - `check:soft-delete`: `vitest run tests/soft-delete`
 - `check:tokens`: `node scripts/check-raw-colours.mjs`
 - `check:tokens-current`: `npm run tokens && git diff --exit-code app/tokens.css`
-- `check:a11y`: `playwright test tests/a11y`
-- `check:responsive`: `playwright test tests/responsive`
-- `check:storybook`: `storybook build --quiet`
-- `check:auth`: `playwright test tests/auth`
+- `check:a11y`: `playwright test tests/a11y` (slow: `npm run check` and CI only)
+- `check:responsive`: `playwright test tests/responsive` (slow: `npm run check` and CI only)
+- `check:storybook`: `storybook build --quiet` (slow: `npm run check` and CI only)
+- `check:auth`: `playwright test tests/auth` (slow: `npm run check` and CI only)
 - `check:tenancy`: `vitest run tests/tenancy`
 - `check:migrations`: `drizzle-kit check`
 - `check:uploads`: `vitest run tests/uploads`
 - `check:openapi`: `npm run api:docs && redocly lint public/openapi.json && git diff --exit-code public/openapi.json`
 - `check:ci-config`: `node scripts/check-ci-covers-checks.mjs`
-- `check:e2e`: `playwright test`
+- `check:e2e`: `playwright test` (slow: `npm run check` and CI only)
 
 ## Hooks and denials
 

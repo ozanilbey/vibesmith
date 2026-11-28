@@ -181,6 +181,7 @@ questions:
             name: admin
             command: playwright test tests/admin
             stage: ci
+            slow: true
           - type: add_rule
             text: Admin pages live under app/(admin). The layout checks authorize(user, "admin.access") on the server; a page there never does its own gating.
           - type: add_rule

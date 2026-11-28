@@ -115,3 +115,50 @@ describe("hook-protect-gates", () => {
     expect(r.status).toBe(0);
   });
 });
+
+// The Stop hooks run `npm run check:fast`, not the whole `npm run check`: browser, container and
+// network checks are for CI and for "done", not for every turn end (examples/README.md, F8).
+describe("hook-stop-check and hook-stop-check-warn run the fast checks (F8)", () => {
+  let stopDir: string;
+  const stopHooks = ["hook-stop-check", "hook-stop-check-warn"];
+  const scripts = async (s: Record<string, string>) => writeFile(join(stopDir, "package.json"), JSON.stringify({ name: "x", scripts: s }));
+  const stop = (hook: string) => {
+    const r = spawnSync(join(stopDir, `.claude/hooks/${hook}.sh`), { input: "{}", env: { ...process.env, CLAUDE_PROJECT_DIR: stopDir }, encoding: "utf8" });
+    return { code: r.status ?? -1, stderr: r.stderr };
+  };
+
+  beforeAll(async () => {
+    stopDir = await mkdtemp(join(tmpdir(), "cca-stop-"));
+    await mkdir(join(stopDir, ".claude/hooks"), { recursive: true });
+    await mkdir(join(stopDir, "node_modules"), { recursive: true });
+    for (const h of stopHooks) {
+      const path = join(stopDir, `.claude/hooks/${h}.sh`);
+      await writeFile(path, await renderTemplate(h, { name: "x", idea: "y" }));
+      await chmod(path, 0o755);
+    }
+  });
+  afterAll(() => rm(stopDir, { recursive: true, force: true }));
+
+  it("lets the turn end when the fast checks pass even though a slow check in npm run check fails", async () => {
+    await scripts({ "check:fast": "exit 0", check: "npm run check:fast && exit 1" });
+    expect(stop("hook-stop-check").code).toBe(0);
+    expect(stop("hook-stop-check-warn").code).toBe(0);
+  });
+
+  it("refuses (block) or warns (warn) when a fast check fails, naming check:fast", async () => {
+    await scripts({ "check:fast": "exit 1", check: "npm run check:fast" });
+    const block = stop("hook-stop-check");
+    expect(block.code).toBe(2);
+    expect(block.stderr).toContain("check:fast");
+    const warn = stop("hook-stop-check-warn");
+    expect(warn.code).toBe(1);
+    expect(warn.stderr).toContain("check:fast");
+  });
+
+  it("falls back to npm run check when there is no check:fast script", async () => {
+    await scripts({ check: "exit 1" });
+    expect(stop("hook-stop-check").code).toBe(2);
+    await scripts({ check: "exit 0" });
+    expect(stop("hook-stop-check").code).toBe(0);
+  });
+});

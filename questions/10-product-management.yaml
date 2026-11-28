@@ -359,6 +359,7 @@ questions:
             name: auth
             command: playwright test tests/auth
             stage: ci
+            slow: true
           - type: add_rule
             text: Signup requires a valid single-use invite token checked on the server in the signup action. Do not add an environment flag that disables the check.
       - value: waitlist
@@ -390,6 +391,7 @@ questions:
             name: auth
             command: playwright test tests/auth
             stage: ci
+            slow: true
           - type: add_rule
             text: Waitlist entries become accounts only through an invite issued from the admin UI. Signup without a valid invite is refused on the server.
 

@@ -69,19 +69,19 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - The app ships as a container. Anything the app needs at runtime is in the Dockerfile or compose file, never installed by hand on a server.
 - Migrations run on deploy. Every migration must work with the previous app version still running: add columns before using them, drop them one release after you stop. Existing files under drizzle/ are applied migrations; a hook refuses edits to them. Fix forward with a new migration.
 - Log through lib/log.ts with structured fields. console.* is a lint error.
-- The Stop hook runs `npm run check` when a turn ends and shows what fails. Treat that output as the next task.
+- The Stop hook runs `npm run check:fast` when a turn ends and shows what fails. Treat that output as the next task. The checks marked slow run in `npm run check` and CI.
 - Browser tests are out of scope by decision. Keep logic out of components so it can be unit tested.
 
 ## Checks
 
-`npm run check` runs all of these. A failing check means the task is not done.
+`npm run check` runs all of these. A failing check means the task is not done. `npm run check:fast` runs the ones not marked slow; the Stop hook runs that, and CI runs everything.
 
 - `check:types`: `tsc --noEmit`
 - `check:lint`: `eslint . --max-warnings 0`
 - `check:format`: `prettier --check .`
 - `check:unit`: `vitest run`
 - `check:secrets`: `secretlint "**/*"`
-- `check:audit`: `npm audit --audit-level=high`
+- `check:audit`: `npm audit --audit-level=high` (slow: `npm run check` and CI only)
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
 - `check:authz`: `vitest run tests/authz`
 - `check:audit-log`: `vitest run tests/audit`
@@ -90,7 +90,7 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - `check:migrations`: `drizzle-kit check`
 - `check:openapi`: `npm run api:docs && redocly lint public/openapi.json && git diff --exit-code public/openapi.json`
 - `check:ci-config`: `node scripts/check-ci-covers-checks.mjs`
-- `check:image`: `docker build -t app:check .`
+- `check:image`: `docker build -t app:check .` (slow: `npm run check` and CI only)
 
 ## Hooks and denials
 

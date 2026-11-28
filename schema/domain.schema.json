@@ -473,6 +473,10 @@
             "precommit",
             "both"
           ]
+        },
+        "slow": {
+          "description": "Needs a browser, a container runtime or the network. Runs in `npm run check` and CI; the Stop hook and `check:fast` leave it out.",
+          "type": "boolean"
         }
       }
     },
@@ -503,6 +507,10 @@
             "precommit",
             "both"
           ]
+        },
+        "slow": {
+          "description": "Needs a browser, a container runtime or the network. Runs in `npm run check` and CI; the Stop hook and `check:fast` leave it out.",
+          "type": "boolean"
         }
       }
     },

@@ -195,7 +195,7 @@ function applyAction(ctx: Ctx, action: Action, owner: string, domainTitle: strin
       addRule(plan, domainTitle, action.text);
       return;
     case "add_check":
-      addCheck(ctx, { name: action.name, command: action.command, stage: action.stage }, owner);
+      addCheck(ctx, { name: action.name, command: action.command, stage: action.stage, slow: action.slow }, owner);
       return;
     case "add_env":
       plan.env.set(action.name, { name: action.name, example: action.example, secret: action.secret });

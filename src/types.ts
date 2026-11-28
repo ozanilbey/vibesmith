@@ -10,7 +10,7 @@ export type Action =
   | { type: "add_dependency"; packages: string[]; dev?: boolean }
   | { type: "add_script"; name: string; command: string }
   | { type: "add_rule"; text: string }
-  | { type: "add_check"; name: string; command: string; stage: Stage }
+  | { type: "add_check"; name: string; command: string; stage: Stage; slow?: boolean }
   | { type: "add_env"; name: string; example: string; secret: boolean }
   | { type: "record_note"; text: string }
   | { type: "add_hook"; event: HookEvent; matcher: string; script: string; blocks: boolean }
@@ -51,6 +51,8 @@ export interface Check {
   name: string;
   command: string;
   stage: Stage;
+  /** Needs a browser, a container runtime or the network: in `npm run check` and CI, not in `check:fast` or the Stop hook. */
+  slow?: boolean;
 }
 
 export interface EnvVar {

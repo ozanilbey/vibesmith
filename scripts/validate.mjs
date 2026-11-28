@@ -111,6 +111,10 @@ for (const { file, owner, action } of everyCheck()) {
   const prev = checks.get(action.name);
   if (prev && prev !== action.command) problem(file, `${owner} check "${action.name}" has a different command than an earlier use (${prev})`);
   checks.set(action.name, action.command);
+  // A browser, a container build or the network has no place at a turn end: such a check must be
+  // marked slow so the Stop hook leaves it to `npm run check` and CI (docs/decisions.md D19).
+  if (/\b(playwright|storybook build|docker|npm audit)\b/.test(action.command) && action.slow !== true)
+    problem(file, `${owner} check "${action.name}" (${action.command}) needs a browser, a container or the network and is not marked slow: true`);
 }
 
 const questionCount = order.length;

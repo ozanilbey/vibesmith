@@ -41,8 +41,10 @@ Playwright, which is right for `do.testing=unit-e2e`. No contradiction with any 
 
 - **The npm audit gate was gone (F2, fixed).** `check:audit` is `npm audit` again and the
   audit-log test is `check:audit-log`.
-- **The blocking Stop hook builds a Docker image every turn (F8).** `check:image` is
-  `docker build -t app:check .`, plus three Playwright suites and `check:e2e`; 24 checks in all.
+- **The blocking Stop hook built a Docker image every turn (F8, fixed).** `check:image` is
+  `docker build -t app:check .`, plus four Playwright suites and `check:e2e`; 24 checks in all.
+  Seventh run: those 6, with `npm audit`, are marked slow; the hook runs the other 17 as
+  `check:fast` (`docs/decisions.md` D19).
 - **Two audiences, one signup answer (bank gap).** Staff are invited; patients book. The bank
   can only say "invite", so a patient-facing booking flow has to be a guest flow, which the
   model-written prompt worked out and the template could not.

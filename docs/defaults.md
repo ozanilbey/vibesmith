@@ -71,7 +71,7 @@ Multiselect: *Which architecture decisions do you want to handle now?* Topics le
 
 ## DevOps
 
-Multiselect: *Which delivery and operations decisions do you want to handle now?* Topics left unticked take the defaults below. Skip all means: Safe minimums applied: a GitHub Actions workflow that runs `npm run check` on every push, no hosting config, migrations run manually, structured console logging, no pre-commit hooks, a Stop hook that warns when `npm run check` fails, unit tests only, no dependency bot.
+Multiselect: *Which delivery and operations decisions do you want to handle now?* Topics left unticked take the defaults below. Skip all means: Safe minimums applied: a GitHub Actions workflow that runs `npm run check` on every push, no hosting config, migrations run manually, structured console logging, no pre-commit hooks, a Stop hook that warns when the fast checks fail, unit tests only, no dependency bot.
 
 | Topic | Question | Default | Verifier | What it does |
 | --- | --- | --- | --- | --- |
@@ -81,6 +81,6 @@ Multiselect: *Which delivery and operations decisions do you want to handle now?
 | migrations | `do.migrations` | `manual` (recommended: `on-deploy`) | advisory | Migrations run via `npm run db:migrate` by a person. Documented in DECISIONS.md. Only when `pe.database` is one of `postgres`. |
 | observability | `do.observability` | `structured-logs` (recommended: `sentry`) | gate | pino JSON logs and the console ban. Errors are found by reading logs. |
 | pre-commit | `do.precommit` | `none` (recommended: `husky`) | advisory | Nothing runs locally unless invoked. |
-| stop check | `do.stop-check` | `warn` (recommended: `block`) | advisory | The same Stop hook runs `npm run check` and prints the failure as a warning in the transcript. The turn ends; a person decides what to do. |
+| stop check | `do.stop-check` | `warn` (recommended: `block`) | advisory | The same Stop hook runs `npm run check:fast` and prints the failure as a warning in the transcript. The turn ends; a person decides what to do. |
 | testing | `do.testing` | `unit` (recommended: `unit-e2e`) | advisory | Vitest only, no Playwright. The browser tests other answers would add (their *.spec.ts files, `playwright test` checks and Playwright packages) are not generated; each is recorded as a note on the decision that wanted it, which then holds as advisory. |
 | dependency updates | `do.dependencies` | `none` (recommended: `renovate`) | advisory | Updates are manual. The audit check still fails on known high vulnerabilities. |

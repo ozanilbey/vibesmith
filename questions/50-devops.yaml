@@ -11,7 +11,7 @@ gate:
   skip_note: >
     Safe minimums applied: a GitHub Actions workflow that runs `npm run check` on every push,
     no hosting config, migrations run manually, structured console logging, no pre-commit hooks,
-    a Stop hook that warns when `npm run check` fails, unit tests only, no dependency bot.
+    a Stop hook that warns when the fast checks fail, unit tests only, no dependency bot.
 
 questions:
   - id: do.ci
@@ -107,6 +107,7 @@ questions:
             name: image
             command: docker build -t app:check .
             stage: ci
+            slow: true
           - type: add_rule
             text: The app ships as a container. Anything the app needs at runtime is in the Dockerfile or compose file, never installed by hand on a server.
       - value: none
@@ -322,9 +323,11 @@ questions:
     prompt: When Claude Code thinks it is done, should it be allowed to stop while a check fails?
     why: >
       An agent declares victory with a red check more often than you would think. A Stop hook
-      runs `npm run check` when the agent wants to end its turn. Blocking means it cannot stop
-      until the checks pass (Claude Code gives up after eight refusals); warning means you see the
-      failure but the turn ends.
+      runs the fast checks (`npm run check:fast`: everything in `npm run check` that needs no
+      browser, container runtime or network) when the agent wants to end its turn; the slow ones
+      stay in `npm run check` and CI. Blocking means it cannot stop until the fast checks pass
+      (Claude Code gives up after eight refusals); warning means you see the failure but the turn
+      ends.
     phrase_hint: Keep as is.
     default: warn
     options:
@@ -332,8 +335,9 @@ questions:
         label: No, keep working until the checks pass
         recommended: true
         consequence: >
-          A Stop hook runs `npm run check` and refuses to end the turn while it fails, feeding the
-          output back to the agent. Slow checks make every turn end slower; that is the price.
+          A Stop hook runs `npm run check:fast` and refuses to end the turn while it fails, feeding
+          the output back to the agent. Browser, container and network checks are left to
+          `npm run check` and CI, so a turn end costs seconds, not a Playwright run.
         verifier: blocked
         actions:
           - type: add_hook
@@ -342,11 +346,11 @@ questions:
             script: hook-stop-check
             blocks: true
           - type: add_rule
-            text: A turn cannot end while `npm run check` fails; the Stop hook refuses it. Fix the failure, never the check.
+            text: A turn cannot end while `npm run check:fast` fails; the Stop hook refuses it. Fix the failure, never the check. The checks marked slow run in `npm run check` and CI, and done means all of them pass.
       - value: warn
         label: Yes, but show me the failing check
         consequence: >
-          The same Stop hook runs `npm run check` and prints the failure as a warning in the
+          The same Stop hook runs `npm run check:fast` and prints the failure as a warning in the
           transcript. The turn ends; a person decides what to do.
         verifier: advisory
         actions:
@@ -356,7 +360,7 @@ questions:
             script: hook-stop-check-warn
             blocks: false
           - type: add_rule
-            text: The Stop hook runs `npm run check` when a turn ends and shows what fails. Treat that output as the next task.
+            text: The Stop hook runs `npm run check:fast` when a turn ends and shows what fails. Treat that output as the next task. The checks marked slow run in `npm run check` and CI.
 
   - id: do.testing
     topic: testing
@@ -388,6 +392,7 @@ questions:
             name: e2e
             command: playwright test
             stage: ci
+            slow: true
           - type: add_rule
             text: Every user-facing flow named in DECISIONS.md has a Playwright test. A feature without one is not done.
       - value: unit

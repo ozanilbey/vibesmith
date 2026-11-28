@@ -126,6 +126,8 @@ Actions are the only way an answer touches the project. The set is closed; see
   name: tenancy                    # becomes `check:tenancy` and a CI step
   command: vitest run tests/tenancy
   stage: ci                        # ci | precommit | both
+  slow: true                       # optional: needs a browser, a container runtime or the network;
+                                   # in `npm run check` and CI, not in `check:fast` or the Stop hook
 
 - type: add_env
   name: DATABASE_URL

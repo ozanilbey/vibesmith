@@ -41,10 +41,11 @@ contradicts no decision and invents no feature a decision ruled out.
   `vitest run tests/audit`, because the always-on `npm audit` check and the `ad.audit=log` check
   shared the name and the plan kept the last one, with no conflict recorded. Second run:
   `check:audit` is `npm audit --audit-level=high` and the audit-log test is `check:audit-log`.
-- **The blocking Stop hook runs 27 checks (F8).** Five Playwright suites (`auth`, `admin`,
+- **The blocking Stop hook ran 27 checks (F8, fixed).** Five Playwright suites (`auth`, `admin`,
   `a11y`, `responsive`, `e2e`), a Storybook build, an OpenAPI regenerate-and-lint, and
-  `tokens-current`. Every turn end pays for all of it. This is the open question in
-  `docs/decisions.md` D10, now with a number.
+  `tokens-current`, on every turn end. Seventh run: the five suites, the Storybook build and
+  `npm audit` are marked slow, so the hook runs `check:fast` with the other 20 and leaves those
+  7 to `npm run check` and CI (`docs/decisions.md` D19).
 - **Everything else composes.** Exports and API keys both say they use the tenant scope; previews
   get their own database URL; migrations on deploy come with the expand-then-contract rule and a
   hook that refuses edits under `drizzle/`; impersonation is time-boxed and refuses billing.

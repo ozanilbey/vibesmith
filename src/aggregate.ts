@@ -29,8 +29,15 @@ export function renderRulesMd(plan: Plan, opts: RulesMdOptions): string {
     lines.push("");
   }
   if (plan.checks.size) {
-    lines.push("## Checks", "", "`npm run check` runs all of these. A failing check means the task is not done.", "");
-    for (const c of plan.checks.values()) lines.push(`- \`check:${c.name}\`: \`${c.command}\``);
+    const slow = [...plan.checks.values()].some((c) => c.slow);
+    lines.push(
+      "## Checks",
+      "",
+      "`npm run check` runs all of these. A failing check means the task is not done." +
+        (slow ? " `npm run check:fast` runs the ones not marked slow; the Stop hook runs that, and CI runs everything." : ""),
+      "",
+    );
+    for (const c of plan.checks.values()) lines.push(`- \`check:${c.name}\`: \`${c.command}\`${c.slow ? " (slow: `npm run check` and CI only)" : ""}`);
     lines.push("");
   }
   if (opts.hooksNote && (plan.hooks.length || plan.denies.length)) {
@@ -199,9 +206,16 @@ export function renderLintStaged(plan: Plan): string {
   return JSON.stringify({ "*.{ts,tsx,js,mjs,json,css,md}": cmds.length ? cmds : ["prettier --check"] }, null, 2) + "\n";
 }
 
+/**
+ * `check:<name>` per check; `check:fast` runs the ones that need no browser, container runtime or
+ * network; `check` runs `check:fast` and then the slow ones, so CI and "done" still mean everything
+ * while the Stop hook, which runs `check:fast`, ends a turn in seconds (docs/decisions.md D19).
+ */
 export function checkScripts(plan: Plan): Record<string, string> {
   const out: Record<string, string> = {};
   for (const c of plan.checks.values()) out[`check:${c.name}`] = c.command;
-  out.check = [...plan.checks.keys()].map((n) => `npm run check:${n}`).join(" && ");
+  const all = [...plan.checks.values()];
+  out["check:fast"] = all.filter((c) => !c.slow).map((c) => `npm run check:${c.name}`).join(" && ");
+  out.check = ["npm run check:fast", ...all.filter((c) => c.slow).map((c) => `npm run check:${c.name}`)].join(" && ");
   return out;
 }

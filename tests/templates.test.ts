@@ -1,10 +1,12 @@
 // Templates that must not assume a database dialect, because the option that writes them does
 // not know which database was chosen (examples/README.md, F4).
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { render, templatesDir } from "../src/templates.js";
+import { render, renderTemplate, templatesDir } from "../src/templates.js";
 
 const bank = await loadBank();
 const read = (key: string) => readFile(join(templatesDir, `${key}.tpl`), "utf8");
@@ -138,5 +140,33 @@ describe("tenancy for internal tools and public content (F5)", () => {
     expect(exportCsv).toMatch(/import \{ scope \} from "@\/lib\/tenant";/);
     expect(exportCsv).toMatch(/scope === "shared"/);
     expect(await read("test-export-isolation")).toMatch(/scope === "shared"/);
+  });
+});
+
+// `npm run check` is `npm run check:fast && <slow checks>`, so the CI coverage script has to
+// follow `npm run <script>` references to see that every check:* is reachable (F8).
+describe("the CI coverage check follows nested npm run scripts (F8)", () => {
+  const covers = async (scripts: Record<string, string>) => {
+    const dir = await mkdtemp(join(tmpdir(), "cca-covers-"));
+    await mkdir(join(dir, ".github/workflows"), { recursive: true });
+    await mkdir(join(dir, "scripts"), { recursive: true });
+    await writeFile(join(dir, ".github/workflows/ci.yml"), "steps:\n  - run: npm run check\n");
+    await writeFile(join(dir, "package.json"), JSON.stringify({ name: "x", scripts }));
+    await writeFile(join(dir, "scripts/check-ci-covers-checks.mjs"), await renderTemplate("check-ci-covers-checks", { name: "x", idea: "y" }));
+    const r = spawnSync(process.execPath, ["scripts/check-ci-covers-checks.mjs"], { cwd: dir, encoding: "utf8" });
+    await rm(dir, { recursive: true, force: true });
+    return { code: r.status ?? -1, stderr: r.stderr };
+  };
+
+  it("accepts a check that reaches every check:* through check:fast", async () => {
+    const r = await covers({ "check:types": "tsc --noEmit", "check:lint": "eslint .", "check:e2e": "playwright test", "check:fast": "npm run check:types && npm run check:lint", check: "npm run check:fast && npm run check:e2e" });
+    expect(r.stderr).toBe("");
+    expect(r.code).toBe(0);
+  });
+
+  it("still fails when a check:* is reachable from nowhere", async () => {
+    const r = await covers({ "check:types": "tsc --noEmit", "check:lint": "eslint .", "check:fast": "npm run check:types", check: "npm run check:fast" });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("check:lint");
   });
 });

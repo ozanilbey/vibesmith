@@ -68,19 +68,19 @@ To deviate from a recorded decision, use the `revisit-decision` skill; do not wo
 - The deploy target is serverless. No background workers, no in-memory state across requests, no WebSocket servers. Use the platform's cron for scheduled work.
 - Migrations are applied manually with `npm run db:migrate` before deploying code that depends on them. Say so in the pull request description.
 - Log through lib/log.ts with structured fields. console.* is a lint error.
-- The Stop hook runs `npm run check` when a turn ends and shows what fails. Treat that output as the next task.
+- The Stop hook runs `npm run check:fast` when a turn ends and shows what fails. Treat that output as the next task. The checks marked slow run in `npm run check` and CI.
 - Browser tests are out of scope by decision. Keep logic out of components so it can be unit tested.
 
 ## Checks
 
-`npm run check` runs all of these. A failing check means the task is not done.
+`npm run check` runs all of these. A failing check means the task is not done. `npm run check:fast` runs the ones not marked slow; the Stop hook runs that, and CI runs everything.
 
 - `check:types`: `tsc --noEmit`
 - `check:lint`: `eslint . --max-warnings 0`
 - `check:format`: `prettier --check .`
 - `check:unit`: `vitest run`
 - `check:secrets`: `secretlint "**/*"`
-- `check:audit`: `npm audit --audit-level=high`
+- `check:audit`: `npm audit --audit-level=high` (slow: `npm run check` and CI only)
 - `check:client-bundle`: `vitest run tests/security/client-bundle.test.ts`
 - `check:billing`: `vitest run tests/billing`
 - `check:privacy`: `vitest run tests/privacy`

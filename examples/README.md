@@ -179,7 +179,13 @@ values exist and `docs/bank.md` shows them.
 five Playwright suites, a Storybook build and an OpenAPI regenerate-and-lint. `clinic-booking`:
 23 including `docker build`. `todo-app`: `npm audit`, so the network, on every turn end. This is
 `docs/decisions.md` D10's open question with numbers. The `check:image` run for `ops-dashboard`
-did not finish inside the ten minutes given to the whole check pass.
+did not finish inside the ten minutes given to the whole check pass. **Fixed (2026-11-28):** a
+check may be marked `slow` in the bank (the five Playwright suites, the Storybook build, the Docker
+image and `npm audit` are); the engine writes `check:fast` without them and `check` as
+`check:fast` plus the slow ones; both Stop hooks run `check:fast`. `CLAUDE.md` marks the slow
+checks and says done still means all of them pass (D19). Seventh regeneration: `invoice-saas`
+leaves 7 of its 27 checks to `npm run check` and CI, `clinic-booking` 7 of 24, `ops-dashboard`
+2 of 15, `recipe-community` 1 of 17, `todo-app` 1 of 10.
 
 **F9. Replay is not a faithful replay (read from code, not triggered here).** With `--answers`
 the CLI sets `acceptAllRun`, so any selected question missing from the file gets the recommended
@@ -280,5 +286,6 @@ F1 to F4, F14 to F18, and F7, F9 and F10 are fixed and the examples regenerated 
 pass (five regenerations in all; the last one, with the dependency-ordered replay, also showed
 that an explicit answer to an implied question must stay `answered`, which the replay now does).
 F5 and F6, the bank-design findings, were fixed on 2026-11-28 with the `pm.audience` question and
-the sixth regeneration. What stands: F8 (the Stop hook's cost) as an open question; F13 as an
-upstream Vitest advisory. F11 and F12 were observations, not defects.
+the sixth regeneration; F8, the Stop hook's cost, the same day with the `slow` mark and the
+seventh. What stands: F13 as an upstream Vitest advisory. F11 and F12 were observations, not
+defects.

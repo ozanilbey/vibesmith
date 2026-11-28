@@ -128,6 +128,7 @@ questions:
             name: auth
             command: playwright test tests/auth
             stage: ci
+            slow: true
           - type: add_rule
             text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
           - type: add_rule
@@ -171,6 +172,7 @@ questions:
             name: auth
             command: playwright test tests/auth
             stage: ci
+            slow: true
           - type: add_rule
             text: Read the current user with getSession() from lib/auth.ts inside server code. Never trust a user id sent by the client.
           - type: add_rule
