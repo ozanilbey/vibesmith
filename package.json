@@ -4,9 +4,19 @@
   "private": true,
   "description": "Scaffolding CLI for engineers who distrust vibe-coding. The model asks, rules decide; Claude Code hooks enforce.",
   "type": "module",
-  "bin": { "create-claude-app": "./bin/create-claude-app.mjs" },
-  "files": ["bin", "dist", "questions", "templates", "schema"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "create-claude-app": "./bin/create-claude-app.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "questions",
+    "templates",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "tsx src/cli.ts",
     "build": "tsup src/cli.ts --format esm --target node20 --clean --sourcemap",
@@ -27,6 +37,6 @@
     "tsup": "^8.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.2"
   }
 }

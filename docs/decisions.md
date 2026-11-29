@@ -253,6 +253,22 @@ is a bank change, as the check is). **Changes if:** a fast check turns out slow 
 which is one `slow: true` in the bank; or Claude Code gains a Stop hook timeout that makes the
 distinction moot.
 
+## D20. Vitest is pinned to major 5, so a fresh scaffold passes its own `npm audit` gate (2026-11-29)
+
+`PINNED` in `src/materialize.ts` carries `vitest` and `@vitest/coverage-v8` at `^5` (it was `^3`,
+set in the first port for a `@types/node` conflict that was lifted separately and never revisited).
+**Why:** Vitest 3 and 4 pull `tinypool` and `@vitest/mocker` releases with critical advisories, so
+the always-on `check:audit` (`npm audit --audit-level=high`) failed on every fresh scaffold in
+every full run of the examples (F13). A gate that is red on day one teaches the agent that red is
+normal. With the pin at 5 the three installed scaffolds upgraded in place and `todo-app` installed
+fresh from a clean lockfile pass `check:audit`, `check:fast` and `npm run check`; four moderate
+advisories in `drizzle-kit` stay below the gate. The tool's own tree carried the same two advisories
+and moved to Vitest 5 too. **Not built:** auditing production dependencies only (`--omit=dev`),
+which would have hidden this rather than fixed it and would let a test runner with a remote code
+execution advisory stay; a periodic job that re-checks `PINNED` against a fresh scaffold, which
+the roadmap already names. **Changes if:** a fresh scaffold fails `check:audit` or `check:unit`
+again, which is a pin review; or Vitest stops being the scaffold's runner.
+
 ## Open questions
 
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`

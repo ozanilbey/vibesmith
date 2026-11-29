@@ -35,6 +35,14 @@ describe("create-claude-app --yes --offline", () => {
     expect(pkg.scripts.check).toContain("check:");
   });
 
+  it("pins Vitest to the major that clears npm audit (F13)", async () => {
+    // Vitest 3 and 4 pull tinypool and @vitest/mocker versions with critical advisories, so the
+    // always-on `npm audit --audit-level=high` gate failed on every fresh scaffold. Vitest 5 clears it.
+    const pkg = JSON.parse(await readFile(join(dir, "demo/package.json"), "utf8"));
+    expect(pkg.devDependencies.vitest).toBe("^5");
+    expect(pkg.devDependencies["@vitest/coverage-v8"]).toBe("^5");
+  });
+
   it("recommended answers imply teams from seat pricing", async () => {
     const decisions = JSON.parse(await readFile(join(dir, "demo/decisions.json"), "utf8")) as { decisions: { id: string; value: string; status: string }[] };
     const tenancy = decisions.decisions.find((d) => d.id === "pe.tenancy");

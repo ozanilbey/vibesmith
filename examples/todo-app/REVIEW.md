@@ -83,6 +83,9 @@ First run (2026-11-16): 8 of 10 pass. The two failures:
   (a Vitest dependency); the fix is a Vitest major (F13).
 
 Third run (2026-11-28, with `pm.audience=me`): 9 of 10 pass, `check:audit` the one failure (F13).
+The same tree installed fresh from a clean lockfile with Vitest `^5` on 2026-11-29 passes 10 of
+10, `check:audit` included, with four moderate advisories in `drizzle-kit` below the gate (F13
+fixed, D20).
 Second run (2026-11-17): 9 of 10 pass. `check:types` and `check:soft-delete` pass with the
 dialect module (F4 fixed end to end), `@playwright/test` is not installed and
 `playwright.config.ts` is not written (F3). The one failure is `check:audit` again, now 32
@@ -92,5 +95,5 @@ vulnerabilities (2 critical) through Vitest's dependency tree (F13).
 
 The engine did exactly what the answers said in both runs. The Postgres-only template that failed
 typecheck on the first full scaffold is fixed (section 6 has the later scaffolds), and the
-vocabulary now has a word for a personal tool (F6); what remains is the always-on `npm audit` gate
-(F13).
+vocabulary now has a word for a personal tool (F6), and the always-on `npm audit` gate passes since
+Vitest moved to major 5 (F13). Nothing remains open for this example.

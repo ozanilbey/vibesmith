@@ -252,8 +252,9 @@ select plus 8 to 10 s per asked question for phrasing.
   structure, types and pure logic, not integration.
 - Decision combinations outside the recommended and all-defaults paths beyond the eight
   scaffolded so far (`examples/README.md`): the five examples, two of them in full twice, plus a
-  SQLite project with every schema-writing option. The always-on `npm audit` gate fails on every
-  fresh scaffold today through Vitest's dependency tree (F13), and `check:image` (`docker build`)
+  SQLite project with every schema-writing option. The always-on `npm audit` gate failed on every
+  fresh scaffold through Vitest's dependency tree until the pin moved to Vitest 5 (F13,
+  2026-11-29), and `check:image` (`docker build`)
   was never run to completion.
 - Runtime behaviour of the SQLite templates beyond typecheck, lint, the unit suites and
   `drizzle-kit generate`: in particular, `db.transaction` with an async callback on better-sqlite3
@@ -289,3 +290,9 @@ select plus 8 to 10 s per asked question for phrasing.
   callback. Verified by 71 tests, a stdin probe with both flag sets, and fresh full scaffolds of
   the SQLite project (19 of 20 checks, thirteen tables) and `recipe-community` (16 of 17); `npm
   audit` is the failure in both.
+- 2026-11-29 (F13 there): the Vitest pin in `PINNED` moves from `^3` to `^5`, which drops the
+  `tinypool` and `@vitest/mocker` releases behind the two critical advisories, so the always-on
+  `npm audit --audit-level=high` gate passes on a fresh scaffold (D20). Verified with `todo-app`
+  installed fresh from a clean lockfile (10 of 10 checks) and the `ops-dashboard` and
+  `recipe-community` trees upgraded in place (`check:audit` and `check:fast` green); the tool's
+  own tree moved to Vitest 5 with 94 tests passing.

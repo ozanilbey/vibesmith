@@ -70,7 +70,8 @@ lint (the i18n literal-string rule now exempts the admin pages, consent and impe
 and the starter page, F16), format, unit, secrets, client-bundle, billing, privacy, authz,
 audit-log, admin, impersonation, export, soft-delete, tokens, tokens-current, a11y, responsive,
 storybook, auth, tenancy, migrations, uploads, openapi (F14), ci-config and e2e. The one failure
-is `check:audit` (F13). Three of those passes needed a second try: unit, authz and tenancy failed
+is `check:audit` (F13; fixed on 2026-11-29 with the Vitest `^5` pin, D20, not re-run on this
+scaffold). Three of those passes needed a second try: unit, authz and tenancy failed
 on the first scaffold because the new `db/dialect.ts` imported the database client at module
 load, which made every schema file require `lib/env.ts`; the client is now imported lazily, and
 the three suites passed once the fixed file was dropped into this scaffold (D16).

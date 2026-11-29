@@ -53,7 +53,8 @@ answer, a shared-workspace tenancy answer, a sanctioned public read for single-u
 labels that no longer assume a SaaS (`docs/decisions.md` D18). The same day the Stop hook stopped
 running the whole check suite at every turn end: checks that need a browser, a container or the
 network are marked slow in the bank and run in `npm run check` and CI, while the hook runs
-`npm run check:fast` (D19).
+`npm run check:fast` (D19). On 2026-11-29 the Vitest pin moved to major 5, so a fresh scaffold
+passes its own `npm audit` gate (D20).
 
 ```bash
 npm install

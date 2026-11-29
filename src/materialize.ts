@@ -97,10 +97,15 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
   return { written, skippedMissingTemplates: [...missing].sort() };
 }
 
-/** Versions where "latest" is known to break on a fresh scaffold today. Review periodically. */
+/**
+ * Versions chosen on purpose instead of "latest": the major a fresh scaffold is verified against.
+ * Vitest 3 and 4 pull tinypool and @vitest/mocker releases with critical advisories, so the
+ * always-on `npm audit --audit-level=high` gate failed on every scaffold until 5 (D20). Review
+ * when a fresh scaffold fails `check:audit` or `check:unit`.
+ */
 const PINNED: Record<string, string> = {
-  vitest: "^3",
-  "@vitest/coverage-v8": "^3",
+  vitest: "^5",
+  "@vitest/coverage-v8": "^5",
 };
 
 function renderMissingSection(missing: Set<string>): string {

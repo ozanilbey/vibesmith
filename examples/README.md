@@ -80,7 +80,9 @@ create-next-app and `npm install`) and every `check:*` script run by hand; `todo
   workspace 13 of 14 run (`check:image` not run; `npm audit` the failure), `recipe-community` with
   the public read 16 of 17, `todo-app` 9 of 10, and a SQLite project with single-user tenancy and
   CSV exports passes its tenancy and export checks, so the public read and the `scope` guard work
-  on both dialects. The one failure everywhere is `npm audit` (F13).
+  on both dialects. The one failure everywhere is `npm audit` (F13). After F13 (2026-11-29):
+  `todo-app` installed fresh with Vitest 5 passes 10 of 10, and the `ops-dashboard` and
+  `recipe-community` trees upgraded in place pass `check:audit` and `check:fast`.
 
 ## Findings
 
@@ -218,7 +220,13 @@ an email provider is coherent (`lib/invites.ts` hands the token to the inviter).
 
 **F13. The always-on `npm audit` gate fails on a fresh scaffold today.** Seventeen advisories,
 two critical in `tinypool` through Vitest; the fix is a Vitest major. Environmental, and it argues
-for pinning Vitest in `PINNED` or auditing production dependencies only.
+for pinning Vitest in `PINNED` or auditing production dependencies only. **Fixed (2026-11-29):**
+`PINNED` moves `vitest` and `@vitest/coverage-v8` from `^3` to `^5` (the `^3` dated from the
+first port and guarded a types conflict that was lifted separately). The three installed scaffolds
+upgraded in place and `todo-app` installed fresh from a clean lockfile pass `check:audit`,
+`check:fast` and `npm run check`; four moderate advisories in `drizzle-kit` stay below the gate.
+No regeneration was needed: the examples carry no `package.json`. The tool's own tree had the same
+two critical advisories and moved to Vitest 5 as well (`docs/decisions.md` D20).
 
 **F14. Two templates on the non-recommended path fail their own gates.** `app/api/v1/openapi.ts`
 and `server/ws.ts` use `console.*`, which `do.observability` makes a lint error; and the empty
@@ -287,5 +295,5 @@ pass (five regenerations in all; the last one, with the dependency-ordered repla
 that an explicit answer to an implied question must stay `answered`, which the replay now does).
 F5 and F6, the bank-design findings, were fixed on 2026-11-28 with the `pm.audience` question and
 the sixth regeneration; F8, the Stop hook's cost, the same day with the `slow` mark and the
-seventh. What stands: F13 as an upstream Vitest advisory. F11 and F12 were observations, not
-defects.
+seventh; F13, the Vitest pin, on 2026-11-29 with no regeneration, since the examples carry no
+`package.json`. Nothing stands. F11 and F12 were observations, not defects.

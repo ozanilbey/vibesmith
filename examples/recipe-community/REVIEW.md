@@ -89,7 +89,9 @@ and ci-config. No Playwright package or config is installed (F3). The two failur
   `pe.i18n=multi` makes a literal string in JSX a lint error, and the templates from
   `ad.admin-ui=builtin`, `ad.moderation=queue` and `pm.privacy=gdpr` carry English literals. A
   fresh scaffold that combines i18n with any of them fails its own lint gate (F16).
-- `check:audit`: 32 vulnerabilities (2 critical) through Vitest's dependency tree (F13).
+- `check:audit`: 32 vulnerabilities (2 critical) through Vitest's dependency tree (F13). Fixed
+  2026-11-29: the 2026-11-28 tree upgraded in place to Vitest 5 passes `check:audit` and
+  `check:fast` (D20).
 
 ## Verdict
 

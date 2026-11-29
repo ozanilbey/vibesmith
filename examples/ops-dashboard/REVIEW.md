@@ -89,7 +89,8 @@ exception (F13); `check:export` passes with `assertScoped()` reading the shared 
 pass, `check:audit` the exception (F13). `check:lint` passes with the
 WebSocket server writing to stdout and the idea's apostrophe escaped in the starter page (F14,
 F17); `check:openapi` passes with the API key scheme applied at document level (F14); the authz
-and tenancy suites pass with the schema files importing `db/dialect.ts` (F15).
+and tenancy suites pass with the schema files importing `db/dialect.ts` (F15). The third tree
+upgraded in place to Vitest 5 on 2026-11-29 passes `check:audit` and `check:fast` (F13 fixed, D20).
 
 First run: 15 of 18 passed. The failures, since fixed:
 
@@ -107,4 +108,4 @@ First run: 15 of 18 passed. The failures, since fixed:
 Both probes resolved correctly in every run. The tenancy mismatch (F5) was the most important bank
 finding in the set; the first two model-written prompts saw it, one as a step and one as a
 prohibition, and the third builds on the shared workspace the bank now offers. The two template bugs on the non-recommended path (F14) and the apostrophe in the idea (F17) are
-fixed; the second full scaffold passes everything but `npm audit`.
+fixed; the second full scaffold passes everything but `npm audit`, and that too since F13.
