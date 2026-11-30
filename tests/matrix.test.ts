@@ -1,5 +1,7 @@
-// The option matrix: every non-base option against the all-defaults and the all-recommended
-// bases, verified for fidelity and invariants (examples/matrix.mjs).
+// Tests: the option matrix (examples/matrix.mjs). Which trees it builds, the invariants, the
+// composition onto a scaffold, and one offline run end to end.
+
+// Modules
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

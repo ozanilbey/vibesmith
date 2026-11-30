@@ -1,7 +1,7 @@
-// The Claude Code agent adapter: the only file that knows Claude Code's settings and hooks
-// format, its context files and how it is launched. Hooks and permission denials go into
-// .claude/settings.json (merged, never overwritten); hook scripts into .claude/hooks/<script>.sh;
-// the rules into CLAUDE.md with AGENTS.md as a pointer.
+// Agent adapter: Claude Code. The only file that knows its settings and hooks format, its context
+// files and how it is launched. Hooks and permission denials go into .claude/settings.json (merged,
+// never overwritten); hook scripts into .claude/hooks/<script>.sh; the rules into CLAUDE.md with
+// AGENTS.md as a pointer.
 //
 // Format, from the Claude Code docs (see docs/claude-code.md for the citations):
 // {
@@ -15,12 +15,15 @@
 // exits 2 to block, with the reason on stderr; Claude sees the reason. For Stop, exit 2 keeps
 // the turn going with the reason fed back. `matcher` is a list or regex over tool names and is
 // omitted for events without a tool (Stop, SessionStart, UserPromptSubmit).
+
+// Modules
 import type { Plan, PlannedHook } from "../apply.js";
 import { renderRulesMd } from "../aggregate.js";
 import { claudeBinary, claudeCodeAvailable } from "../model/claude-code.js";
 import type { HookEvent } from "../types.js";
 import { frameworkNotes, type AgentAdapter } from "./index.js";
 
+// Where Claude Code's files live
 export const settingsPath = ".claude/settings.json";
 export const hooksDir = ".claude/hooks";
 export const skillsDir = ".claude/skills";
@@ -36,6 +39,7 @@ export function skillPath(name: string): string {
   return `${skillsDir}/${name}/SKILL.md`;
 }
 
+// settings.json
 export interface HookEntry {
   matcher?: string;
   hooks: { type: "command"; command: string; timeout?: number }[];
@@ -68,6 +72,7 @@ export function renderSettingsPatch(hooks: PlannedHook[], denies: string[]): Rec
   return patch;
 }
 
+// Context files
 /** CLAUDE.md: the rules file Claude Code loads on every session. Imports AGENTS.md for the framework notes. */
 export function renderClaudeMd(plan: Plan): string {
   return renderRulesMd(plan, {
@@ -96,6 +101,7 @@ export function renderAgentsMd(): string {
   ].join("\n");
 }
 
+// The adapter
 export const claudeCodeAgent: AgentAdapter = {
   name: "claude-code",
   hookScriptPath,

@@ -290,6 +290,23 @@ seconds; pairs would be thousands. **Not built:** pairwise coverage; the matrix 
 **Changes if:** a bug appears that only two non-default options together expose, which is one
 more named combination, or the argument for pairs.
 
+## D22. Every source file opens with a role header, and blocks are labelled (2026-11-29)
+
+The first line of every file under `src/`, `scripts/`, `examples/*.mjs` and `tests/` names its role
+from a fixed list (`Entry`, `Engine`, `Agent adapter`, `Model adapter`, `Shell`, `Types`, `Bank
+script`, `Example tool`, `Tests`) and says in a sentence what the file is for and who calls it.
+`// Modules` labels the imports; a short label opens each block of related declarations
+(`// Selection`, `// Replay`, `// Execution`); exported functions carry a one-line doc comment.
+Names were made to say what they do where they did not: `checkScripts` is `renderCheckScripts`
+beside the other renderers, `render` is `fillPlaceholders` beside `renderTemplate`, `cascade` is
+`applyImplications`, `settleGate` is `settleRequirement` (in the code a `gate` is a domain's
+multiselect and a requirement a question's `requires`; the docs say gate for both), `sh` is
+`runShell`, `bail` is
+`exitIfCancelled`, `parseLoose` is `parseLooseJson`. **Why:** Ozan asked for a code base a reader
+can place at a glance, in the manner of his earlier projects, where each file opens with labelled
+blocks. **Not built:** a lint rule for the header; a per-function label line as in those projects
+(the doc comments carry that here). **Changes if:** a file gains a second role, which is a split.
+
 ## Open questions
 
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`

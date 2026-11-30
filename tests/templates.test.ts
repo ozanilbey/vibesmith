@@ -1,12 +1,14 @@
-// Templates that must not assume a database dialect, because the option that writes them does
-// not know which database was chosen (examples/README.md, F4).
+// Tests: the templates as text. Dialect-free schema templates (F4), the CI coverage script, labelled
+// form controls and the a11y lint fragments (F20).
+
+// Modules
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { render, renderTemplate, templatesDir } from "../src/templates.js";
+import { fillPlaceholders, renderTemplate, templatesDir } from "../src/templates.js";
 
 const bank = await loadBank();
 const read = (key: string) => readFile(join(templatesDir, `${key}.tpl`), "utf8");
@@ -89,9 +91,9 @@ describe("schema files stay importable without a database", () => {
 
 describe("the idea text is escaped where it lands in JSX (F17)", () => {
   it("{{idea_jsx}} escapes quotes, braces and angle brackets", () => {
-    const out = render("<p>{{idea_jsx}}</p>", { name: "x", idea: `a company's "tool" for <b> & {c}` });
+    const out = fillPlaceholders("<p>{{idea_jsx}}</p>", { name: "x", idea: `a company's "tool" for <b> & {c}` });
     expect(out).toBe("<p>a company&apos;s &quot;tool&quot; for &lt;b&gt; &amp; &#123;c&#125;</p>");
-    expect(render("{{name}} {{idea}}", { name: "n", idea: "it's" })).toBe("n it's");
+    expect(fillPlaceholders("{{name}} {{idea}}", { name: "n", idea: "it's" })).toBe("n it's");
   });
 
   it("templates that put the idea in JSX text use {{idea_jsx}}", async () => {

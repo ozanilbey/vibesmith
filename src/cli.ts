@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// create-claude-app: the model asks, rules decide, Claude Code hooks enforce. See docs/flow.md.
+// Entry: the interactive run from idea to hand-off, step by step as docs/flow.md numbers them.
+// Prompts and spinners live here and nowhere else; every decision goes through resolve.ts.
+
+// Modules
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,9 +12,11 @@ import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import YAML from "yaml";
+
+// Engine and adapters
 import { renderDecisionsMd, type RunMeta } from "./aggregate.js";
 import { buildPlan, type Plan } from "./apply.js";
-import { BankError, gatedDomains, loadBank } from "./bank.js";
+import { BankError, gatedDomains, loadBank, recommendedValue } from "./bank.js";
 import { materialize } from "./materialize.js";
 import { claudeCodeAgent } from "./enforce/claude-code.js";
 import { claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
@@ -20,6 +25,7 @@ import { answer, createRun, estimateRemaining, finalize, nextQuestion, replay, r
 import { formatProject, npmInstall, runCheck, runScaffold } from "./scaffold.js";
 import type { Bank, Depth, Domain, Question, RunState } from "./types.js";
 
+// Flags
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -37,6 +43,7 @@ const { values: flags, positionals } = parseArgs({
   },
 });
 
+// Help
 if (flags.help) {
   console.log(`create-claude-app <name> ["idea"]
 
@@ -60,6 +67,7 @@ generic wording. Set CLAUDE_BIN to point at another binary. The model never deci
 
 const DOMAIN_ALIASES: Record<string, string> = { pm: "product-management", ad: "administration", ds: "design", pe: "product-engineering", do: "devops" };
 
+// The run
 async function main() {
   p.intro(pc.bgCyan(pc.black(" create-claude-app ")) + pc.dim("  the model asks, rules decide, hooks enforce"));
 
@@ -70,19 +78,19 @@ async function main() {
     p.cancel(e instanceof BankError ? e.message : String(e));
     process.exit(1);
   }
-  await applyUserDefaults(bank);
+  await applyPersonalDefaults(bank);
 
   // 0. Idea and name
   let name = positionals[0];
   let idea = positionals[1];
   if (!idea) {
     const v = await p.text({ message: "What are you building? One line.", placeholder: "a marketplace where researchers publish and sell fine-tuned models", validate: (s) => (s && s.trim().length > 8 ? undefined : "Say a little more; the questions depend on it.") });
-    bail(v);
+    exitIfCancelled(v);
     idea = String(v).trim();
   }
   if (!name) {
-    const v = await p.text({ message: "Project folder name", initialValue: slug(idea), validate: (s) => (/^[a-z0-9][a-z0-9-]*$/.test(s ?? "") ? undefined : "lowercase letters, digits and dashes") });
-    bail(v);
+    const v = await p.text({ message: "Project folder name", initialValue: folderNameFor(idea), validate: (s) => (/^[a-z0-9][a-z0-9-]*$/.test(s ?? "") ? undefined : "lowercase letters, digits and dashes") });
+    exitIfCancelled(v);
     name = String(v).trim();
   }
   const targetDir = resolve(flags.dir ?? process.cwd(), name);
@@ -102,7 +110,7 @@ async function main() {
         { value: "thorough", label: "Thorough", hint: "every question, about 37" },
       ],
     });
-    bail(v);
+    exitIfCancelled(v);
     depth = v as Depth;
   }
   depth ??= "standard";
@@ -126,7 +134,7 @@ async function main() {
   const run = createRun(bank);
   if (flags.answers) {
     const data = JSON.parse(await readFile(flags.answers, "utf8")) as { decisions: { id: string; value: string; status: string }[] };
-    replay(bank, run, data.decisions.filter((d) => d.status === "answered"), flags.yes ? recommended : undefined);
+    replay(bank, run, data.decisions.filter((d) => d.status === "answered"), flags.yes ? recommendedValue : undefined);
   }
 
   const onlyDomains = flags.domains ? new Set(flags.domains.split(",").map((d) => DOMAIN_ALIASES[d.trim()] ?? d.trim())) : null;
@@ -142,7 +150,7 @@ async function main() {
       skipDomain(bank, run, domain.domain);
       continue;
     }
-    const preTicked = preTick(domain, selection, depth);
+    const preTicked = preTickedTopics(domain, selection, depth);
     if (acceptAllRun || replayOnly) {
       selectDomain(bank, run, domain.domain, preTicked);
       if (replayOnly) continue;
@@ -153,11 +161,11 @@ async function main() {
       if (!askable.length) continue;
       const v = await p.multiselect<string>({
         message: `${domain.gate!.prompt} ${pc.dim("(space to toggle, a for all, enter to continue; none = skip)")}`,
-        options: askable.map((q) => ({ value: q.id, label: q.topic, hint: hintFor(q, selection) })),
+        options: askable.map((q) => ({ value: q.id, label: q.topic, hint: selectionHint(q, selection) })),
         initialValues: preTicked.filter((id) => askable.some((q) => q.id === id)),
         required: false,
       });
-      bail(v);
+      exitIfCancelled(v);
       const chosen = v as string[];
       if (!chosen.length) {
         skipDomain(bank, run, domain.domain);
@@ -175,7 +183,7 @@ async function main() {
       if (!next) break;
       const q = next.question;
       if (acceptDomain) {
-        answer(bank, run, q.id, recommended(q));
+        answer(bank, run, q.id, recommendedValue(q));
         continue;
       }
       asked++;
@@ -193,7 +201,7 @@ async function main() {
           { value: "__run", label: pc.dim("Accept recommended for everything else") },
         ],
       });
-      bail(v);
+      exitIfCancelled(v);
       const choice = String(v);
       if (choice === "__why") {
         p.note(oneLine(q.why), q.topic);
@@ -203,17 +211,17 @@ async function main() {
       if (choice === "__default") answer(bank, run, q.id, q.default);
       else if (choice === "__domain") {
         acceptDomain = true;
-        answer(bank, run, q.id, recommended(q));
+        answer(bank, run, q.id, recommendedValue(q));
       } else if (choice === "__run") {
         acceptAllRun = acceptDomain = true;
-        answer(bank, run, q.id, recommended(q));
+        answer(bank, run, q.id, recommendedValue(q));
       } else answer(bank, run, q.id, choice);
     }
   }
 
   // 5. Resolve and review
   finalize(bank, run);
-  if (!acceptAllRun && !replayOnly) await review(bank, run, model, idea, phrased);
+  if (!acceptAllRun && !replayOnly) await reviewDecisions(bank, run, model, idea, phrased);
   const plan = buildPlan(bank, run);
   const meta: RunMeta = { name, idea, depth, model: model.name, createdAt: new Date().toISOString().slice(0, 10) };
 
@@ -272,7 +280,7 @@ async function main() {
   const decisionsMd = renderDecisionsMd(bank, run, plan, meta);
   const rulesMd = agent.contextFiles(plan, "").get(agent.rulesFile) ?? "";
   const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
-  const body = fromModel ? fixedBuildPromptHeader(name) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, summary(bank, run));
+  const body = fromModel ? fixedBuildPromptHeader(name) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, decisionSummary(bank, run));
   await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
   // Say where the prompt came from, judged by the result and not by whether a model was attached.
   s.stop("BUILD_PROMPT.md written" + (fromModel ? "" : pc.dim(model.name === "offline" ? " (templated; no model)" : " (templated; the model call failed)")));
@@ -292,28 +300,28 @@ async function main() {
   p.outro(`Done. ${pc.dim("However many questions you answered, it decided.")}`);
 }
 
-// --- helpers
-
-function bail(v: unknown): asserts v is string | string[] | boolean {
+// Prompt helpers
+/** A cancelled prompt ends the run cleanly; nothing has been written at any prompt. */
+function exitIfCancelled(v: unknown): asserts v is string | string[] | boolean {
   if (p.isCancel(v)) {
     p.cancel("Stopped. Nothing was written.");
     process.exit(0);
   }
 }
 
-function slug(s: string): string {
+/** A folder name from the idea: the first three words, lowercase, dashed. */
+function folderNameFor(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").slice(0, 3).join("-") || "app";
 }
 
+/** Bank text is wrapped YAML; prompts want one line. */
 function oneLine(s: string): string {
   return s.trim().replace(/\s+/g, " ");
 }
 
-function recommended(q: Question): string {
-  return q.options.find((o) => o.recommended)!.value;
-}
-
-function hintFor(q: Question, selection: SelectResult | null): string | undefined {
+// Selection helpers: what the model said about each question
+/** The hint beside a topic in the domain multiselect: the model's reason to ask or to skip. */
+function selectionHint(q: Question, selection: SelectResult | null): string | undefined {
   if (!selection) return undefined;
   const a = selection.ask.find((x) => x.id === q.id);
   if (a) return (a.essential ? pc.yellow("essential: ") : "") + a.reason;
@@ -321,7 +329,8 @@ function hintFor(q: Question, selection: SelectResult | null): string | undefine
   return s ? pc.dim(`probably not: ${s.reason}`) : undefined;
 }
 
-function preTick(domain: Domain, selection: SelectResult | null, depth: Depth): string[] {
+/** Which topics start ticked: the model's selection narrowed by depth, or everything without a model. */
+function preTickedTopics(domain: Domain, selection: SelectResult | null, depth: Depth): string[] {
   const all = domain.questions.map((q) => q.id);
   // Without a model nothing can say what is essential: quick means defaults for everything,
   // standard and thorough mean everything is ticked.
@@ -331,7 +340,9 @@ function preTick(domain: Domain, selection: SelectResult | null, depth: Depth): 
   return all.filter((id) => ask.has(id));
 }
 
-function summary(bank: Bank, run: RunState): string {
+// Decisions helpers
+/** One line per decision, for the templated build prompt. */
+function decisionSummary(bank: Bank, run: RunState): string {
   const lines: string[] = [];
   for (const domain of bank.domains) for (const q of domain.questions) {
     const d = run.decisions.get(q.id);
@@ -342,6 +353,7 @@ function summary(bank: Bank, run: RunState): string {
   return lines.join("\n");
 }
 
+/** The question in the project's words when a model is attached, cached per question; the bank's wording otherwise. */
 async function phraseQuestion(model: ModelAdapter, idea: string, q: Question, cache: Map<string, { prompt: string; labels: Map<string, string> }>) {
   const hit = cache.get(q.id);
   if (hit) return hit;
@@ -354,7 +366,9 @@ async function phraseQuestion(model: ModelAdapter, idea: string, q: Question, ca
   return out;
 }
 
-async function review(bank: Bank, run: RunState, model: ModelAdapter, idea: string, phrased: Map<string, { prompt: string; labels: Map<string, string> }>) {
+// Review before anything is written
+/** Show every decision, let the person change one at a time, re-finalize after each change. */
+async function reviewDecisions(bank: Bank, run: RunState, model: ModelAdapter, idea: string, phrased: Map<string, { prompt: string; labels: Map<string, string> }>) {
   for (;;) {
     const rows: string[] = [];
     const index: string[] = [];
@@ -366,10 +380,10 @@ async function review(bank: Bank, run: RunState, model: ModelAdapter, idea: stri
     }
     p.note(rows.join("\n"), "Review");
     const ok = await p.confirm({ message: "Apply these decisions?", initialValue: true });
-    bail(ok);
+    exitIfCancelled(ok);
     if (ok === true) return;
     const which = await p.text({ message: "Number of the decision to change", validate: (s) => (/^\d+$/.test(s ?? "") && Number(s) >= 1 && Number(s) <= index.length ? undefined : `1 to ${index.length}`) });
-    bail(which);
+    exitIfCancelled(which);
     const id = index[Number(which) - 1]!;
     const q = bank.questions.get(id)!.question;
     if (requiresState(bank, run, q) === "unmet") {
@@ -378,7 +392,7 @@ async function review(bank: Bank, run: RunState, model: ModelAdapter, idea: stri
     }
     const text = await phraseQuestion(model, idea, q, phrased);
     const v = await p.select<string>({ message: text.prompt, options: q.options.map((o) => ({ value: o.value, label: `${text.labels.get(o.value) ?? o.label}${o.recommended ? pc.green(" (recommended)") : ""}`, hint: oneLine(o.consequence) })) });
-    bail(v);
+    exitIfCancelled(v);
     // Re-answering: drop decisions this one implied earlier so they can be recomputed.
     for (const [k, d] of [...run.decisions]) if (d.status === "implied" && d.source === id) run.decisions.delete(k);
     for (const [k, d] of [...run.decisions]) if (d.status === "defaulted" || d.status === "not-applicable") run.decisions.delete(k);
@@ -388,13 +402,14 @@ async function review(bank: Bank, run: RunState, model: ModelAdapter, idea: stri
   }
 }
 
+// Model and personal defaults
 async function pickModel(forceOffline: boolean): Promise<ModelAdapter> {
   if (forceOffline) return offlineAdapter;
   return (await claudeCodeAvailable()) ? claudeCodeAdapter() : offlineAdapter;
 }
 
 /** ~/.config/create-claude-app/defaults.yaml may override `default` and `recommended` per question. */
-async function applyUserDefaults(bank: Bank) {
+async function applyPersonalDefaults(bank: Bank) {
   try {
     const text = await readFile(join(homedir(), ".config/create-claude-app/defaults.yaml"), "utf8");
     const data = YAML.parse(text) as Record<string, { default?: string; recommended?: string }>;
@@ -417,6 +432,7 @@ async function applyUserDefaults(bank: Bank) {
   }
 }
 
+// Execution
 main().catch((e) => {
   p.cancel(e instanceof Error ? e.message : String(e));
   process.exit(1);

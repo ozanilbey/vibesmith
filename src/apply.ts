@@ -1,7 +1,10 @@
-// Turns finalized decisions into a Plan: everything the run will write, deduplicated and with
-// conflicts recorded, but nothing touched on disk yet. materialize.ts writes it.
+// Engine: turns a finished run into a Plan, everything the run will write, deduplicated and with
+// conflicts recorded, nothing touched on disk. materialize.ts writes it; aggregate.ts renders from it.
+
+// Modules
 import type { Action, Bank, Check, EnvVar, HookEvent, RunState } from "./types.js";
 
+// Plan types
 export interface PlannedFile {
   path: string;
   template: string;
@@ -48,6 +51,7 @@ export interface Plan {
   scaffold: { command: string; why: string }[];
 }
 
+// Building the plan
 export function emptyPlan(): Plan {
   return {
     files: new Map(),
@@ -76,9 +80,10 @@ interface Suppression {
   packages?: RegExp;
 }
 
+/** The plan for a finished run: base files first, then every chosen option's actions in bank order. */
 export function buildPlan(bank: Bank, run: RunState): Plan {
   const plan = emptyPlan();
-  const ctx: Ctx = { plan, suppressions: collectSuppressions(bank, run) };
+  const ctx: PlanContext = { plan, suppressions: collectSuppressions(bank, run) };
   for (const domain of bank.domains) {
     const title = domain.title;
     for (const s of domain.scaffold ?? []) plan.scaffold.push(s);
@@ -100,17 +105,19 @@ export function buildPlan(bank: Bank, run: RunState): Plan {
   return plan;
 }
 
-interface Ctx {
+interface PlanContext {
   plan: Plan;
   suppressions: Suppression[];
 }
 
+/** The option a decision chose, or undefined when the question is not applicable. */
 function chosenOption(bank: Bank, run: RunState, id: string) {
   const decision = run.decisions.get(id);
   if (!decision || decision.status === "not-applicable") return undefined;
   return bank.questions.get(id)?.question.options.find((o) => o.value === decision.value);
 }
 
+// Suppression: one answer vetoing what others add
 /** Every chosen option's `suppress`, gathered before any action runs: a later domain may veto an earlier one. */
 function collectSuppressions(bank: Bank, run: RunState): Suppression[] {
   const out: Suppression[] = [];
@@ -123,8 +130,8 @@ function collectSuppressions(bank: Bank, run: RunState): Suppression[] {
   return out;
 }
 
-/** The suppression that vetoes this value, if any. Records the note on the owner that wanted it. */
-function suppressed(ctx: Ctx, kind: "checks" | "files" | "packages", value: string, owner: string, what: string): boolean {
+/** Whether a suppression vetoes this value. Records the note on the owner that wanted it. */
+function isSuppressed(ctx: PlanContext, kind: "checks" | "files" | "packages", value: string, owner: string, what: string): boolean {
   const s = ctx.suppressions.find((x) => x[kind]?.test(value));
   if (!s) return false;
   if (s.owner !== owner) {
@@ -135,16 +142,17 @@ function suppressed(ctx: Ctx, kind: "checks" | "files" | "packages", value: stri
   return true;
 }
 
-function addDependency(ctx: Ctx, pkg: string, dev: boolean, owner: string) {
-  if (suppressed(ctx, "packages", pkg, owner, `dependency \`${pkg}\``)) return;
+// Collecting actions
+function addDependency(ctx: PlanContext, pkg: string, dev: boolean, owner: string) {
+  if (isSuppressed(ctx, "packages", pkg, owner, `dependency \`${pkg}\``)) return;
   const { plan } = ctx;
   const existing = plan.dependencies.get(pkg);
   // A runtime dependency wins over a dev one.
   plan.dependencies.set(pkg, { dev: existing ? existing.dev && dev : dev });
 }
 
-function addCheck(ctx: Ctx, check: Check, owner: string) {
-  if (suppressed(ctx, "checks", check.command, owner, `check \`${check.name}\` (\`${check.command}\`)`)) return;
+function addCheck(ctx: PlanContext, check: Check, owner: string) {
+  if (isSuppressed(ctx, "checks", check.command, owner, `check \`${check.name}\` (\`${check.command}\`)`)) return;
   const { plan } = ctx;
   const existing = plan.checks.get(check.name);
   if (existing && existing.command !== check.command) {
@@ -160,11 +168,12 @@ function addRule(plan: Plan, title: string, text: string) {
   plan.rules.set(title, list);
 }
 
-function applyAction(ctx: Ctx, action: Action, owner: string, domainTitle: string, mayOverwrite: boolean) {
+/** One action of one owner into the plan. The base may overwrite a file; options may not, and the conflict is recorded. */
+function applyAction(ctx: PlanContext, action: Action, owner: string, domainTitle: string, mayOverwrite: boolean) {
   const { plan } = ctx;
   switch (action.type) {
     case "write_file": {
-      if (suppressed(ctx, "files", action.path, owner, `file \`${action.path}\``)) return;
+      if (isSuppressed(ctx, "files", action.path, owner, `file \`${action.path}\``)) return;
       const existing = plan.files.get(action.path);
       if (existing && !mayOverwrite) {
         plan.fileConflicts.push({ path: action.path, owner, firstOwner: existing.owner });
@@ -217,6 +226,7 @@ function applyAction(ctx: Ctx, action: Action, owner: string, domainTitle: strin
   }
 }
 
+// Merging JSON
 /** Deep merge for merge_json: objects merge, arrays union, scalars overwrite. */
 export function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...base };

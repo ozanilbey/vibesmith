@@ -1,4 +1,6 @@
-// The run's state machine. Pure functions over RunState; no I/O, no prompts.
+// Engine: the run's state machine, from the first question to a decision for every one. Pure
+// functions over RunState, no I/O; cli.ts drives it, apply.ts reads the finished run.
+//
 // Rules (docs/flow.md step 4):
 //   - only selected (ticked) questions are asked, in domain order then bank order;
 //   - a question whose `requires` target is unanswered pulls that target forward;
@@ -6,13 +8,16 @@
 //   - an answer's `implies` sets unanswered questions (status implied) and records a conflict
 //     when the target was already answered differently, unless the implication `accepts` that
 //     value; implications chain; an implication into a question whose `requires` is unmet is
-//     skipped, and an implied decision whose gate a later answer rules out becomes not
+//     skipped, and an implied decision whose requirement a later answer rules out becomes not
 //     applicable (with what it implied in turn);
 //   - an answer to a question whose `requires` is unmet is recorded as not applicable (only
 //     replay can get there; the ask loop never offers such a question);
 //   - finalize gives every remaining question its default (status defaulted) or not-applicable.
+
+// Modules
 import type { Bank, Decision, Question, RunState } from "./types.js";
 
+// Run state
 export function createRun(_bank: Bank): RunState {
   return {
     selected: new Set(),
@@ -23,6 +28,7 @@ export function createRun(_bank: Bank): RunState {
   };
 }
 
+// Selection: which questions the run will ask
 export function selectDomain(bank: Bank, run: RunState, domain: string, ids: string[]): void {
   run.skippedDomains.delete(domain);
   for (const id of ids) {
@@ -42,6 +48,7 @@ export function selectAll(bank: Bank, run: RunState): void {
   run.skippedDomains.clear();
 }
 
+// Requirements: a question's `requires` gate on another question's value
 export type RequiresState = "met" | "unmet" | "pending";
 
 export function requiresState(bank: Bank, run: RunState, q: Question): RequiresState {
@@ -51,6 +58,7 @@ export function requiresState(bank: Bank, run: RunState, q: Question): RequiresS
   return q.requires.in.includes(target.value) ? "met" : "unmet";
 }
 
+// Asking
 export interface NextQuestion {
   id: string;
   question: Question;
@@ -85,6 +93,7 @@ export function nextQuestion(bank: Bank, run: RunState): NextQuestion | null {
   return null;
 }
 
+// Answering and implications
 /** Record an explicit answer and cascade its implications. An answer whose `requires` is unmet is recorded as not applicable instead. */
 export function answer(bank: Bank, run: RunState, id: string, value: string): void {
   const entry = bank.questions.get(id);
@@ -96,19 +105,20 @@ export function answer(bank: Bank, run: RunState, id: string, value: string): vo
     return;
   }
   run.decisions.set(id, { id, value, status: "answered" });
-  cascade(bank, run, id, value);
-  retireUngatedImplications(bank, run);
+  applyImplications(bank, run, id, value);
+  retireRuledOutImplications(bank, run);
 }
 
+// Replay: a decisions file instead of a person
 /**
  * Replay recorded answers (a decisions.json, or the revisit skill's edited copy) in dependency
  * order rather than file order: a question whose `requires` target is in the file but not yet
  * decided waits for it, so an answer the target rules out becomes not applicable instead of
  * being recorded as answered. A question whose target is not in the file at all gets its gate
- * settled first, the way the interactive run pulls a gate forward: with `fill` (the recommended
+ * settled first, the way the interactive run pulls a requirement forward: with `fill` (the recommended
  * answer under --yes) the target is answered with it; without, it takes its default, as finalize
- * would. Entries whose gate is already decided go first, so an entry that implies a missing gate
- * is applied before the entry that needs it; among the rest, the shallowest gate chain goes first.
+ * would. Entries whose requirement is already decided go first, so an entry that implies a missing
+ * requirement is applied before the entry that needs it; among the rest, the shallowest chain goes first.
  * Unknown ids are ignored. Questions missing from the file are left for finalize, which defaults
  * them. An entry for a question an earlier entry implied is recorded as answered; if it disagrees
  * it wins and the conflict is recorded.
@@ -116,28 +126,28 @@ export function answer(bank: Bank, run: RunState, id: string, value: string): vo
 export function replay(bank: Bank, run: RunState, answers: { id: string; value: string }[], fill?: (q: Question) => string): void {
   const pending = answers.filter((a) => bank.questions.has(a.id));
   const inFile = new Set(pending.map((a) => a.id));
-  const gateOf = (id: string): string | undefined => bank.questions.get(id)!.question.requires?.question;
+  const requirementOf = (id: string): string | undefined => bank.questions.get(id)!.question.requires?.question;
   const depth = (id: string, n = 0): number => {
-    const g = gateOf(id);
-    return g ? depth(g, n + 1) : n;
+    const r = requirementOf(id);
+    return r ? depth(r, n + 1) : n;
   };
   while (pending.length) {
     const settled = pending.filter((a) => {
-      const g = gateOf(a.id);
-      return !g || run.decisions.has(g);
+      const r = requirementOf(a.id);
+      return !r || run.decisions.has(r);
     });
     const unsettled = pending.filter((a) => {
-      const g = gateOf(a.id);
-      return g && !run.decisions.has(g) && !inFile.has(g);
+      const r = requirementOf(a.id);
+      return r && !run.decisions.has(r) && !inFile.has(r);
     });
     unsettled.sort((x, y) => depth(x.id) - depth(y.id));
     let batch: { id: string; value: string }[];
     if (settled.length) batch = settled;
     else if (unsettled.length) {
       batch = [unsettled[0]!];
-      settleGate(bank, run, bank.questions.get(unsettled[0]!.id)!.question, fill);
+      settleRequirement(bank, run, bank.questions.get(unsettled[0]!.id)!.question, fill);
     } else {
-      // Every remaining entry waits for a gate that is in the file: a cycle in `requires`, which
+      // Every remaining entry waits for a requirement that is in the file: a cycle in `requires`, which
       // the validator forbids; answer in file order then.
       batch = [pending[0]!];
     }
@@ -153,23 +163,24 @@ export function replay(bank: Bank, run: RunState, answers: { id: string; value: 
       if (existing.status !== "implied") continue;
       if (existing.value !== a.value) run.conflicts.push({ question: a.id, kept: a.value, rejected: existing.value, from: existing.source ?? "" });
       run.decisions.set(a.id, { id: a.id, value: a.value, status: "answered" });
-      if (existing.value !== a.value) cascade(bank, run, a.id, a.value);
-      retireUngatedImplications(bank, run);
+      if (existing.value !== a.value) applyImplications(bank, run, a.id, a.value);
+      retireRuledOutImplications(bank, run);
     }
   }
 }
 
-/** Decide an undecided gate (and its own gate first) the way the run would have: filled, or defaulted. */
-function settleGate(bank: Bank, run: RunState, q: Question, fill?: (q: Question) => string): void {
-  const gate = q.requires?.question;
-  if (!gate || run.decisions.has(gate)) return;
-  const target = bank.questions.get(gate)!.question;
-  settleGate(bank, run, target, fill);
-  if (fill) answer(bank, run, gate, fill(target));
+/** Decide an undecided requirement (and its own requirement first) the way the run would have: filled, or defaulted. */
+function settleRequirement(bank: Bank, run: RunState, q: Question, fill?: (q: Question) => string): void {
+  const required = q.requires?.question;
+  if (!required || run.decisions.has(required)) return;
+  const target = bank.questions.get(required)!.question;
+  settleRequirement(bank, run, target, fill);
+  if (fill) answer(bank, run, required, fill(target));
   else decideDefault(bank, run, target);
 }
 
-function cascade(bank: Bank, run: RunState, id: string, value: string): void {
+/** Set what an answer implies on every undecided target, recording a conflict where a decided one disagrees. Chains. */
+function applyImplications(bank: Bank, run: RunState, id: string, value: string): void {
   const option = bank.questions.get(id)!.question.options.find((o) => o.value === value)!;
   for (const imp of option.implies ?? []) {
     const existing = run.decisions.get(imp.question);
@@ -181,7 +192,7 @@ function cascade(bank: Bank, run: RunState, id: string, value: string): void {
     // A gate already ruled out wins over the implication; finalize records the target as not applicable.
     if (requiresState(bank, run, bank.questions.get(imp.question)!.question) === "unmet") continue;
     run.decisions.set(imp.question, { id: imp.question, value: imp.value, status: "implied", source: id });
-    cascade(bank, run, imp.question, imp.value);
+    applyImplications(bank, run, imp.question, imp.value);
   }
 }
 
@@ -190,7 +201,7 @@ function cascade(bank: Bank, run: RunState, id: string, value: string): void {
  * would have if the gate had been decided first; so does whatever they implied in turn. Runs
  * until nothing changes because retiring one can retire its dependants.
  */
-function retireUngatedImplications(bank: Bank, run: RunState): void {
+function retireRuledOutImplications(bank: Bank, run: RunState): void {
   let changed = true;
   while (changed) {
     changed = false;
@@ -206,6 +217,7 @@ function retireUngatedImplications(bank: Bank, run: RunState): void {
   }
 }
 
+// Finalizing: what nobody answered
 /** Fill every undecided question: default, or not applicable when its requires is unmet. Defaults never imply. */
 export function finalize(bank: Bank, run: RunState): RunState {
   // Iterate in domain order so a requires target is decided before its dependants.
@@ -235,6 +247,7 @@ function decideDefault(bank: Bank, run: RunState, question: Question): Decision 
   return d;
 }
 
+// Progress and order
 /** How many questions are still likely to be asked. Shrinks as implications fire. */
 export function estimateRemaining(bank: Bank, run: RunState): number {
   let n = 0;

@@ -1,10 +1,13 @@
-// Validates every questions/*.yaml against schema/domain.schema.json and checks the
-// cross-references the schema cannot express. Exit code 1 on any problem.
+// Bank script: validates every questions/*.yaml against schema/domain.schema.json and checks the
+// cross-references the schema cannot express (npm run validate). Exit code 1 on any problem.
+
+// Modules
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv/dist/2020.js";
 import { root, loadBank, allActions, allQuestions } from "./lib.mjs";
 
+// Setup
 const schema = JSON.parse(readFileSync(join(root, "schema/domain.schema.json"), "utf8"));
 const ajv = new Ajv({ allErrors: true, strict: true });
 const validate = ajv.compile(schema);
@@ -117,6 +120,7 @@ for (const { file, owner, action } of everyCheck()) {
     problem(file, `${owner} check "${action.name}" (${action.command}) needs a browser, a container or the network and is not marked slow: true`);
 }
 
+// Report
 const questionCount = order.length;
 const optionCount = [...allQuestions(bank)].reduce((n, x) => n + x.q.options.length, 0);
 const actionCount = [...allActions(bank)].length;

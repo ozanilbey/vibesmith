@@ -1,4 +1,4 @@
-// Answer fidelity: examples/check.mjs <name>
+// Example tool: answer fidelity. node examples/check.mjs <name>
 // Compares examples/<name>/answers.json with the generated decisions.json and prints a
 // per-question table plus every mismatch. Exit 1 on any mismatch.
 import { readFileSync } from "node:fs";

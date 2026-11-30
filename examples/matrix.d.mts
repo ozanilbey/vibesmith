@@ -1,4 +1,4 @@
-// Types for examples/matrix.mjs, so the tests typecheck.
+// Types: examples/matrix.mjs, so the tests typecheck.
 export interface Combination {
   name: string;
   base: "defaults" | "recommended";

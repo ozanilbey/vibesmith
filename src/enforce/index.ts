@@ -1,11 +1,12 @@
-// The agent adapter: everything the engine needs to know about the coding agent the scaffold is
-// for. The engine (materialize, cli) reaches the agent only through this interface, so a second
-// agent is a second file here and nothing else changes (docs/roadmap-core.md). `noAgent` is the
-// null adapter: no hooks, no denials, an agent-agnostic AGENTS.md, no hand-off. The engine and its
-// tests run with it.
+// Agent adapter: the interface through which the engine (materialize.ts, cli.ts) reaches the coding
+// agent the scaffold is for, and the null adapter. A second agent is a second file beside this one
+// and nothing else changes (docs/roadmap-core.md).
+
+// Modules
 import type { Plan, PlannedHook } from "../apply.js";
 import { renderRulesMd } from "../aggregate.js";
 
+// The interface
 export interface AgentAdapter {
   readonly name: string;
   /** Where a hook script lands, relative to the project root; null when the agent has no hooks. */
@@ -24,6 +25,7 @@ export interface AgentAdapter {
   handoff(prompt: string, opts: { build: boolean }): { command: string; args: string[]; description: string } | null;
 }
 
+// The null adapter: no hooks, no denials, an agent-agnostic AGENTS.md, no hand-off. The engine and its tests run with it.
 export const noAgent: AgentAdapter = {
   name: "none",
   hookScriptPath: () => null,
@@ -38,6 +40,7 @@ export const noAgent: AgentAdapter = {
   handoff: () => null,
 };
 
+// Shared rendering
 /** create-next-app writes its own AGENTS.md with framework notes; keep them under ours. */
 export function frameworkNotes(scaffoldAgentsMd: string): string {
   return scaffoldAgentsMd.trim() ? `\n## Framework notes (from create-next-app)\n\n${scaffoldAgentsMd.trim().replace(/^# .*\n/, "")}\n` : "";

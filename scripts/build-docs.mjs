@@ -1,14 +1,16 @@
-// Generates the files that must stay in sync with the bank:
+// Bank script: generates the files that must stay in sync with the bank (npm run build:docs):
 //   templates/MANIFEST.md  every template key, its target path, and who uses it
 //   docs/defaults.md       what a skipped domain decides
 //   docs/bank.md           the whole bank as one readable table per domain
+
+// Modules
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { root, loadBank, allActions, allQuestions } from "./lib.mjs";
 
 const bank = loadBank();
 
-// --- templates/MANIFEST.md
+// templates/MANIFEST.md
 const templates = new Map();
 for (const { owner, action } of allActions(bank)) {
   if (action.type === "add_hook") {
@@ -41,7 +43,7 @@ ${manifestRows.join("\n")}
 `,
 );
 
-// --- docs/defaults.md
+// docs/defaults.md
 const defaultSections = [];
 for (const { data } of bank) {
   if (!data.gate) continue;
@@ -79,7 +81,7 @@ Security has no gate and no defaults; its rules and checks always apply.
 ${defaultSections.join("\n")}`,
 );
 
-// --- docs/bank.md
+// docs/bank.md
 const bankSections = [];
 for (const { data } of bank) {
   const qs = data.questions ?? [];

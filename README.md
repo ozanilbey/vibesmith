@@ -77,6 +77,11 @@ generic wording. The model never decides anything; the run works without it.
 
 ## Layout
 
+Every source file opens with a one-line header naming its role and what it is for: `Entry`,
+`Engine`, `Agent adapter`, `Model adapter`, `Shell`, `Types`, `Bank script`, `Example tool` or
+`Tests`. Inside, `// Modules` labels the imports and a short label opens each block of related
+functions, so a file reads top to bottom as a table of contents.
+
 | Path | What |
 | --- | --- |
 | `src/` | the engine: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan, `materialize.ts` plan to disk, `aggregate.ts` CLAUDE.md and friends, `templates.ts`, `scaffold.ts`, `cli.ts` |

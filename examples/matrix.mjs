@@ -1,4 +1,4 @@
-// Option matrix: node examples/matrix.mjs [--base defaults|recommended|both] [--only q.id,q.id]
+// Example tool: the option matrix. node examples/matrix.mjs [--base defaults|recommended|both] [--only q.id,q.id]
 //   [--named | --no-named] [--check] [--out dir] [--jobs n]
 // One generated tree per option that differs from the base (all defaults, all recommended), plus
 // the named combinations below. Every tree is verified offline: the answer was recorded (or the
@@ -7,6 +7,8 @@
 // placeholder, every hook script present and executable). With --check, each tree is composed on
 // one cached create-next-app scaffold, shares one node_modules holding the union of every tree's
 // dependencies, and runs each of its fast checks for real. Writes report.md and report.json.
+
+// Modules
 import { spawn } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -36,7 +38,6 @@ export const NAMED = [
 
 const TEXT = new Set(["ts", "tsx", "js", "mjs", "cjs", "json", "md", "mdx", "yml", "yaml", "css", "sh", "txt", "html", "example", "env"]);
 
-// ---------------------------------------------------------------------------------------------
 // Which trees to build
 
 export function combinations(bank, { bases = ["defaults", "recommended"], only, named = false } = {}) {
@@ -56,7 +57,6 @@ export function combinations(bank, { bases = ["defaults", "recommended"], only, 
   return out;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Verifying one tree
 
 /** Structural checks that hold for every generated tree, whatever the answers. */
@@ -134,7 +134,6 @@ async function fidelity(tree, answers) {
   return { ok: problems.length === 0, notApplicable, ...(problems.length ? { problems } : {}) };
 }
 
-// ---------------------------------------------------------------------------------------------
 // Generating
 
 async function generate(combo, parentDir, answersDir) {
@@ -171,7 +170,6 @@ async function pool(items, jobs, fn) {
   return results;
 }
 
-// ---------------------------------------------------------------------------------------------
 // --check: one scaffold, one node_modules, every tree's fast checks for real
 
 async function ensureBaseScaffold(bank, cacheDir, log) {
@@ -253,7 +251,6 @@ async function runChecks(tree, unionDir) {
   return results;
 }
 
-// ---------------------------------------------------------------------------------------------
 // The run and its report
 
 export async function runMatrix({ bases = ["defaults", "recommended"], only, named, out, jobs, check = false, log = () => {} } = {}) {
@@ -346,8 +343,7 @@ function renderReport(rows, { out, check }) {
   return lines.join("\n") + "\n";
 }
 
-// ---------------------------------------------------------------------------------------------
-// CLI
+// Execution
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);

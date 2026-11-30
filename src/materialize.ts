@@ -1,13 +1,17 @@
-// Writes a Plan to disk. Assumes the scaffold (create-next-app) has already run in `dir`.
+// Engine: writes a Plan to disk, onto whatever create-next-app left in `dir`. The last step of the
+// engine; cli.ts calls it after buildPlan(), the agent adapter decides where hooks and rules land.
+
+// Modules
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { checkScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
+import { renderCheckScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
 import { deepMerge, type Plan } from "./apply.js";
 import { claudeCodeAgent } from "./enforce/claude-code.js";
 import type { AgentAdapter } from "./enforce/index.js";
 import { missingTemplates, renderTemplate, type TemplateVars } from "./templates.js";
 import type { Bank, RunState } from "./types.js";
 
+// Writing the plan
 export interface MaterializeResult {
   written: string[];
   skippedMissingTemplates: string[];
@@ -61,7 +65,7 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
   } catch {
     /* no scaffold ran (dry run or test) */
   }
-  const scripts = { ...((pkg.scripts as Record<string, string>) ?? {}), ...Object.fromEntries(plan.scripts), ...checkScripts(plan) };
+  const scripts = { ...((pkg.scripts as Record<string, string>) ?? {}), ...Object.fromEntries(plan.scripts), ...renderCheckScripts(plan) };
   const deps = { ...((pkg.dependencies as Record<string, string>) ?? {}) };
   const devDeps = { ...((pkg.devDependencies as Record<string, string>) ?? {}) };
   for (const [name, { dev }] of plan.dependencies) {
@@ -97,6 +101,7 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
   return { written, skippedMissingTemplates: [...missing].sort() };
 }
 
+// Pinned versions
 /**
  * Versions chosen on purpose instead of "latest": the major a fresh scaffold is verified against.
  * Vitest 3 and 4 pull tinypool and @vitest/mocker releases with critical advisories, so the
@@ -108,6 +113,7 @@ const PINNED: Record<string, string> = {
   "@vitest/coverage-v8": "^5",
 };
 
+// DECISIONS.md tail sections
 function renderMissingSection(missing: Set<string>): string {
   if (!missing.size) return "";
   return ["## Not yet generated", "", "These templates are not part of this version of create-claude-app yet. The decisions above still hold; create the files by hand or wait for an update.", "", ...[...missing].sort().map((m) => `- \`${m}\``), ""].join("\n");

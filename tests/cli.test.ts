@@ -1,4 +1,6 @@
-// End-to-end: run the CLI non-interactively, offline, without create-next-app, into a temp dir.
+// Tests: the CLI end to end. Non-interactive runs, offline, without create-next-app, into a temp dir.
+
+// Modules
 import { execFile } from "node:child_process";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// Types for scripts/lib.mjs, so TypeScript tests can import the bank loader.
+// Types: scripts/lib.mjs, so TypeScript tests can import the bank loader.
 export const root: string;
 export const questionsDir: string;
 export interface BankFile {

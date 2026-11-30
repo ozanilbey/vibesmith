@@ -1,14 +1,16 @@
-// Model adapter over the Claude Code binary: `claude -p` with JSON output and a JSON schema for
-// structured output. Nothing else in the code base knows the binary exists. Reuses the
-// engineer's Claude Code login; no API key, no other provider. Any failure returns null and the
-// run continues with generic wording.
+// Model adapter: Claude Code. `claude -p` with JSON output and a JSON schema for structured output;
+// nothing else in the code base knows the binary exists. Reuses the engineer's Claude Code login,
+// no API key, no other provider. Any failure returns null and the run continues with generic wording.
+
+// Modules
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import type { Bank, Question } from "../types.js";
 import { buildPromptPrompt, normalizePhrase, normalizeSelect, phrasePrompt, phraseSchema, selectPrompt, selectSchema, type ModelAdapter, type PhraseResult, type SelectResult } from "./index.js";
 
-const run = promisify(execFile);
+const execFileAsync = promisify(execFile);
 
+// The binary
 export interface ClaudeCodeOptions {
   binary?: string; // default $CLAUDE_BIN or "claude"
   timeoutMs?: number;
@@ -22,15 +24,16 @@ export function claudeBinary(binary?: string): string {
 
 export async function claudeCodeAvailable(binary = claudeBinary()): Promise<boolean> {
   try {
-    const { stdout } = await run(binary, ["--version"], { timeout: 10_000 });
+    const { stdout } = await execFileAsync(binary, ["--version"], { timeout: 10_000 });
     return /\d+\.\d+/.test(stdout);
   } catch {
     return false;
   }
 }
 
+// Reading what `claude -p` prints
 /** Last JSON object in a text, fenced or not. */
-export function parseLoose(text: string): unknown | null {
+export function parseLooseJson(text: string): unknown | null {
   const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].pop();
   const candidate = (fenced?.[1] ?? text).trim();
   const start = candidate.indexOf("{");
@@ -52,7 +55,7 @@ export function extractStructured(stdout: string): unknown | null {
   try {
     envelope = JSON.parse(stdout);
   } catch {
-    return parseLoose(stdout);
+    return parseLooseJson(stdout);
   }
   if (Array.isArray(envelope)) {
     const events = envelope as unknown[];
@@ -62,7 +65,7 @@ export function extractStructured(stdout: string): unknown | null {
   const r = envelope as Record<string, unknown>;
   if (r.is_error === true) return null;
   if (r.structured_output && typeof r.structured_output === "object") return r.structured_output;
-  if (typeof r.result === "string") return parseLoose(r.result);
+  if (typeof r.result === "string") return parseLooseJson(r.result);
   return null;
 }
 
@@ -77,6 +80,7 @@ export function extractText(stdout: string): string | null {
   }
 }
 
+// Running the binary
 /** Spawn `binary args`, write `input` to stdin, resolve with stdout; null on any failure. */
 export function runWithStdin(binary: string, args: string[], input: string, timeoutMs: number): Promise<string | null> {
   return new Promise((resolve) => {
@@ -103,10 +107,11 @@ export function runWithStdin(binary: string, args: string[], input: string, time
   });
 }
 
+// The adapter
 export function claudeCodeAdapter(opts: ClaudeCodeOptions = {}): ModelAdapter {
   const binary = claudeBinary(opts.binary);
   const timeout = opts.timeoutMs ?? 120_000;
-  const exec = async (prompt: string, schema?: object): Promise<string | null> => {
+  const ask = async (prompt: string, schema?: object): Promise<string | null> => {
     // No tools: the model only reads the prompt and answers, so a call is one turn. The prompt
     // goes on stdin, never as a positional argument: `--tools` (and `--mcp-config`) are list
     // flags that swallow a following argument, which is how the build prompt went missing
@@ -120,15 +125,15 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions = {}): ModelAdapter {
   return {
     name: "claude-code",
     async select(idea: string, bank: Bank): Promise<SelectResult | null> {
-      const out = await exec(selectPrompt(idea, bank), selectSchema);
+      const out = await ask(selectPrompt(idea, bank), selectSchema);
       return out ? normalizeSelect(bank, extractStructured(out)) : null;
     },
     async phrase(idea: string, q: Question): Promise<PhraseResult | null> {
-      const out = await exec(phrasePrompt(idea, q), phraseSchema);
+      const out = await ask(phrasePrompt(idea, q), phraseSchema);
       return out ? normalizePhrase(q, extractStructured(out)) : null;
     },
     async buildPrompt(idea, decisionsMd, rulesMd) {
-      const out = await exec(buildPromptPrompt(idea, decisionsMd, rulesMd));
+      const out = await ask(buildPromptPrompt(idea, decisionsMd, rulesMd));
       if (!out) return null;
       const text = extractText(out)?.trim() ?? "";
       return text.length > 100 ? text : null;

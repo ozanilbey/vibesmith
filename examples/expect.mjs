@@ -1,8 +1,10 @@
-// Enforcement fidelity: node examples/expect.mjs <name> <generated-tree>
+// Example tool: enforcement fidelity. node examples/expect.mjs <name> <generated-tree>
 // From the YAML alone, for every decision in decisions.json, list the rules, checks, hooks,
 // denials and files each chosen option adds, then look for each in the generated project.
 // Independent of src/apply.ts on purpose. examples/matrix.mjs imports expectTree() and runs it
 // on every tree of the option matrix.
+
+// Modules
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +12,7 @@ import { loadBank } from "../scripts/lib.mjs";
 
 const bank = loadBank();
 
+// Comparing a tree with its decisions
 /** Compare a generated tree with the decisions that produced it. Returns a summary line and the problems. */
 export function expectTree(decisionsPath, tree) {
 const dec = JSON.parse(readFileSync(decisionsPath, "utf8"));
@@ -63,6 +66,7 @@ const summary = `expected ${expectedRules} rules, ${expectedChecks} checks, ${ex
 return { summary, problems };
 }
 
+// Execution
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [name, tree] = process.argv.slice(2);
   const { summary, problems } = expectTree(`examples/${name}/decisions.json`, tree);

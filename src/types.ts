@@ -1,5 +1,7 @@
-// Types for the question bank (mirrors schema/domain.schema.json) and for a run.
+// Types: the question bank (mirroring schema/domain.schema.json) and a run through it. Every
+// other engine file imports from here and nothing is imported into it.
 
+// The bank: what an option does
 export type Verifier = "blocked" | "gate" | "advisory";
 export type Stage = "ci" | "precommit" | "both";
 export type HookEvent = "PreToolUse" | "PostToolUse" | "Stop" | "SessionStart" | "UserPromptSubmit";
@@ -16,6 +18,7 @@ export type Action =
   | { type: "add_hook"; event: HookEvent; matcher: string; script: string; blocks: boolean }
   | { type: "deny_permission"; rule: string };
 
+// The bank: questions and their options
 export interface Implication {
   question: string;
   /** Set on the target when it is still undecided. */
@@ -47,6 +50,7 @@ export interface Question {
   options: Option[];
 }
 
+// The bank: what a domain carries besides questions
 export interface Check {
   name: string;
   command: string;
@@ -83,8 +87,7 @@ export interface Bank {
   questions: Map<string, { question: Question; domain: Domain }>;
 }
 
-// --- A run
-
+// A run
 export type DecisionStatus = "answered" | "implied" | "defaulted" | "not-applicable";
 
 export interface Decision {

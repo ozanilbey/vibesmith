@@ -1,9 +1,13 @@
-// Runs the fixed base scaffold (create-next-app) and npm install. The only place shell
-// commands run. Skippable for tests and dry runs.
+// Shell: runs the fixed base scaffold (create-next-app), npm install, prettier and the final
+// check in the new project. The only place the engine runs shell commands; cli.ts calls it and
+// skips it for tests and dry runs.
+
+// Modules
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
+// Scaffold steps
 export interface ScaffoldStep {
   command: string;
   why: string;
@@ -18,18 +22,19 @@ export async function runScaffold(steps: ScaffoldStep[], targetDir: string, name
   for (const step of steps) {
     const cmd = substitute(step.command, { name });
     log(`$ ${cmd}`);
-    await sh(cmd, dirname(targetDir));
+    await runShell(cmd, dirname(targetDir));
   }
 }
 
+// Install, format, check
 export async function npmInstall(dir: string): Promise<void> {
-  await sh("npm install --no-audit --no-fund", dir);
+  await runShell("npm install --no-audit --no-fund", dir);
 }
 
 /** create-next-app's own files and the engine's generated files are not prettier-clean; format once. */
 export async function formatProject(dir: string): Promise<void> {
   try {
-    await sh("npx prettier --write . --log-level warn", dir);
+    await runShell("npx prettier --write . --log-level warn", dir);
   } catch {
     /* formatting is best effort; check:format will report */
   }
@@ -37,14 +42,16 @@ export async function formatProject(dir: string): Promise<void> {
 
 export async function runCheck(dir: string): Promise<{ ok: boolean; output: string }> {
   try {
-    const output = await sh("npm run check", dir);
+    const output = await runShell("npm run check", dir);
     return { ok: true, output };
   } catch (e) {
     return { ok: false, output: e instanceof Error ? e.message : String(e) };
   }
 }
 
-function sh(command: string, cwd: string): Promise<string> {
+// Running a command
+/** Run one shell command in `cwd`, non-interactive; resolves with its output, rejects with the tail on a non-zero exit. */
+function runShell(command: string, cwd: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, CI: "1", NEXT_TELEMETRY_DISABLED: "1" } });
     let out = "";

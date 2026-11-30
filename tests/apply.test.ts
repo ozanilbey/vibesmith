@@ -1,8 +1,12 @@
+// Tests: the plan and what it writes. buildPlan over real runs, materialize into a temp dir, the
+// aggregates, the check scripts and the Claude Code settings patch.
+
+// Modules
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkScripts, renderDecisionsMd } from "../src/aggregate.js";
+import { renderCheckScripts, renderDecisionsMd } from "../src/aggregate.js";
 import { buildPlan, deepMerge } from "../src/apply.js";
 import { loadBank } from "../src/bank.js";
 import { renderClaudeMd, renderHooks, renderSettingsPatch } from "../src/enforce/claude-code.js";
@@ -145,7 +149,7 @@ describe("renderers", () => {
 
   it("check scripts aggregate into npm run check", () => {
     const run = finalize(bank, createRun(bank));
-    const scripts = checkScripts(buildPlan(bank, run));
+    const scripts = renderCheckScripts(buildPlan(bank, run));
     expect(scripts["check:types"]).toBe("tsc --noEmit");
     expect(scripts["check:fast"]).toContain("npm run check:types");
     expect(scripts.check).toContain("npm run check:fast");
@@ -310,7 +314,7 @@ describe("slow checks and the fast aggregate (F8)", () => {
     answer(bank, run, "do.testing", "unit-e2e");
     answer(bank, run, "do.hosting", "docker");
     finalize(bank, run);
-    const scripts = checkScripts(buildPlan(bank, run));
+    const scripts = renderCheckScripts(buildPlan(bank, run));
     expect(scripts["check:fast"]).toContain("npm run check:types");
     expect(scripts["check:fast"]).not.toMatch(/check:(e2e|image|audit)( |$)/);
     expect(scripts.check).toMatch(/^npm run check:fast && /);
@@ -321,8 +325,8 @@ describe("slow checks and the fast aggregate (F8)", () => {
   });
 
   it("with no slow checks, check is just check:fast", () => {
-    const plan = { checks: new Map([["types", { name: "types", command: "tsc --noEmit", stage: "both" }]]) } as unknown as Parameters<typeof checkScripts>[0];
-    const scripts = checkScripts(plan);
+    const plan = { checks: new Map([["types", { name: "types", command: "tsc --noEmit", stage: "both" }]]) } as unknown as Parameters<typeof renderCheckScripts>[0];
+    const scripts = renderCheckScripts(plan);
     expect(scripts["check:fast"]).toBe("npm run check:types");
     expect(scripts.check).toBe("npm run check:fast");
   });

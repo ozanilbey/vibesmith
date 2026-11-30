@@ -1,5 +1,7 @@
-// The hook scripts are the blocked tier. Each is rendered from its template and run with a
-// synthetic Claude Code tool-call on stdin; exit 2 means refused, 0 means allowed.
+// Tests: the hook scripts, the blocked tier. Each is rendered from its template and run with a
+// synthetic Claude Code tool call on stdin; exit 2 means refused, 0 means allowed.
+
+// Modules
 import { spawnSync } from "node:child_process";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

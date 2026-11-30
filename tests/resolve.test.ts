@@ -1,3 +1,7 @@
+// Tests: the resolver. Selection, requires, implications and conflicts, replay, finalize, over
+// the real bank.
+
+// Modules
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
 import { answer, createRun, finalize, nextQuestion, replay, selectAll, selectDomain, skipDomain } from "../src/resolve.js";

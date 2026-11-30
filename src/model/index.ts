@@ -1,8 +1,12 @@
-// The model does three things and only three: select which questions apply, phrase them in
-// the project's words, and write the build prompt. It never chooses a file or a rule.
-// Every adapter returns null on any failure; the engine falls back to generic text.
+// Model adapter: the interface, the three prompts, the result normalizers and the offline adapter.
+// The model does three things and only three: select which questions apply, phrase them in the
+// project's words, and write the build prompt. It never chooses a file or a rule. Every adapter
+// returns null on any failure; the engine falls back to generic text.
+
+// Modules
 import type { Bank, Question } from "../types.js";
 
+// The interface
 export interface SelectResult {
   ask: { id: string; reason: string; essential?: boolean }[];
   skip: { id: string; reason: string }[];
@@ -20,6 +24,7 @@ export interface ModelAdapter {
   buildPrompt(idea: string, decisionsMd: string, rulesMd: string): Promise<string | null>;
 }
 
+// The offline adapter: no model, every call declines
 export const offlineAdapter: ModelAdapter = {
   name: "offline",
   async select() {
@@ -33,6 +38,7 @@ export const offlineAdapter: ModelAdapter = {
   },
 };
 
+// Normalizing what a model returns
 /** Validate a select result against the bank: unknown ids dropped, ids missing from both lists count as ask. */
 export function normalizeSelect(bank: Bank, raw: unknown): SelectResult | null {
   if (!raw || typeof raw !== "object") return null;
@@ -56,6 +62,7 @@ export function normalizePhrase(question: Question, raw: unknown): PhraseResult 
   return { prompt: r.prompt.trim(), options: values.map((v) => ({ value: v, label: r.options!.find((o) => o.value === v)!.label.trim() })) };
 }
 
+// Output schemas, for `--json-schema`
 export const selectSchema = {
   type: "object",
   additionalProperties: false,
@@ -76,6 +83,8 @@ export const phraseSchema = {
   },
 };
 
+// The three prompts
+/** Which questions matter for this idea, with a reason each; at most eight marked essential. */
 export function selectPrompt(idea: string, bank: Bank): string {
   const rows = [...bank.questions.values()].map(({ question: q, domain }) => `- ${q.id} [${domain.title} / ${q.topic}]: ${q.prompt} (${q.why.trim().replace(/\s+/g, " ")})`);
   return [
@@ -93,6 +102,7 @@ export function selectPrompt(idea: string, bank: Bank): string {
   ].join("\n");
 }
 
+/** One question reworded in the product's vocabulary; values untouched. */
 export function phrasePrompt(idea: string, q: Question): string {
   return [
     "You are rewording one setup question so it uses the vocabulary of a specific product. Do not change its meaning, do not add or remove options, do not change option values.",
@@ -107,6 +117,7 @@ export function phrasePrompt(idea: string, q: Question): string {
   ].join("\n");
 }
 
+/** The build prompt for the coding agent, written from the decision log and the rules file. */
 export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: string): string {
   return [
     "Write the build prompt a coding agent will receive to build the first version (MVP) of a product. The scaffold already exists.",
@@ -125,6 +136,8 @@ export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: st
   ].join("\n");
 }
 
+// The build prompt without a model
+/** The header every build prompt starts with, model-written or templated. */
 export function fixedBuildPromptHeader(name: string): string {
   return [
     `# Build prompt for ${name}`,
@@ -137,6 +150,7 @@ export function fixedBuildPromptHeader(name: string): string {
   ].join("\n");
 }
 
+/** The whole build prompt when no model wrote one: generic steps around the decision summary. */
 export function templatedBuildPrompt(name: string, idea: string, decisionsSummary: string): string {
   return [
     fixedBuildPromptHeader(name),

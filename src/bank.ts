@@ -1,15 +1,22 @@
+// Engine: loads the question bank from questions/*.yaml, validates it against the schema and the
+// cross-references, and indexes it. Everything else receives the Bank it returns.
+
+// Modules
 import { readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 as Ajv } from "ajv/dist/2020.js";
 import YAML from "yaml";
-import type { Bank, Domain } from "./types.js";
+import type { Bank, Domain, Question } from "./types.js";
 
+// Where the package lives
 /** Repo root: works from src/ (tsx) and from dist/ (built). */
 export const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+// Loading and validating
 export class BankError extends Error {}
 
+/** Every domain file in order, schema-valid and cross-checked; throws BankError listing every problem. */
 export async function loadBank(dir = join(packageRoot, "questions")): Promise<Bank> {
   const schema = JSON.parse(await readFile(join(packageRoot, "schema/domain.schema.json"), "utf8"));
   const ajv = new Ajv({ allErrors: true, strict: true });
@@ -64,13 +71,13 @@ export async function loadBank(dir = join(packageRoot, "questions")): Promise<Ba
   return { domains, questions };
 }
 
+// Lookups
 /** Gated domains in order (excludes base and always-on domains). */
 export function gatedDomains(bank: Bank): Domain[] {
   return bank.domains.filter((d) => d.gate);
 }
 
-export function recommendedOf(bank: Bank, id: string): string {
-  const q = bank.questions.get(id)?.question;
-  if (!q) throw new BankError(`unknown question ${id}`);
+/** The value of a question's recommended option; the bank guarantees exactly one. */
+export function recommendedValue(q: Question): string {
   return q.options.find((o) => o.recommended)!.value;
 }

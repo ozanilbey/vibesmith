@@ -1,9 +1,13 @@
-// Renders the aggregate files: the rules file (agent-agnostic shape), DECISIONS.md, decisions.json, .env.example,
-// lib/env.ts, CI workflow, lint-staged. Pure string builders.
+// Engine: renders the files that summarise a run rather than copy a template: the rules file,
+// DECISIONS.md, decisions.json, .env.example, lib/env.ts, the CI workflow, lint-staged and the
+// check scripts. Pure string builders over a Plan; materialize.ts and the agent adapters call them.
+
+// Modules
 import type { Plan } from "./apply.js";
 import type { Bank, RunState } from "./types.js";
 import { orderedDecisions } from "./resolve.js";
 
+// Run metadata
 export interface RunMeta {
   name: string;
   idea: string;
@@ -12,6 +16,7 @@ export interface RunMeta {
   createdAt: string;
 }
 
+// The rules file
 export interface RulesMdOptions {
   title: string;
   intro: string[];
@@ -49,6 +54,8 @@ export function renderRulesMd(plan: Plan, opts: RulesMdOptions): string {
   return lines.join("\n");
 }
 
+// DECISIONS.md and decisions.json
+/** The decision log: every question with how it was decided, then conflicts and notes. */
 export function renderDecisionsMd(bank: Bank, run: RunState, plan: Plan, meta: RunMeta): string {
   const lines = [
     "# DECISIONS.md",
@@ -110,17 +117,21 @@ export function renderDecisionsMd(bank: Bank, run: RunState, plan: Plan, meta: R
   return lines.join("\n");
 }
 
+/** The machine-readable decision log the revisit skill and the examples replay. */
 export function renderDecisionsJson(bank: Bank, run: RunState, meta: RunMeta): string {
   const decisions = orderedDecisions(bank, run).map((d) => ({ id: d.id, value: d.value, status: d.status, ...(d.source ? { source: d.source } : {}) }));
   return JSON.stringify({ version: 1, ...meta, skippedDomains: [...run.skippedDomains], decisions, conflicts: run.conflicts }, null, 2) + "\n";
 }
 
+// Environment
+/** .env.example: every declared variable, secrets blank. */
 export function renderEnvExample(plan: Plan): string {
   const lines = ["# Copy to .env. Secrets are blank on purpose. Validated at boot by lib/env.ts.", ""];
   for (const e of plan.env.values()) lines.push(`${e.name}=${e.secret ? "" : e.example}`);
   return lines.join("\n") + "\n";
 }
 
+/** lib/env.ts: a zod schema per variable, so the app refuses to boot when one is missing. */
 export function renderEnvTs(plan: Plan): string {
   const entries = [...plan.env.values()];
   const server = entries.filter((e) => !e.name.startsWith("NEXT_PUBLIC_"));
@@ -156,6 +167,8 @@ export function renderEnvTs(plan: Plan): string {
   ].join("\n");
 }
 
+// CI and pre-commit
+/** The GitHub Actions workflow: one job that runs `npm run check`, with Postgres when the project uses it. */
 export function renderCiWorkflow(plan: Plan, options: { postgres: boolean }): string {
   const services = options.postgres
     ? [
@@ -200,6 +213,7 @@ export function renderCiWorkflow(plan: Plan, options: { postgres: boolean }): st
   ].join("\n");
 }
 
+/** lint-staged: the pre-commit checks, or prettier alone when there are none. */
 export function renderLintStaged(plan: Plan): string {
   const local = [...plan.checks.values()].filter((c) => c.stage !== "ci");
   const cmds = local.map((c) => `npm run check:${c.name} --`);
@@ -211,7 +225,8 @@ export function renderLintStaged(plan: Plan): string {
  * network; `check` runs `check:fast` and then the slow ones, so CI and "done" still mean everything
  * while the Stop hook, which runs `check:fast`, ends a turn in seconds (docs/decisions.md D19).
  */
-export function checkScripts(plan: Plan): Record<string, string> {
+// Check scripts
+export function renderCheckScripts(plan: Plan): Record<string, string> {
   const out: Record<string, string> = {};
   for (const c of plan.checks.values()) out[`check:${c.name}`] = c.command;
   const all = [...plan.checks.values()];

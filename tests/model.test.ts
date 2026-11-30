@@ -1,9 +1,13 @@
+// Tests: the model layer. The normalizers against bad model output, and the Claude Code adapter
+// against a fake `claude` binary that records its arguments.
+
+// Modules
 import { chmod, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { claudeCodeAdapter, claudeCodeAvailable, extractStructured, extractText, parseLoose } from "../src/model/claude-code.js";
+import { claudeCodeAdapter, claudeCodeAvailable, extractStructured, extractText, parseLooseJson } from "../src/model/claude-code.js";
 import { normalizePhrase, normalizeSelect } from "../src/model/index.js";
 
 const bank = await loadBank();
@@ -38,7 +42,7 @@ describe("claude -p output parsing", () => {
   it("falls back to the last JSON object in the result text, fenced or not", () => {
     expect(extractStructured(JSON.stringify({ type: "result", result: "Sure.\n```json\n{\"prompt\":\"p\",\"options\":[]}\n```" }))).toEqual({ prompt: "p", options: [] });
     expect(extractStructured('not json at all {"a":1}')).toEqual({ a: 1 });
-    expect(parseLoose("nothing here")).toBeNull();
+    expect(parseLooseJson("nothing here")).toBeNull();
   });
 
   it("treats an error envelope as no answer", () => {
