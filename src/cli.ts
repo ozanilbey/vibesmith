@@ -126,7 +126,7 @@ async function main() {
   const run = createRun(bank);
   if (flags.answers) {
     const data = JSON.parse(await readFile(flags.answers, "utf8")) as { decisions: { id: string; value: string; status: string }[] };
-    replay(bank, run, data.decisions.filter((d) => d.status === "answered"));
+    replay(bank, run, data.decisions.filter((d) => d.status === "answered"), flags.yes ? recommended : undefined);
   }
 
   const onlyDomains = flags.domains ? new Set(flags.domains.split(",").map((d) => DOMAIN_ALIASES[d.trim()] ?? d.trim())) : null;

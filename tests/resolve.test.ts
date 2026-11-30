@@ -266,3 +266,39 @@ describe("audience (F5, F6)", () => {
     expect(spa.consequence).not.toMatch(/login|marketing/);
   });
 });
+
+describe("replay settles a gate the file does not answer (matrix finding, D21)", () => {
+  const recommended = (q: { options: { value: string; recommended?: boolean }[] }) => q.options.find((o) => o.recommended)!.value;
+
+  it("with --answers alone, the missing gate takes its default first, so an answer it rules out is not applicable", () => {
+    const run = createRun(bank);
+    replay(bank, run, [{ id: "ad.impersonation", value: "audited" }]); // requires ad.admin-ui=builtin; default is none
+    expect(run.decisions.get("ad.admin-ui")).toMatchObject({ value: "none", status: "defaulted" });
+    expect(run.decisions.get("ad.impersonation")).toMatchObject({ status: "not-applicable" });
+  });
+
+  it("with --yes, the missing gate takes the recommended answer first, so the answer stands", () => {
+    const run = createRun(bank);
+    replay(bank, run, [{ id: "ad.impersonation", value: "audited" }], recommended);
+    expect(run.decisions.get("pe.auth")).toMatchObject({ value: "email-password", status: "answered" }); // admin-ui's own gate
+    expect(run.decisions.get("ad.admin-ui")).toMatchObject({ value: "builtin", status: "answered" });
+    expect(run.decisions.get("ad.impersonation")).toMatchObject({ value: "audited", status: "answered" });
+  });
+
+  it("an entry that implies the missing gate is applied before the entry that needs it, whatever the file order", () => {
+    const run = createRun(bank);
+    replay(bank, run, [
+      { id: "ad.impersonation", value: "audited" }, // needs ad.admin-ui=builtin
+      { id: "pm.signup", value: "invite" }, // implies ad.admin-ui=builtin
+    ]);
+    expect(run.decisions.get("ad.admin-ui")).toMatchObject({ value: "builtin", status: "implied" });
+    expect(run.decisions.get("ad.impersonation")).toMatchObject({ value: "audited", status: "answered" });
+  });
+
+  it("previews without hosting in the file are not applicable, and the hosting default is recorded", () => {
+    const run = createRun(bank);
+    replay(bank, run, [{ id: "do.previews", value: "per-pr" }]);
+    expect(run.decisions.get("do.hosting")).toMatchObject({ value: "none", status: "defaulted" });
+    expect(run.decisions.get("do.previews")).toMatchObject({ status: "not-applicable" });
+  });
+});

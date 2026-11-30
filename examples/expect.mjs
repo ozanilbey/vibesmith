@@ -1,13 +1,18 @@
 // Enforcement fidelity: node examples/expect.mjs <name> <generated-tree>
 // From the YAML alone, for every decision in decisions.json, list the rules, checks, hooks,
 // denials and files each chosen option adds, then look for each in the generated project.
-// Independent of src/apply.ts on purpose.
+// Independent of src/apply.ts on purpose. examples/matrix.mjs imports expectTree() and runs it
+// on every tree of the option matrix.
 import { readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadBank } from "../scripts/lib.mjs";
-const [name, tree] = process.argv.slice(2);
-const dec = JSON.parse(readFileSync(`examples/${name}/decisions.json`, "utf8"));
+
 const bank = loadBank();
+
+/** Compare a generated tree with the decisions that produced it. Returns a summary line and the problems. */
+export function expectTree(decisionsPath, tree) {
+const dec = JSON.parse(readFileSync(decisionsPath, "utf8"));
 const claude = readFileSync(join(tree, "CLAUDE.md"), "utf8");
 const settings = JSON.parse(readFileSync(join(tree, ".claude/settings.json"), "utf8"));
 const pkg = JSON.parse(readFileSync(join(tree, "package.json"), "utf8"));
@@ -54,6 +59,14 @@ const chosenHooks = new Set(); const chosenDenies = new Set();
 for (const { data } of bank) { for (const h of data.hooks ?? []) chosenHooks.add(h.script); for (const dn of data.denies ?? []) chosenDenies.add(dn.rule); for (const q of data.questions ?? []) { const d = chosen.get(q.id); if (!d || d.status === "not-applicable") continue; for (const a of q.options.find((o) => o.value === d.value).actions) { if (a.type === "add_hook") chosenHooks.add(a.script); if (a.type === "deny_permission") chosenDenies.add(a.rule); } } }
 for (const c of hookCmds) { const s = c.match(/\/([^/]+)\.sh/)?.[1]; if (s && !chosenHooks.has(s)) problems.push(`settings.json hook ${s} not produced by any decision`); }
 for (const r of denies) if (!chosenDenies.has(r)) problems.push(`settings.json deny ${r} not produced by any decision`);
-console.log(`${name}: expected ${expectedRules} rules, ${expectedChecks} checks, ${expectedHooks} hooks, ${expectedDenies} denials, ${expectedFiles} files (${suppressedCount} actions suppressed); found ${hookCmds.length} hook commands, ${denies.length} denials, ${Object.keys(pkg.scripts).filter((k) => k.startsWith("check:")).length} check scripts`);
-if (problems.length) { for (const p of problems) console.log("  ! " + p); process.exit(1); }
-console.log("  enforcement matches the decisions both ways");
+const summary = `expected ${expectedRules} rules, ${expectedChecks} checks, ${expectedHooks} hooks, ${expectedDenies} denials, ${expectedFiles} files (${suppressedCount} actions suppressed); found ${hookCmds.length} hook commands, ${denies.length} denials, ${Object.keys(pkg.scripts).filter((k) => k.startsWith("check:")).length} check scripts`;
+return { summary, problems };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [name, tree] = process.argv.slice(2);
+  const { summary, problems } = expectTree(`examples/${name}/decisions.json`, tree);
+  console.log(`${name}: ${summary}`);
+  if (problems.length) { for (const p of problems) console.log("  ! " + p); process.exit(1); }
+  console.log("  enforcement matches the decisions both ways");
+}

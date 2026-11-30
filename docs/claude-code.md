@@ -296,3 +296,10 @@ select plus 8 to 10 s per asked question for phrasing.
   installed fresh from a clean lockfile (10 of 10 checks) and the `ops-dashboard` and
   `recipe-community` trees upgraded in place (`check:audit` and `check:fast` green); the tool's
   own tree moved to Vitest 5 with 94 tests passing.
+- 2026-11-29 (F19 to F23 there): the option matrix, `npm run matrix`, generates one tree per
+  option against the all-defaults and the all-recommended bases plus seven named combinations
+  (115 trees) and verifies each offline in 13 seconds; `--check` lays each over one cached
+  create-next-app scaffold with one shared node_modules and runs its fast checks (about ten
+  minutes). Its first runs found that replay recorded an answer whose gate was missing from the
+  file as answered, and four template bugs on paths no example took. All fixed, with tests; the
+  last full run passes 115 of 115 trees and every fast check (D21).

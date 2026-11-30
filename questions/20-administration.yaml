@@ -144,6 +144,9 @@ questions:
         actions:
           - type: record_note
             text: No audit log by decision. Note that it cannot be reconstructed later; revisit before the first business customer.
+          - type: write_file
+            path: lib/audit.ts
+            template: audit-noop
 
   - id: ad.admin-ui
     topic: admin pages

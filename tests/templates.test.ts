@@ -170,3 +170,46 @@ describe("the CI coverage check follows nested npm run scripts (F8)", () => {
     expect(r.stderr).toContain("check:lint");
   });
 });
+
+describe("form controls in JSX templates are labelled (matrix finding F20)", () => {
+  // ds.accessibility=aa turns every jsx-a11y recommended rule into an error. A <label> must carry
+  // htmlFor and the control it names an id; a bare control must have an aria-label.
+  it("every <label> has htmlFor and every input, textarea and select has an id or aria-label", async () => {
+    const { readdir } = await import("node:fs/promises");
+    const problems: string[] = [];
+    for (const file of (await readdir(templatesDir)).filter((f) => f.endsWith(".tpl"))) {
+      const text = await read(file.replace(/\.tpl$/, ""));
+      if (!/<(label|input|textarea|select)\b/.test(text)) continue;
+      for (const m of text.matchAll(/<label\b[^>]*>/g)) if (!/\bhtmlFor=/.test(m[0])) problems.push(`${file}: <label> without htmlFor`);
+      for (const m of text.matchAll(/<(input|textarea|select)\b[^>]*>/gs)) if (!/\bid=/.test(m[0]) && !/\baria-label=/.test(m[0]) && !/type="(submit|hidden)"/.test(m[0])) problems.push(`${file}: <${m[1]}> without id or aria-label`);
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+describe("the a11y lint fragments keep jsx-a11y's own judgement about which rules are off (matrix finding F20)", () => {
+  // The recommended config lists every rule, three of them "off" (a deprecated one among them).
+  // The fragments change the level of the rules that are on; they do not switch on the others.
+  const plugin = `export default { flatConfigs: { recommended: { rules: { "jsx-a11y/alt-text": "error", "jsx-a11y/label-has-for": "off", "jsx-a11y/control-has-associated-label": ["off", { ignoreElements: ["audio"] }], "jsx-a11y/no-autofocus": ["error", { ignoreNonDOM: true }] } } } };\n`;
+  async function load(template: string): Promise<Record<string, unknown>> {
+    const dir = await mkdtemp(join(tmpdir(), "cca-a11y-"));
+    await mkdir(join(dir, "node_modules/eslint-plugin-jsx-a11y"), { recursive: true });
+    await writeFile(join(dir, "node_modules/eslint-plugin-jsx-a11y/package.json"), JSON.stringify({ name: "eslint-plugin-jsx-a11y", type: "module", main: "index.js" }));
+    await writeFile(join(dir, "node_modules/eslint-plugin-jsx-a11y/index.js"), plugin);
+    await writeFile(join(dir, "package.json"), JSON.stringify({ type: "module" }));
+    await writeFile(join(dir, "a11y.mjs"), await renderTemplate(template, { name: "x", idea: "x" }));
+    const mod = (await import(join(dir, "a11y.mjs"))) as { default: { rules: Record<string, unknown> }[] };
+    await rm(dir, { recursive: true, force: true });
+    return mod.default[0]!.rules;
+  }
+
+  it("eslint-a11y (aa) raises the rules that are on to errors, keeps their options, and leaves the off rules out", async () => {
+    const rules = await load("eslint-a11y");
+    expect(rules).toEqual({ "jsx-a11y/alt-text": "error", "jsx-a11y/no-autofocus": ["error", { ignoreNonDOM: true }] });
+  });
+
+  it("eslint-a11y-warn (best-effort) does the same at warning level", async () => {
+    const rules = await load("eslint-a11y-warn");
+    expect(rules).toEqual({ "jsx-a11y/alt-text": "warn", "jsx-a11y/no-autofocus": ["warn", { ignoreNonDOM: true }] });
+  });
+});

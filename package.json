@@ -24,6 +24,7 @@
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate.mjs",
     "build:docs": "node scripts/build-docs.mjs",
+    "matrix": "node examples/matrix.mjs",
     "check": "npm run validate && npm run build:docs && git diff --exit-code templates/MANIFEST.md docs/defaults.md docs/bank.md && npm run typecheck && npm test"
   },
   "dependencies": {

@@ -39,6 +39,8 @@ its new `internal` and `shared` answers (F5, F6).
 examples/run.sh todo-app /tmp/examples    # regenerate one; copies the documents back here
 node examples/check.mjs todo-app          # answers.json against decisions.json
 node examples/expect.mjs todo-app /tmp/examples/todo-app   # YAML-derived rules, checks, hooks, denials, files against the tree
+npm run matrix -- --out /tmp/matrix            # every option against both bases, offline (section below)
+npm run matrix -- --check --out /tmp/matrix    # the same, composed on one scaffold, every fast check run
 ```
 
 `run.sh` passes `--answers --depth thorough --no-scaffold --no-install`, so create-next-app and
@@ -51,6 +53,37 @@ independent check of the engine.
 `todo-app` and `ops-dashboard` were also run in full on 2026-11-16 (`--offline`, with
 create-next-app and `npm install`) and every `check:*` script run by hand; `todo-app` and
 `recipe-community` again on 2026-11-17 after the fixes. The results are in their reviews.
+
+## The option matrix
+
+The five examples follow five hand-chosen answer sets, and the full scaffolds eight. Findings F14
+to F17 were template bugs on paths none of them took, found by hand. `examples/matrix.mjs` makes
+that search systematic: one generated tree per option that differs from a base, against two bases
+(every question at its default, as `--answers` alone leaves it; every question at its recommended
+answer, as `--yes` does), plus seven named combinations the one-at-a-time matrix cannot reach
+(SQLite with seat pricing, the tokens file with headless primitives and a brand scheme, Docker
+with WebSockets and Sentry, i18n with admin pages and GDPR, OpenAPI with magic links and a
+waitlist, a team tool with exports and impersonation, and a SQLite project answering every
+schema-writing option). The idea text carries an apostrophe on purpose (F17). Every tree is
+verified offline: the answer given is the decision recorded, or the base gated it out and the
+report says so; the enforcement matches the decisions both ways (`expect.mjs`); and four
+invariants hold: no `Not yet generated` section, every `check:*` reachable from `npm run check`,
+no unfilled `{{placeholder}}`, every hook script present and executable. With `--check`, each
+tree is laid over one cached create-next-app scaffold, shares one `node_modules` holding the
+union of every tree's dependencies, and runs each of its fast checks for real. The report lands in
+`report.md` and `report.json` under `--out`.
+
+First run (2026-11-29, offline): 115 trees (54 per base, 7 named), 115 pass in 13 seconds, after
+one engine fix the run itself forced (F19). Under the defaults base five answers are gated out and
+reported as such: a trial without paid pricing, impersonation and moderation without admin pages,
+previews without hosting.
+
+With `--check` (the same day): the first run failed every tree on a composition mistake of the
+runner itself (the scaffold's `.next/types`, where Next 16 declares `LayoutProps`, was left out),
+then 107 of 115 trees passed 1950 of 1958 fast checks, and the eight failures were four template
+bugs on paths no example took: F20 to F23 below. After the fixes, the eight trees and the seven
+named combinations pass 21 of 21, and a last full run passes 115 of 115. One scaffold and one
+union install of 52 packages serve all 115 trees; the run takes about ten minutes.
 
 ## Results in one line each
 
@@ -280,6 +313,52 @@ statements with the query builders and runs them through `runAll()`; a test fail
 passes an async callback to `db.transaction`; and `pe.database=sqlite` adds the rule to
 `CLAUDE.md` so the build agent does not reintroduce it.
 
+**F19. A replayed answer to a question whose gate was not in the file was recorded as answered
+(found by the matrix).** `replay()` waited for a gate that was in the file, but a gate that was
+absent counted as settled, so `ad.impersonation=audited` alone produced a project with
+impersonation and no admin pages, and `do.previews=per-pr` alone one with preview deployments and
+no hosting; `finalize` then defaulted the gate to the value that rules the answer out and nothing
+noticed. Every answer file written by the CLI contains its gates, so the five examples never hit
+it; the revisit skill's edited copies and hand-written files can. **Fixed (2026-11-29):** a
+missing gate is settled before the answer that depends on it, the way the interactive run pulls a
+gate forward: under `--answers` alone it takes its default, under `--yes` the recommended answer;
+entries whose gate is already decided go first, so an entry that implies the missing gate is
+applied before the one that needs it; and the resolver tests cover the four cases
+(`docs/decisions.md` D21).
+
+**F20. The a11y lint fragments switched on rules that jsx-a11y keeps off, and the waitlist form
+had unlabelled controls (found by the matrix with `--check`).** `eslint-a11y.tpl` raised every
+key of the recommended config to an error, including the three it ships as `off`: a deprecated
+`label-has-for`, `control-has-associated-label` (which does not resolve a `<label htmlFor>`), and
+`anchor-ambiguous-text`. Any JSX with a form then failed lint under `ds.accessibility=aa`, the
+default; the waitlist page was the first form in the bank and lost four errors to it, two of them
+real: its `<label>` had no `htmlFor` and its controls no `id`. The five examples never answered
+`pm.signup=waitlist`. **Fixed (2026-11-29):** both fragments keep the recommended levels for the
+rules that are off and raise the others with their options intact (a test renders each fragment
+against a fake plugin); the waitlist controls carry ids and their labels `htmlFor`; and a template
+test requires every `<label>` to have `htmlFor` and every control an `id` or `aria-label`.
+
+**F21. Analytics events imported the plans file (found by the matrix with `--check`).**
+`lib/analytics-events.ts` (`pm.analytics=posthog`, recommended) typed two event properties with
+`PlanId` from `lib/billing/plans`, which exists only when pricing is a plan; with `pe.auth=none`,
+`pm.audience=me` or `team`, or `pm.pricing=internal`, typecheck failed on the import. **Fixed
+(2026-11-29):** the plan id is an opaque string in the events file; analytics does not depend on
+billing.
+
+**F22. Impersonation imported the audit module that an explicit `ad.audit=none` had removed
+(found by the matrix with `--check`).** `ad.impersonation=audited` implies `ad.audit=log`, and an
+explicit answer beats an implication with the conflict recorded (D17), so the resolver was right
+and the project did not compile: `lib/impersonation.ts` imports `@/lib/audit`. **Fixed
+(2026-11-29):** `ad.audit=none` writes `lib/audit.ts` from `audit-noop`, the same call shape and
+no effect, with its header saying so and pointing at the conflict in `DECISIONS.md`. The features
+that audit compile and run; the decision log says nothing is recorded.
+
+**F23. The Storybook story imported the shadcn button (found by the matrix with `--check`).**
+`ds.storybook=storybook` (recommended) writes `components/ui/button.stories.tsx`, which imports
+`./button`; with `ds.components=headless` or `none` there is no button. **Fixed (2026-11-29):**
+both answers `suppress` the story file (D15), with the reason recorded on the storybook decision.
+The rule that every primitive has a story stands; there is no primitive yet to give one to.
+
 ## Bank gaps, across the five
 
 Questions the ideas needed and the bank does not ask (who the users are was added on 2026-11-28
@@ -296,4 +375,6 @@ that an explicit answer to an implied question must stay `answered`, which the r
 F5 and F6, the bank-design findings, were fixed on 2026-11-28 with the `pm.audience` question and
 the sixth regeneration; F8, the Stop hook's cost, the same day with the `slow` mark and the
 seventh; F13, the Vitest pin, on 2026-11-29 with no regeneration, since the examples carry no
-`package.json`. Nothing stands. F11 and F12 were observations, not defects.
+`package.json`; F19, the first finding of the option matrix, the same day. Nothing stands. F11
+and F12 were observations, not defects. The matrix (`npm run matrix`) is the verification step
+to run after a bank or template change from now on.

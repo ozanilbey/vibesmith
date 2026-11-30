@@ -54,7 +54,9 @@ labels that no longer assume a SaaS (`docs/decisions.md` D18). The same day the 
 running the whole check suite at every turn end: checks that need a browser, a container or the
 network are marked slow in the bank and run in `npm run check` and CI, while the hook runs
 `npm run check:fast` (D19). On 2026-11-29 the Vitest pin moved to major 5, so a fresh scaffold
-passes its own `npm audit` gate (D20).
+passes its own `npm audit` gate (D20). The same day the option matrix (`npm run matrix`) became the
+verification step after a bank or template change: every option against both bases, offline in
+seconds or with every fast check run on a shared install (D21).
 
 ```bash
 npm install

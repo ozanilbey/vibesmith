@@ -337,3 +337,34 @@ describe("slow checks and the fast aggregate (F8)", () => {
     expect(md).toMatch(/- `check:types`: `tsc --noEmit`\n/);
   });
 });
+
+describe("options that import another option's file compose on every path (matrix findings F21 to F23)", () => {
+  function planFor(answers: [string, string][]) {
+    const run = createRun(bank);
+    selectAll(bank, run);
+    for (const [id, value] of answers) answer(bank, run, id, value);
+    return buildPlan(bank, finalize(bank, run));
+  }
+
+  it("F21: analytics events do not depend on the plans file, so posthog works without pricing", async () => {
+    const plan = planFor([["pe.auth", "none"], ["pm.analytics", "posthog"]]);
+    expect(plan.files.has("lib/analytics-events.ts")).toBe(true);
+    expect(plan.files.has("lib/billing/plans.ts")).toBe(false);
+    expect(await readFile(join(import.meta.dirname, "../templates/analytics-events.tpl"), "utf8")).not.toContain("@/lib/billing");
+  });
+
+  it("F22: an explicit ad.audit=none against impersonation's implication still yields a lib/audit.ts, a no-op one, with the conflict recorded", () => {
+    const plan = planFor([["pe.auth", "email-password"], ["ad.admin-ui", "builtin"], ["ad.impersonation", "audited"], ["ad.audit", "none"]]);
+    expect(plan.files.has("lib/impersonation.ts")).toBe(true);
+    const audit = plan.files.get("lib/audit.ts");
+    expect(audit?.template).toBe("audit-noop");
+    expect(plan.files.has("db/schema/audit.ts")).toBe(false);
+  });
+
+  it("F23: the shadcn button story is written only when the components are shadcn", () => {
+    expect(planFor([["ds.storybook", "storybook"], ["ds.components", "shadcn"]]).files.has("components/ui/button.stories.tsx")).toBe(true);
+    expect(planFor([["ds.storybook", "storybook"], ["ds.components", "headless"]]).files.has("components/ui/button.stories.tsx")).toBe(false);
+    expect(planFor([["ds.storybook", "storybook"], ["ds.components", "none"]]).files.has("components/ui/button.stories.tsx")).toBe(false);
+    expect(planFor([["ds.storybook", "storybook"], ["ds.components", "headless"]]).files.has(".storybook/main.ts")).toBe(true);
+  });
+});

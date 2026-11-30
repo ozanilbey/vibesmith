@@ -269,11 +269,30 @@ execution advisory stay; a periodic job that re-checks `PINNED` against a fresh 
 the roadmap already names. **Changes if:** a fresh scaffold fails `check:audit` or `check:unit`
 again, which is a pin review; or Vitest stops being the scaffold's runner.
 
+## D21. The option matrix is the verification step after a bank or template change; replay settles a missing gate first (2026-11-29)
+
+`examples/matrix.mjs` generates one tree per option that differs from a base, against the
+all-defaults and the all-recommended bases, plus named combinations, and verifies each offline
+(fidelity, enforcement both ways, four structural invariants); `--check` lays each tree over one
+cached create-next-app scaffold with one shared `node_modules` and runs its fast checks. Its
+first run found that `replay()` treated a gate absent from the answer file as settled, so an
+answer the gate's default rules out was recorded as answered (F19); its first `--check` run found
+four template bugs on paths no example took (F20 to F23: a11y rules switched on that jsx-a11y
+keeps off, analytics importing the plans file, impersonation importing an audit module an explicit
+answer removed, the Storybook story importing the shadcn button). `replay()` now settles a
+missing gate before the answer that needs it: the default under `--answers` alone, the recommended
+answer under `--yes`, as the interactive run pulls a gate forward; entries whose gate is decided go
+first, then the shallowest gate chain. **Why:** F14 to F17 were template bugs on paths no example
+took, found by hand; the decision log had named a matrix run as the next verification step since
+the Muse version. One-at-a-time against two bases covers every option in 115 trees and 13
+seconds; pairs would be thousands. **Not built:** pairwise coverage; the matrix in CI (it needs
+`npx tsx` per tree and, with `--check`, the network); regenerating the examples from it.
+**Changes if:** a bug appears that only two non-default options together expose, which is one
+more named combination, or the argument for pairs.
+
 ## Open questions
 
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`
   already points at `DECISIONS.md`; not needed yet.
-- A matrix run over option combinations (SQLite with paid pricing, the non-default token
-  variants). Inherited from the Muse version; still the next verification step worth automating.
 - Package name. `create-claude-app` uses Anthropic's trademark; confirm before publishing to npm.
   Blocks publishing only.

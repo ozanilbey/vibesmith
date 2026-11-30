@@ -189,7 +189,7 @@ Default when skipped: `log`.
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
 | `log` ★ | Yes | gate | 3 write_file, 1 add_check, 1 add_rule |
-| `none` | No | advisory | 1 record_note |
+| `none` | No | advisory | 1 record_note, 1 write_file |
 
 ### ad.admin-ui (admin pages)
 
@@ -279,8 +279,8 @@ Default when skipped: `shadcn`.
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
 | `shadcn` ★ | shadcn/ui, owned in the repo | advisory | 1 add_dependency, 3 write_file, 1 record_note, 1 add_rule |
-| `headless` | Headless primitives, my own styling | advisory | 1 add_dependency, 1 write_file, 1 add_rule |
-| `none` | Plain HTML and Tailwind | advisory | 1 add_rule |
+| `headless` | Headless primitives, my own styling | advisory | 1 add_dependency, 1 write_file, 1 add_rule; suppresses files matching `^components/ui/button\.stories\.tsx$` |
+| `none` | Plain HTML and Tailwind | advisory | 1 add_rule; suppresses files matching `^components/ui/button\.stories\.tsx$` |
 
 ### ds.theming (theming)
 

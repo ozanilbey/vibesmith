@@ -51,6 +51,9 @@ questions:
         label: Headless primitives, my own styling
         consequence: Radix primitives with Tailwind, no prebuilt styles. More work, full control.
         verifier: advisory
+        suppress:
+          files: '^components/ui/button\.stories\.tsx$'
+          why: the button story belongs to the shadcn button, which this answer does not add
         actions:
           - type: add_dependency
             packages: [radix-ui, clsx, tailwind-merge]
@@ -63,6 +66,9 @@ questions:
         label: Plain HTML and Tailwind
         consequence: No kit. Accessibility lint carries more weight.
         verifier: advisory
+        suppress:
+          files: '^components/ui/button\.stories\.tsx$'
+          why: the button story belongs to the shadcn button, which this answer does not add
         actions:
           - type: add_rule
             text: No component kit by decision. Every interactive element needs keyboard handling and ARIA, and the a11y check enforces the lintable part.

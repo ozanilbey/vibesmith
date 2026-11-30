@@ -104,20 +104,43 @@ export function answer(bank: Bank, run: RunState, id: string, value: string): vo
  * Replay recorded answers (a decisions.json, or the revisit skill's edited copy) in dependency
  * order rather than file order: a question whose `requires` target is in the file but not yet
  * decided waits for it, so an answer the target rules out becomes not applicable instead of
- * being recorded as answered. Unknown ids are ignored. Questions missing from the file are left
- * for finalize, which defaults them. An entry for a question an earlier entry implied is recorded
- * as answered; if it disagrees it wins and the conflict is recorded.
+ * being recorded as answered. A question whose target is not in the file at all gets its gate
+ * settled first, the way the interactive run pulls a gate forward: with `fill` (the recommended
+ * answer under --yes) the target is answered with it; without, it takes its default, as finalize
+ * would. Entries whose gate is already decided go first, so an entry that implies a missing gate
+ * is applied before the entry that needs it; among the rest, the shallowest gate chain goes first.
+ * Unknown ids are ignored. Questions missing from the file are left for finalize, which defaults
+ * them. An entry for a question an earlier entry implied is recorded as answered; if it disagrees
+ * it wins and the conflict is recorded.
  */
-export function replay(bank: Bank, run: RunState, answers: { id: string; value: string }[]): void {
+export function replay(bank: Bank, run: RunState, answers: { id: string; value: string }[], fill?: (q: Question) => string): void {
   const pending = answers.filter((a) => bank.questions.has(a.id));
   const inFile = new Set(pending.map((a) => a.id));
+  const gateOf = (id: string): string | undefined => bank.questions.get(id)!.question.requires?.question;
+  const depth = (id: string, n = 0): number => {
+    const g = gateOf(id);
+    return g ? depth(g, n + 1) : n;
+  };
   while (pending.length) {
-    const ready = pending.filter((a) => {
-      const q = bank.questions.get(a.id)!.question;
-      return !q.requires || run.decisions.has(q.requires.question) || !inFile.has(q.requires.question);
+    const settled = pending.filter((a) => {
+      const g = gateOf(a.id);
+      return !g || run.decisions.has(g);
     });
-    // Nothing ready means a cycle in `requires`, which the validator forbids; answer in file order then.
-    const batch = ready.length ? ready : [pending[0]!];
+    const unsettled = pending.filter((a) => {
+      const g = gateOf(a.id);
+      return g && !run.decisions.has(g) && !inFile.has(g);
+    });
+    unsettled.sort((x, y) => depth(x.id) - depth(y.id));
+    let batch: { id: string; value: string }[];
+    if (settled.length) batch = settled;
+    else if (unsettled.length) {
+      batch = [unsettled[0]!];
+      settleGate(bank, run, bank.questions.get(unsettled[0]!.id)!.question, fill);
+    } else {
+      // Every remaining entry waits for a gate that is in the file: a cycle in `requires`, which
+      // the validator forbids; answer in file order then.
+      batch = [pending[0]!];
+    }
     for (const a of batch) {
       pending.splice(pending.indexOf(a), 1);
       const existing = run.decisions.get(a.id);
@@ -134,6 +157,16 @@ export function replay(bank: Bank, run: RunState, answers: { id: string; value: 
       retireUngatedImplications(bank, run);
     }
   }
+}
+
+/** Decide an undecided gate (and its own gate first) the way the run would have: filled, or defaulted. */
+function settleGate(bank: Bank, run: RunState, q: Question, fill?: (q: Question) => string): void {
+  const gate = q.requires?.question;
+  if (!gate || run.decisions.has(gate)) return;
+  const target = bank.questions.get(gate)!.question;
+  settleGate(bank, run, target, fill);
+  if (fill) answer(bank, run, gate, fill(target));
+  else decideDefault(bank, run, target);
 }
 
 function cascade(bank: Bank, run: RunState, id: string, value: string): void {

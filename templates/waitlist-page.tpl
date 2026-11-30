@@ -41,9 +41,10 @@ export default async function WaitlistPage({
       ) : (
         <form action={joinWaitlist} className="flex flex-col gap-4">
           <p>Leave your email and we will let you in as soon as there is room.</p>
-          <label className="flex flex-col gap-1">
+          <label htmlFor="waitlist-email" className="flex flex-col gap-1">
             <span>Email</span>
             <input
+              id="waitlist-email"
               name="email"
               type="email"
               required
@@ -51,9 +52,9 @@ export default async function WaitlistPage({
               className="rounded border px-3 py-2"
             />
           </label>
-          <label className="flex flex-col gap-1">
+          <label htmlFor="waitlist-note" className="flex flex-col gap-1">
             <span>What would you use it for? (optional)</span>
-            <textarea name="note" maxLength={500} rows={3} className="rounded border px-3 py-2" />
+            <textarea id="waitlist-note" name="note" maxLength={500} rows={3} className="rounded border px-3 py-2" />
           </label>
           <button type="submit" className="rounded bg-black px-4 py-2 text-white">
             Join the waitlist
