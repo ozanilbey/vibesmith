@@ -336,8 +336,15 @@ form factor (the project will ship plugins, actions and servers as well as a CLI
 as an npm scope and as `vibesmith.dev`; the full search is in `docs/naming.md`. Short package
 names rather than `create-<agent>-app` because Ozan prefers them and the command carries the
 convention; the only cost is the `npm create` spelling, recoverable later with long-name aliases.
-**Not built:** the publish itself (Ozan's `npm login`); the other packages; the website; a
-backorder on `vibesmith.com` (expires 2027-09-07). **Changes if:** the bare `create-claude-app`
+**Published:** `0.1.0-alpha.1` on 2026-12-09 under the `next` tag, from Ozan's terminal with his
+second factor (npm requires 2FA to publish; the browser hand-off expired once, the terminal prompt
+worked). npm made it `latest` too, as it does for a package's first version, so the plain
+`npx @vibesmith/claude` resolves to the alpha until a stable release replaces it. Verified from
+the registry with a fresh npm cache: `npx @vibesmith/claude@next --help` and an offline
+generation both work. Git tag `v0.1.0-alpha.1`. **Not built:** the other packages; the website
+(GitHub Pages for now, decided 2026-12-09; the address is open); a backorder on `vibesmith.com`
+(expires 2027-09-07); trusted publishing from GitHub Actions, which npm is steering publishers
+towards as 2FA-bypass tokens are retired (January 2027 for publishing). **Changes if:** the bare `create-claude-app`
 name is won in a dispute (deferred until the other packages exist), which adds it as a further
 alias.
 

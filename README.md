@@ -88,7 +88,8 @@ verification step after a bank or template change: every option against both bas
 seconds or with every fast check run on a shared install (D21). On 2026-12-09 the package took its
 published name, `@vibesmith/claude`, with `create-claude-app` as the command it installs
 (D22 for the layout, D23 for the name); the tarball was built, installed into a clean prefix and
-run end to end from there before the first publish.
+run end to end from there before the first publish. Published as `0.1.0-alpha.1` the same day
+(D23) and verified from the registry with a clean `npx`.
 
 ## Install
 

@@ -317,3 +317,9 @@ select plus 8 to 10 s per asked question for phrasing.
   format and all 27 checks pass on the fresh scaffold, and the project's own `npm run check`
   including the slow checks (audit, admin, a11y, responsive, storybook, auth, e2e) passes
   afterwards. 118 tests in the tool's own tree.
+- 2026-12-09, later: published as `@vibesmith/claude@0.1.0-alpha.1` (tag `next`, and `latest` by
+  npm's first-version rule). The publish-time manifest check rejected the `./bin/...` path and
+  would have dropped the bin; `npm pkg fix` normalised it and the packaging test pins the
+  normalised form. Verified from the registry with a fresh npm cache in a temporary folder:
+  `npx @vibesmith/claude@next --help` prints the usage and an offline `--yes --depth quick` run
+  generates a project. Repository public at github.com/ozanilbey/vibesmith, tag `v0.1.0-alpha.1`.
