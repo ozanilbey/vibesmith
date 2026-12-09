@@ -31,14 +31,22 @@ stay for the record. What is settled:
   becomes it at the core extraction (GitHub redirects the old name); `create-muse-app` stays frozen.
 - **Dispute of the bare name:** deferred until the other packages exist.
 
-**The scope is open.** The `vibe-cli` organisation is not available on npm (2026-12-09, Ozan's
-attempt). npmjs.com refuses automated checks of organisation names, so availability shows only in
-the browser; what can be checked is whether the bare package name is in use, which says how
-crowded a name is. Untouched as bare packages: `vibecli`, `vibeapp`, `createvibe`,
-`vibe-create`, `vibescaffold`, `vibetools`. In use as bare packages (the organisation may be
-too): `vibe-app`, `vibekit`, `create-vibe`, `vibecoding`, `vibe-tools`. Recommendation:
-`vibecli`, the same word without the hyphen, which keeps `vibe` as the command and reads the same
-aloud. Everything above survives whichever is chosen; only the strings change.
+**The scope is open.** The `vibe-cli` organisation is taken on npm (2026-12-09, Ozan's attempt):
+an organisation with zero packages, owner not shown. npm's dispute process covers package names
+only, not user or organisation names, so there is no dispute to open for it; the only route would
+be finding and asking its owner. `vibecli` is taken too. Scope checks need a real browser
+(npmjs.com challenges scripts); done on 2026-12-09 through Chrome, `https://www.npmjs.com/org/<name>`
+answers "Scope not found" when free:
+
+| Free as a scope | Taken |
+| --- | --- |
+| `vibeng` (Ozan's idea: vibe engineering; free as user too), `vibesmith`, `vibespec`, `vibeprep`, `vibeneer`, `vibefirst`, `vibeground` | `vibe-cli` (empty org), `vibecli`, `previbe`, `vibeforge`, `vibecheck`, `vibeproof`, `vibengine`, `vibeframe`, `vibebase` |
+
+Not yet checked as scopes: `vibeguard`, `vibeworks`, `sanevibe`, `vibewise`, `vibecraft`,
+`vibestack`, `askfirst` (the last four exist as bare packages). The GitHub account of the same
+name is taken for every candidate except `vibeprep`, `vibefirst` and `sanevibe`, which matters
+only if the repository should sit under an organisation of that name rather than under Ozan's
+account. The choice is deliberately unhurried; everything above survives whichever is chosen.
 
 ## The table (Ozan's original)
 
