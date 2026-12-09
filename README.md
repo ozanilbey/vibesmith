@@ -12,7 +12,11 @@ dependencies, scripts, rules in `CLAUDE.md`, checks in CI, and hooks and permiss
 library, a file or a rule.
 
 ```
-npx @vibe-cli/create-claude-app modelmarket "a marketplace where researchers publish and sell fine-tuned models"
+npx @vibe-cli/create-claude-app
+
+  What are you building? One line.
+    a marketplace where researchers publish and sell fine-tuned models
+  Project folder name                                           modelmarket
 
   Which business and pricing decisions do you want to handle now?
     [x] pricing   [x] trial   [x] signup   [ ] analytics   [ ] feature flags   [x] privacy   [ ] email
@@ -64,7 +68,8 @@ run end to end from there before the first publish.
 ## Install
 
 ```bash
-npx @vibe-cli/create-claude-app <name> "<idea>"      # one-off
+npx @vibe-cli/create-claude-app                      # asks what you are building, then the folder name
+npx @vibe-cli/create-claude-app <name> "<idea>"      # the same with both given up front, for scripts
 npm create @vibe-cli/claude-app <name> "<idea>"      # the same, through npm's initializer rule
 npm install -g @vibe-cli/create-claude-app           # then: create-claude-app <name> "<idea>"
 ```
