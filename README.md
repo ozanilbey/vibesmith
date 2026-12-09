@@ -1,9 +1,26 @@
 # create-claude-app
 
-A scaffolding CLI for engineers who distrust vibe-coding. It asks the decisions that coding
-agents otherwise make implicitly mid-build, phrased as product questions, and turns every answer
-into code, rules, checks and Claude Code hooks before the first line of application code is
-written.
+The first package of **vibe-cli**: a scaffolder that asks the product questions a coding agent
+never asks, before the agent writes a line.
+
+## Why it exists
+
+When React took off, people who wanted to build with it learned the library and then found they
+could not build an application: Webpack, Babel, the dev server and the production build stood
+between them and a running page. create-react-app removed that wall. One command, and you started
+on the app itself instead of on the setup.
+
+Today everyone builds with a coding assistant, and the wall has moved. The assistant handles the
+setup; what nobody knows any more is how to build a product. A prompt says "a marketplace for
+fine-tuned models" and nothing about whether Google should index the model pages, which languages
+it serves, how it charges, who administers it, what happens to a user's data when they leave. The
+assistant decides each of those silently, in the middle of a build, in whichever way the next
+file happens to need, and the cost arrives months later as a rewrite.
+
+This tool asks those questions up front, in the words of your idea, with a recommended answer and
+the technical consequence of each. You can answer them all, a few, or none: whatever you skip
+takes a safe default, written down as such. Either way you end up with a better product, fewer
+drastic changes later, a steadier codebase, and a clearer idea of what you are actually building.
 
 **The model asks, rules decide, hooks enforce.** Claude picks which questions apply to your idea
 and phrases them in your project's words. A deterministic engine turns each answer into files,
@@ -75,9 +92,10 @@ npm install -g @vibe-cli/create-claude-app           # then: create-claude-app <
 ```
 
 The bare `create-claude-app` name on npm belongs to someone else's empty placeholder, so the
-package lives in the `@vibe-cli` scope with its future siblings for other agents; the command you
-type is `create-claude-app` either way (`docs/decisions.md` D23). Until the first publish, work
-from a clone:
+package lives in a scope with its future siblings for other agents; the command you type is
+`create-claude-app` either way. The scope shown here is not final: the `vibe-cli` organisation
+turned out to be taken on npm, and the candidates are in `docs/naming.md`. Until the first
+publish, work from a clone:
 
 ```bash
 npm install

@@ -8,6 +8,18 @@ application code is written.
 Date: 2026-11-10. Status: built; both demo paths verified on a real Next.js 16 scaffold
 (`docs/claude-code.md`, "What was verified").
 
+## Why it exists
+
+Ozan's framing (2026-12-09): create-react-app let people who had learned React start an
+application without understanding Webpack; one command removed the setup wall. With coding
+assistants the setup is handled and the wall has moved: people build whole products without
+knowing how to build a product, because a prompt never mentions search indexing, languages,
+pricing, administration or data deletion, and the assistant decides each of those silently
+mid-build. This tool asks those questions first, each skippable, so the product is better, later
+changes fewer, the codebase steadier, and the person learns what they are building. It is the
+first package of vibe-cli, which will do the same for other agents (`docs/roadmap-core.md`,
+`docs/naming.md`).
+
 ## The one idea
 
 **The model asks, rules decide, hooks enforce.**

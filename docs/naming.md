@@ -4,7 +4,43 @@ Ozan's table of candidate names (2026-12-09), with the facts checked against the
 same day and the discussion under it. Decided items move to `docs/decisions.md` (D23 so far); this
 file keeps the alternatives and the reasons, so the next agent's package does not reopen them.
 
-## The table
+## Settled in discussion (2026-12-09)
+
+Ozan prefers short package names; the sections below this one are the discussion that led here and
+stay for the record. What is settled:
+
+| Package | Bin(s) | Role |
+| --- | --- | --- |
+| `@<scope>/cli` | `vibe`, `create-vibe-app`, `create-claude-app`, `create-codex-app`, `create-muse-app` | all the code; the global install |
+| `@<scope>/auto` | `create-vibe-app` | auto-select, for `npx` |
+| `@<scope>/claude` | `create-claude-app` | this repository today; an alias of `cli` later |
+| `@<scope>/codex`, `@<scope>/muse` | `create-codex-app`, `create-muse-app` | likewise, once built |
+
+- **One bin per `npx`-able package.** `npx <package>` runs a bin only when the package has exactly
+  one (or one named like the package); with several it fails. So `cli` is for global install only,
+  and every name people will `npx` is a one-bin alias of it.
+- **Long aliases later, if wanted:** `@<scope>/create-claude-app` and friends, for the `npm create`,
+  `yarn create` and `pnpm create` spellings, which prepend `create-` to what you type. The
+  create-prefixed short form (`create-claude`) was considered and rejected as neither convention.
+- **Flags:** `--agent <name>` canonical, `--claude`, `--codex`, `--muse` as sugar for it.
+- **Auto-select:** the default of `vibe` and `create-vibe-app`; one agent installed means use it
+  and say so; several with a person present means ask; several under `--yes` means stop and name
+  the flag; none means offline with a generic `AGENTS.md` and no hooks.
+- **Repository:** one, named after the scope, with `packages/cli`, `packages/auto`,
+  `packages/claude`, `packages/codex`, `packages/muse` mirroring the npm names. This repository
+  becomes it at the core extraction (GitHub redirects the old name); `create-muse-app` stays frozen.
+- **Dispute of the bare name:** deferred until the other packages exist.
+
+**The scope is open.** The `vibe-cli` organisation is not available on npm (2026-12-09, Ozan's
+attempt). npmjs.com refuses automated checks of organisation names, so availability shows only in
+the browser; what can be checked is whether the bare package name is in use, which says how
+crowded a name is. Untouched as bare packages: `vibecli`, `vibeapp`, `createvibe`,
+`vibe-create`, `vibescaffold`, `vibetools`. In use as bare packages (the organisation may be
+too): `vibe-app`, `vibekit`, `create-vibe`, `vibecoding`, `vibe-tools`. Recommendation:
+`vibecli`, the same word without the hyphen, which keeps `vibe` as the command and reads the same
+aloud. Everything above survives whichever is chosen; only the strings change.
+
+## The table (Ozan's original)
 
 | Agent | Package name | Alternative package name | Command | Secondary command | Alternative secondary command |
 | --- | --- | --- | --- | --- | --- |
