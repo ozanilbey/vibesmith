@@ -5,22 +5,30 @@ never asks, before the agent writes a line.
 
 ## Why it exists
 
-When React took off, people who wanted to build with it learned the library and then found they
-could not build an application: Webpack, Babel, the dev server and the production build stood
-between them and a running page. create-react-app removed that wall. One command, and you started
-on the app itself instead of on the setup.
+Every generation of web tooling has had a wall, and a tool that took it down.
 
-Today everyone builds with a coding assistant, and the wall has moved. The assistant handles the
-setup; what nobody knows any more is how to build a product. A prompt says "a marketplace for
-fine-tuned models" and nothing about whether Google should index the model pages, which languages
-it serves, how it charges, who administers it, what happens to a user's data when they leave. The
-assistant decides each of those silently, in the middle of a build, in whichever way the next
-file happens to need, and the cost arrives months later as a rewrite.
+For React, the wall was the build. People learned components and state in an afternoon, then
+discovered that a React application also needed Webpack, Babel, a dev server, a production bundle
+and a dozen config files nobody could explain. Many gave up right there. In 2016 create-react-app
+ended that with a single command: run it, and you were writing the app instead of the plumbing
+around it.
 
-This tool asks those questions up front, in the words of your idea, with a recommended answer and
-the technical consequence of each. You can answer them all, a few, or none: whatever you skip
-takes a safe default, written down as such. Either way you end up with a better product, fewer
-drastic changes later, a steadier codebase, and a clearer idea of what you are actually building.
+Coding assistants have taken that wall down for good and raised a different one. The setup is no
+longer the problem; the product is. Someone types "a marketplace where researchers sell fine-tuned
+models" and has a working site within the hour. Nowhere in that sentence did anyone decide whether
+Google should index the model pages, which languages the site speaks, how it charges, who
+administers it, or what happens to a user's data when they close their account. So the assistant
+decided, silently, one file at a time, in whatever way the next file happened to need. Those
+decisions are the product. Made by accident, they come back months later as the rewrite nobody
+budgeted for.
+
+This tool asks those questions first. It reads your idea, picks the questions that apply, and
+phrases each one in your project's own words, with a recommended answer and its technical
+consequence spelled out. Answer all of them, a few, or none. Whatever you skip takes a safe default
+and is recorded as skipped, so the decision stays visible instead of getting lost. What you end up
+with is a product designed on purpose, fewer drastic changes later, a codebase that holds its
+shape, and a clearer understanding of what you are actually building. create-react-app let you
+skip the setup. This lets you skip the regret.
 
 **The model asks, rules decide, hooks enforce.** Claude picks which questions apply to your idea
 and phrases them in your project's words. A deterministic engine turns each answer into files,

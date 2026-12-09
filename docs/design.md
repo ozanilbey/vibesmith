@@ -10,15 +10,17 @@ Date: 2026-11-10. Status: built; both demo paths verified on a real Next.js 16 s
 
 ## Why it exists
 
-Ozan's framing (2026-12-09): create-react-app let people who had learned React start an
-application without understanding Webpack; one command removed the setup wall. With coding
-assistants the setup is handled and the wall has moved: people build whole products without
-knowing how to build a product, because a prompt never mentions search indexing, languages,
-pricing, administration or data deletion, and the assistant decides each of those silently
-mid-build. This tool asks those questions first, each skippable, so the product is better, later
-changes fewer, the codebase steadier, and the person learns what they are building. It is the
-first package of vibe-cli, which will do the same for other agents (`docs/roadmap-core.md`,
-`docs/naming.md`).
+The wall has moved. create-react-app (2016) let people who had learned React start an application
+without first mastering its build; one command stood in for Webpack, Babel and the rest. Coding
+assistants have made the build a solved problem and exposed the next one: people now ship whole
+products without knowing how to build a product. A prompt never mentions search indexing,
+languages, pricing, administration or what happens to a user's data, so the assistant decides each
+of those silently, mid-build, and the decisions surface later as rewrites. This tool asks them
+first. Each question is skippable, and a skipped question takes a safe default that is recorded as
+skipped, so every decision is made on purpose or visibly deferred, never made by accident. It is
+the first package of vibe-cli, which will do the same for other coding agents
+(`docs/roadmap-core.md`, `docs/naming.md`). The framing is Ozan's (2026-12-09); the text is not
+his words.
 
 ## The one idea
 
