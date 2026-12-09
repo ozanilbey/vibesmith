@@ -42,6 +42,23 @@ answers "Scope not found" when free:
 | --- | --- |
 | `vibeng` (Ozan's idea: vibe engineering; free as user too), `vibesmith`, `vibespec`, `vibeprep`, `vibeneer`, `vibefirst`, `vibeground` | `vibe-cli` (empty org), `vibecli`, `previbe`, `vibeforge`, `vibecheck`, `vibeproof`, `vibengine`, `vibeframe`, `vibebase` |
 
+**Domains and homes for a website (checked 2026-12-09 through the registries' RDAP and whois).**
+Every candidate's `.com` is taken; `vibeng.com` has been registered since 1997 and is in use,
+`vibesmith.com` since 2019 and in use, `vibeneer.com` since 2025 and parked. The `.ai` and
+`.dev` endings are where the choice is, and `js.org` gives any JavaScript project a free
+`<name>.js.org` subdomain, none of the candidates taken there.
+
+| Name | .ai | .dev | .sh | .app | npm scope | GitHub account | vercel.app |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `vibeng` | free | taken | free | free | free | taken | taken |
+| `vibeneer` | free | free | free | free | free | taken | free |
+| `vibeground` | free | free | free | free | free | taken | not checked |
+| `vibesmith` | taken | free | free | taken | free | taken | taken |
+| `vibeprep` | taken | free | free | free | free | free | not checked |
+| `vibefirst` | taken | free | free | free | free | free | not checked |
+| `vibewright` | taken | taken | free | free | not checked | taken | taken |
+| `vibespec` | taken | taken | free | taken | free | taken | not checked |
+
 Not yet checked as scopes: `vibeguard`, `vibeworks`, `sanevibe`, `vibewise`, `vibecraft`,
 `vibestack`, `askfirst` (the last four exist as bare packages). The GitHub account of the same
 name is taken for every candidate except `vibeprep`, `vibefirst` and `sanevibe`, which matters
