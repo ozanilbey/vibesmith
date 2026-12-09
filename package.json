@@ -1,10 +1,30 @@
 {
   "name": "@vibesmith/claude",
-  "version": "0.1.0",
-  "description": "Scaffolding CLI for engineers who distrust vibe-coding. The model asks, rules decide; Claude Code hooks enforce.",
+  "version": "0.1.0-alpha.1",
+  "description": "Asks the product questions a coding agent never asks, then turns every answer into code, checks and Claude Code hooks. The model asks, rules decide, hooks enforce.",
+  "keywords": [
+    "create-claude-app",
+    "claude-code",
+    "scaffold",
+    "scaffolding",
+    "nextjs",
+    "vibe-coding",
+    "agent",
+    "hooks",
+    "vibesmith"
+  ],
+  "homepage": "https://github.com/ozanilbey/vibesmith#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ozanilbey/vibesmith.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ozanilbey/vibesmith/issues"
+  },
+  "author": "Ozan Ilbey Yilmaz",
   "type": "module",
   "bin": {
-    "create-claude-app": "./bin/create-claude-app.mjs"
+    "create-claude-app": "bin/create-claude-app.mjs"
   },
   "publishConfig": {
     "access": "public"
@@ -42,5 +62,6 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "MIT"
 }

@@ -15,7 +15,7 @@ describe("the published package (D23)", () => {
 
   it("installs the bare create-claude-app command whatever the package is called", () => {
     expect(Object.keys(pkg.bin)).toEqual(["create-claude-app"]);
-    expect(pkg.bin["create-claude-app"]).toBe("./bin/create-claude-app.mjs");
+    expect(pkg.bin["create-claude-app"]).toBe("bin/create-claude-app.mjs");
   });
 
   it("ships the bin, the bundle, the bank, the templates and the schema", () => {
@@ -26,7 +26,9 @@ describe("the published package (D23)", () => {
     expect(pkg.scripts.prepublishOnly).toBe("npm run check && npm run build");
   });
 
-  it("is a public scoped package", () => {
+  it("is a public scoped package under MIT, with a LICENSE file", () => {
     expect(pkg.publishConfig).toEqual({ access: "public" });
+    expect(pkg.license).toBe("MIT");
+    expect(readFileSync(join(packageRoot, "LICENSE"), "utf8")).toContain("MIT License");
   });
 });
