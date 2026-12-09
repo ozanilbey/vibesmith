@@ -114,11 +114,13 @@ Then the four modules, the `codex` value for `--agent`, the alias bin.
 - `--agent claude|codex|muse`. Without it: detect which agent binaries are installed; one found
   means use it and say so; several means ask; none means offline with a generic `AGENTS.md` and
   no hooks, which is the agent-agnostic output the Muse version already produces.
-- The alias bins are one line each and set the flag. They exist for discoverability
-  (`npx @vibe-cli/create-claude-app`, the bare command `create-claude-app`) and nothing else.
-- Naming, decided 2026-12-09 (`docs/decisions.md` D23): the generic name is the npm scope,
-  `@vibe-cli`. Each agent's package is `@vibe-cli/create-<agent>-app` and installs the bare
-  `create-<agent>-app` command; the router is another package in the scope. Claude, Codex and
+- The alias packages are one `package.json` and one bin each. They exist because `npx` runs a
+  package's bin only when it has exactly one, and for discoverability (`npx @vibesmith/claude`,
+  the bare command `create-claude-app`), and nothing else.
+- Naming, decided 2026-12-09 (`docs/decisions.md` D23, `docs/naming.md`): the project is
+  `vibesmith` and so is the npm scope. `@vibesmith/cli` holds all the code and every bin
+  (`vibesmith`, `create-vibe-app`, `create-<agent>-app`); `@vibesmith/auto` and
+  `@vibesmith/<agent>` are one-bin aliases of it. Grok Build joins Codex and Muse as a target. Claude, Codex and
   Muse are three trademarks held by three companies, and the bare names are taken on npm anyway
   (`create-claude-app` and `create-vibe-app` both, by placeholders), so nothing is squatted and
   the scope is the one name that can be promoted.

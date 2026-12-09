@@ -7,19 +7,19 @@ file keeps the alternatives and the reasons, so the next agent's package does no
 ## Settled in discussion (2026-12-09)
 
 Ozan prefers short package names; the sections below this one are the discussion that led here and
-stay for the record. What is settled:
+stay for the record, old scope names included. What is settled:
 
 | Package | Bin(s) | Role |
 | --- | --- | --- |
-| `@<scope>/cli` | `vibe`, `create-vibe-app`, `create-claude-app`, `create-codex-app`, `create-muse-app` | all the code; the global install |
-| `@<scope>/auto` | `create-vibe-app` | auto-select, for `npx` |
-| `@<scope>/claude` | `create-claude-app` | this repository today; an alias of `cli` later |
-| `@<scope>/codex`, `@<scope>/muse` | `create-codex-app`, `create-muse-app` | likewise, once built |
+| `@vibesmith/cli` | `vibe`, `create-vibe-app`, `create-claude-app`, `create-codex-app`, `create-muse-app` | all the code; the global install |
+| `@vibesmith/auto` | `create-vibe-app` | auto-select, for `npx` |
+| `@vibesmith/claude` | `create-claude-app` | this repository today; an alias of `cli` later |
+| `@vibesmith/codex`, `@vibesmith/muse` | `create-codex-app`, `create-muse-app` | likewise, once built |
 
 - **One bin per `npx`-able package.** `npx <package>` runs a bin only when the package has exactly
   one (or one named like the package); with several it fails. So `cli` is for global install only,
   and every name people will `npx` is a one-bin alias of it.
-- **Long aliases later, if wanted:** `@<scope>/create-claude-app` and friends, for the `npm create`,
+- **Long aliases later, if wanted:** `@vibesmith/create-claude-app` and friends, for the `npm create`,
   `yarn create` and `pnpm create` spellings, which prepend `create-` to what you type. The
   create-prefixed short form (`create-claude`) was considered and rejected as neither convention.
 - **Flags:** `--agent <name>` canonical, `--claude`, `--codex`, `--muse` as sugar for it.
@@ -31,16 +31,17 @@ stay for the record. What is settled:
   becomes it at the core extraction (GitHub redirects the old name); `create-muse-app` stays frozen.
 - **Dispute of the bare name:** deferred until the other packages exist.
 
-**The scope is open.** The `vibe-cli` organisation is taken on npm (2026-12-09, Ozan's attempt):
-an organisation with zero packages, owner not shown. npm's dispute process covers package names
-only, not user or organisation names, so there is no dispute to open for it; the only route would
-be finding and asking its owner. `vibecli` is taken too. Scope checks need a real browser
-(npmjs.com challenges scripts); done on 2026-12-09 through Chrome, `https://www.npmjs.com/org/<name>`
-answers "Scope not found" when free:
-
-| Free as a scope | Taken |
-| --- | --- |
-| `vibeng` (Ozan's idea: vibe engineering; free as user too), `vibesmith`, `vibespec`, `vibeprep`, `vibeneer`, `vibefirst`, `vibeground` | `vibe-cli` (empty org), `vibecli`, `previbe`, `vibeforge`, `vibecheck`, `vibeproof`, `vibengine`, `vibeframe`, `vibebase` |
+**The scope is `vibesmith`**, registered by Ozan as an npm organisation on 2026-12-09 after the
+search below. `vibe-cli` turned out to be an empty organisation (npm disputes cover package names,
+not accounts) and `vibecli` was taken too; `vibeng` (vibe engineering) and `vibeneer` were judged
+forced on a cold reading; `vibesmith` reads without explanation, has no software product or
+company behind it on the web (the search results are music pages that match "vibe" alone), and
+was free as a scope and as `vibesmith.dev`. Its `.com` is in use since 2019 and expires
+2027-09-07; a backorder is the only way to be in line for it. The command is `vibesmith` for the
+router, not `vibe`: the live `vibe-cli` package already installs a `vibe` bin, and two tools on
+one PATH with the same bin name collide silently. Grok Build (Cursor's new name since 2026-11-30)
+joins the agent list as `@vibesmith/grok`, bin `create-grok-app`, flag `--grok`, with `--cursor`
+kept as an alias for a while.
 
 **Domains and homes for a website (checked 2026-12-09 through the registries' RDAP and whois).**
 Every candidate's `.com` is taken; `vibeng.com` has been registered since 1997 and is in use,

@@ -8,8 +8,8 @@ import { packageRoot } from "../src/bank.js";
 const pkg = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
 
 describe("the published package (D23)", () => {
-  it("is named in the vibe-cli scope and is not private", () => {
-    expect(pkg.name).toBe("@vibe-cli/create-claude-app");
+  it("is named in the vibesmith scope and is not private", () => {
+    expect(pkg.name).toBe("@vibesmith/claude");
     expect(pkg.private).toBeUndefined();
   });
 

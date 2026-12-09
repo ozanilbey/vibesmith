@@ -17,7 +17,7 @@ can see the seam.
 
 ## Beats
 
-1. **Run it.** `npx @vibe-cli/create-claude-app modelmarket "a marketplace where researchers publish and
+1. **Run it.** `npx @vibesmith/claude modelmarket "a marketplace where researchers publish and
    sell fine-tuned models"`. Pick *Standard*. The first multiselect appears: *Which business and
    pricing decisions do you want to handle now?* with pricing, trial, signup and privacy
    pre-ticked and analytics, feature flags and email unticked, each with Claude's one-line reason.

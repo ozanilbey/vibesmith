@@ -18,7 +18,7 @@ languages, pricing, administration or what happens to a user's data, so the assi
 of those silently, mid-build, and the decisions surface later as rewrites. This tool asks them
 first. Each question is skippable, and a skipped question takes a safe default that is recorded as
 skipped, so every decision is made on purpose or visibly deferred, never made by accident. It is
-the first package of vibe-cli, which will do the same for other coding agents
+the first package of vibesmith, which will do the same for other coding agents
 (`docs/roadmap-core.md`, `docs/naming.md`). The framing is Ozan's (2026-12-09); the text is not
 his words.
 

@@ -1,6 +1,6 @@
 # create-claude-app
 
-The first package of **vibe-cli**: a scaffolder that asks the product questions a coding agent
+The first package of **vibesmith**: a scaffolder that asks the product questions a coding agent
 never asks, before the agent writes a line.
 
 ## Why it exists
@@ -37,7 +37,7 @@ dependencies, scripts, rules in `CLAUDE.md`, checks in CI, and hooks and permiss
 library, a file or a rule.
 
 ```
-npx @vibe-cli/create-claude-app
+npx @vibesmith/claude
 
   What are you building? One line.
     a marketplace where researchers publish and sell fine-tuned models
@@ -86,23 +86,23 @@ network are marked slow in the bank and run in `npm run check` and CI, while the
 passes its own `npm audit` gate (D20). The same day the option matrix (`npm run matrix`) became the
 verification step after a bank or template change: every option against both bases, offline in
 seconds or with every fast check run on a shared install (D21). On 2026-12-09 the package took its
-published name, `@vibe-cli/create-claude-app`, with `create-claude-app` as the command it installs
+published name, `@vibesmith/claude`, with `create-claude-app` as the command it installs
 (D22 for the layout, D23 for the name); the tarball was built, installed into a clean prefix and
 run end to end from there before the first publish.
 
 ## Install
 
 ```bash
-npx @vibe-cli/create-claude-app                      # asks what you are building, then the folder name
-npx @vibe-cli/create-claude-app <name> "<idea>"      # the same with both given up front, for scripts
-npm create @vibe-cli/claude-app <name> "<idea>"      # the same, through npm's initializer rule
-npm install -g @vibe-cli/create-claude-app           # then: create-claude-app <name> "<idea>"
+npx @vibesmith/claude                      # asks what you are building, then the folder name
+npx @vibesmith/claude <name> "<idea>"      # the same with both given up front, for scripts
+npm install -g @vibesmith/claude           # then: create-claude-app <name> "<idea>"
 ```
 
 The bare `create-claude-app` name on npm belongs to someone else's empty placeholder, so the
 package lives in a scope with its future siblings for other agents; the command you type is
-`create-claude-app` either way. The scope shown here is not final: the `vibe-cli` organisation
-turned out to be taken on npm, and the candidates are in `docs/naming.md`. Until the first
+`create-claude-app` either way. The scope is `vibesmith`, chosen on 2026-12-09 after the search
+recorded in `docs/naming.md`; its siblings for other agents will be `@vibesmith/codex`,
+`@vibesmith/grok`, `@vibesmith/muse` and the auto-selecting `@vibesmith/auto`. Until the first
 publish, work from a clone:
 
 ```bash

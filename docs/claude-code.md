@@ -303,7 +303,7 @@ select plus 8 to 10 s per asked question for phrasing.
   minutes). Its first runs found that replay recorded an answer whose gate was missing from the
   file as answered, and four template bugs on paths no example took. All fixed, with tests; the
   last full run passes 115 of 115 trees and every fast check (D21).
-- 2026-12-09 (F24, F25 there; D23): the package is `@vibe-cli/create-claude-app` with
+- 2026-12-09 (F24, F25 there; D23): the package is `@vibesmith/claude` (named `@vibe-cli/create-claude-app` that morning, before the scope search) with
   `create-claude-app` as its one bin, `prepublishOnly` runs the check and the build, and the
   verification step before a publish is to pack the tarball, install it into a clean prefix and run
   the bare command end to end. The first such run worked as a bundle (the bank and templates
