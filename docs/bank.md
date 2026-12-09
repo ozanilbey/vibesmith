@@ -333,7 +333,7 @@ Default when skipped: `aa`.
 | Value | Label | Verifier | Actions |
 | --- | --- | --- | --- |
 | `aa` ★ | Yes, WCAG AA | gate | 1 add_dependency, 2 write_file, 1 add_check, 1 add_rule |
-| `best-effort` | Best effort, no hard target | advisory | 1 add_dependency, 1 write_file, 1 add_rule |
+| `best-effort` | Best effort, no hard target | advisory | 1 write_file, 1 add_rule |
 
 ### ds.responsive (responsive)
 

@@ -1,6 +1,6 @@
 # A run, step by step
 
-What `npx create-claude-app <name> ["<one-line idea>"]` does, in order. This is the spec for the
+What `create-claude-app <name> ["<one-line idea>"]` (`npx @vibe-cli/create-claude-app`) does, in order. This is the spec for the
 CLI's main loop (`src/cli.ts`).
 
 0. **The idea comes first.** If no idea was given on the command line, the first prompt asks for

@@ -115,10 +115,13 @@ Then the four modules, the `codex` value for `--agent`, the alias bin.
   means use it and say so; several means ask; none means offline with a generic `AGENTS.md` and
   no hooks, which is the agent-agnostic output the Muse version already produces.
 - The alias bins are one line each and set the flag. They exist for discoverability
-  (`npx create-claude-app`) and nothing else.
-- Naming: the published package should carry the generic name. Claude, Codex and Muse are three
-  trademarks held by three companies; alias package names that use them may need permission, and
-  the generic name is the one that can be promoted. Decide the name before phase 1 step 5.
+  (`npx @vibe-cli/create-claude-app`, the bare command `create-claude-app`) and nothing else.
+- Naming, decided 2026-12-09 (`docs/decisions.md` D23): the generic name is the npm scope,
+  `@vibe-cli`. Each agent's package is `@vibe-cli/create-<agent>-app` and installs the bare
+  `create-<agent>-app` command; the router is another package in the scope. Claude, Codex and
+  Muse are three trademarks held by three companies, and the bare names are taken on npm anyway
+  (`create-claude-app` and `create-vibe-app` both, by placeholders), so nothing is squatted and
+  the scope is the one name that can be promoted.
 - The bank is one bank. Agent-specific questions (the Stop hook, the revisit skill) are gated by
   capability, not by agent name, so a future agent with hooks gets them for free.
 

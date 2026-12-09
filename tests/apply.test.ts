@@ -350,6 +350,27 @@ describe("options that import another option's file compose on every path (matri
     return buildPlan(bank, finalize(bank, run));
   }
 
+  it("F24: neither accessibility answer adds eslint-plugin-jsx-a11y; eslint-config-next already ships it", () => {
+    for (const value of ["aa", "best-effort"]) {
+      const plan = planFor([["ds.accessibility", value]]);
+      expect([...plan.dependencies.keys()]).not.toContain("eslint-plugin-jsx-a11y");
+    }
+    expect(planFor([["ds.accessibility", "aa"], ["do.testing", "unit-e2e"]]).dependencies.has("@axe-core/playwright")).toBe(true);
+  });
+
+  it("F25: email depends on @react-email/render, not on the components package that pins render exactly", async () => {
+    const plan = planFor([["pm.email", "resend"], ["pm.analytics", "posthog"]]);
+    const packages = [...plan.dependencies.keys()];
+    expect(packages).toContain("@react-email/render");
+    expect(packages).toContain("posthog-node");
+    expect(packages).not.toContain("@react-email/components");
+    for (const tpl of ["email-resend", "email-welcome"]) {
+      expect(await readFile(join(import.meta.dirname, `../templates/${tpl}.tpl`), "utf8")).not.toContain('from "@react-email/components"');
+    }
+    // Next's lint runs on emails/ too and warns on a raw <head>; the lint gate allows no warnings.
+    expect(await readFile(join(import.meta.dirname, "../templates/email-welcome.tpl"), "utf8")).not.toMatch(/<head[\s>]/);
+  });
+
   it("F21: analytics events do not depend on the plans file, so posthog works without pricing", async () => {
     const plan = planFor([["pe.auth", "none"], ["pm.analytics", "posthog"]]);
     expect(plan.files.has("lib/analytics-events.ts")).toBe(true);

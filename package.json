@@ -1,11 +1,13 @@
 {
-  "name": "create-claude-app",
+  "name": "@vibe-cli/create-claude-app",
   "version": "0.1.0",
-  "private": true,
   "description": "Scaffolding CLI for engineers who distrust vibe-coding. The model asks, rules decide; Claude Code hooks enforce.",
   "type": "module",
   "bin": {
     "create-claude-app": "./bin/create-claude-app.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "bin",
@@ -25,7 +27,8 @@
     "validate": "node scripts/validate.mjs",
     "build:docs": "node scripts/build-docs.mjs",
     "matrix": "node examples/matrix.mjs",
-    "check": "npm run validate && npm run build:docs && git diff --exit-code templates/MANIFEST.md docs/defaults.md docs/bank.md && npm run typecheck && npm test"
+    "check": "npm run validate && npm run build:docs && git diff --exit-code templates/MANIFEST.md docs/defaults.md docs/bank.md && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check && npm run build"
   },
   "dependencies": {
     "@clack/prompts": "^0.11.0",

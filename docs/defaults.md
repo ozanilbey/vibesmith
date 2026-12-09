@@ -50,7 +50,7 @@ Multiselect: *Which design system decisions do you want to handle now?* Topics l
 | theming | `ds.theming` | `system` | gate | next-themes provider, semantic colour tokens for both schemes in app/globals.css, and a check that components contain no raw colour values. |
 | tokens | `ds.tokens` | `tailwind` (recommended: `tokens-file`) | advisory | Tokens are the CSS variables in globals.css, referenced from the Tailwind theme. |
 | typography | `ds.typography` | `next-font` | advisory | next/font with one family, exposed as a CSS variable, with a type scale in tokens and a rule against link-tag fonts. |
-| accessibility | `ds.accessibility` | `aa` | gate | eslint-plugin-jsx-a11y in the ESLint config, axe-core in Playwright smoke tests, and a rule that interactive elements are real buttons and links. |
+| accessibility | `ds.accessibility` | `aa` | gate | jsx-a11y's recommended rules as errors in the ESLint config (the plugin Next already ships), axe-core in Playwright smoke tests, and a rule that interactive elements are real buttons and links. |
 | responsive | `ds.responsive` | `mobile-first` | gate | Playwright runs the smoke tests in a phone viewport as well, and a rule to style for the small screen first. |
 | storybook | `ds.storybook` | `none` (recommended: `storybook`) | advisory | Components are reviewed in the app. |
 

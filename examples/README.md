@@ -359,6 +359,31 @@ that audit compile and run; the decision log says nothing is recorded.
 both answers `suppress` the story file (D15), with the reason recorded on the storybook decision.
 The rule that every primitive has a story stands; there is no primitive yet to give one to.
 
+**F24. `npm install` failed on every fresh scaffold with accessibility on (found by the first install of
+the packed tarball, 2026-12-09).** create-next-app now ships ESLint 10, and `eslint-plugin-jsx-a11y`
+6.10.2, the latest, declares a peer range that stops at 9. Both accessibility answers added the plugin as
+a root devDependency at `latest`, so npm refused the tree with `ERESOLVE` and the project was written
+without its node_modules. The matrix had not seen it: its `--check` runs lay trees over one cached
+scaffold, and the cache dated from before Next moved to ESLint 10. **Fixed (2026-12-09):**
+`eslint-config-next` already depends on the plugin and registers it in its core-web-vitals config,
+where it runs on ESLint 10 without complaint; the two fragments now take the plugin object from that
+config and the bank no longer adds the package. The fragments throw a plain error should Next stop
+registering it. The lesson for the matrix is recorded with D21: delete the cached scaffold before a
+`--check` run that is meant to catch drift.
+
+**F25. `npm install` failed with analytics and email both on (same tarball run, after F24).**
+`posthog-node` declares an optional peer on `@react-email/render` at `^2.1.0`, and
+`@react-email/components`, which the email answer added, pins render to exactly 2.0.6 in every
+release it has. Two `latest` packages from two unrelated options disagreed about a third, and npm
+refused. **Fixed (2026-12-09):** the email answer depends on `@react-email/render` itself, which both
+`resend` and `posthog-node` accept at any current version; `lib/email.ts` imports `render` from
+there, and the welcome email is plain JSX with inline styles (no head element either: Next's lint
+runs on `emails/` and warns on one, and the lint gate allows no warnings). The components
+package's layout primitives were not earning their pin. Beyond the fix, the union of every package
+the bank can add plus what create-next-app ships was resolved with `npm install --package-lock-only`
+in one throwaway `package.json`: it resolves, so no third conflict waits on another path today.
+That resolve is cheap (15 seconds, no install) and is the check to run before a publish.
+
 ## Bank gaps, across the five
 
 Questions the ideas needed and the bank does not ask (who the users are was added on 2026-11-28
@@ -375,6 +400,9 @@ that an explicit answer to an implied question must stay `answered`, which the r
 F5 and F6, the bank-design findings, were fixed on 2026-11-28 with the `pm.audience` question and
 the sixth regeneration; F8, the Stop hook's cost, the same day with the `slow` mark and the
 seventh; F13, the Vitest pin, on 2026-11-29 with no regeneration, since the examples carry no
-`package.json`; F19, the first finding of the option matrix, the same day. Nothing stands. F11
-and F12 were observations, not defects. The matrix (`npm run matrix`) is the verification step
-to run after a bank or template change from now on.
+`package.json`; F19, the first finding of the option matrix, the same day; F24, the ESLint 10 peer
+conflict, and F25, two `latest` packages disagreeing about a third, on 2026-12-09, both found by
+installing the packed tarball and running it as a user would.
+Nothing stands. F11 and F12 were observations, not defects. The matrix (`npm run matrix`) is the
+verification step to run after a bank or template change from now on, on a fresh scaffold cache;
+a run from the packed tarball is the step before a publish.

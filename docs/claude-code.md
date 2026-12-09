@@ -159,7 +159,7 @@ makes Claude Code reach for it when a task seems to require deviating from a rec
 
 The skill walks the agent through: find the decision in `decisions.json`; re-ask the engineer the
 question as written in `DECISIONS.md` (AskUserQuestion); record the new value with status
-`answered`; replay `npx create-claude-app <name> --answers decisions.json --depth quick --offline
+`answered`; replay `create-claude-app <name> --answers decisions.json --depth quick --offline
 --no-scaffold --no-install --dir /tmp/...` into a scratch folder; diff and copy the delta. The
 gate-protection hook refuses the agent's own edits to `.claude/settings.json`, `.claude/hooks/`
 and `check:*` scripts, so the skill tells the agent to hand those files to the engineer. That is
@@ -303,3 +303,17 @@ select plus 8 to 10 s per asked question for phrasing.
   minutes). Its first runs found that replay recorded an answer whose gate was missing from the
   file as answered, and four template bugs on paths no example took. All fixed, with tests; the
   last full run passes 115 of 115 trees and every fast check (D21).
+- 2026-12-09 (F24, F25 there; D23): the package is `@vibe-cli/create-claude-app` with
+  `create-claude-app` as its one bin, `prepublishOnly` runs the check and the build, and the
+  verification step before a publish is to pack the tarball, install it into a clean prefix and run
+  the bare command end to end. The first such run worked as a bundle (the bank and templates
+  resolve from `dist`) and failed its fresh scaffold's `npm install` twice: `eslint-plugin-jsx-a11y`
+  declares a peer range that stops at ESLint 9 while create-next-app now ships 10 (the a11y
+  fragments take the plugin from `eslint-config-next`'s config instead, and the bank stops adding
+  it), and `posthog-node` wants `@react-email/render` at 2.1 while `@react-email/components` pins
+  2.0.6 (the email answer depends on the render package itself and the welcome email is plain JSX).
+  The union of every package the bank can add, resolved with `npm install --package-lock-only`,
+  shows no third conflict. Final run from the fixed tarball: 39 decisions, 120 files, install,
+  format and all 27 checks pass on the fresh scaffold, and the project's own `npm run check`
+  including the slow checks (audit, admin, a11y, responsive, storybook, auth, e2e) passes
+  afterwards. 118 tests in the tool's own tree.

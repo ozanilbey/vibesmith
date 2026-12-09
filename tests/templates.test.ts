@@ -193,13 +193,20 @@ describe("the a11y lint fragments keep jsx-a11y's own judgement about which rule
   // The recommended config lists every rule, three of them "off" (a deprecated one among them).
   // The fragments change the level of the rules that are on; they do not switch on the others.
   const plugin = `export default { flatConfigs: { recommended: { rules: { "jsx-a11y/alt-text": "error", "jsx-a11y/label-has-for": "off", "jsx-a11y/control-has-associated-label": ["off", { ignoreElements: ["audio"] }], "jsx-a11y/no-autofocus": ["error", { ignoreNonDOM: true }] } } } };\n`;
+  // The plugin arrives the way it does in a generated project: registered by eslint-config-next's
+  // core-web-vitals config, not as a dependency of its own (F24: its declared peer range stops at
+  // ESLint 9 while create-next-app ships 10, so a root-level entry fails npm install).
+  const nextVitals = `import jsxA11y from "../../plugin.js";\nexport default [{ name: "next/core-web-vitals", plugins: { "@next/next": {}, "jsx-a11y": jsxA11y } }];\n`;
   async function load(template: string): Promise<Record<string, unknown>> {
     const dir = await mkdtemp(join(tmpdir(), "cca-a11y-"));
-    await mkdir(join(dir, "node_modules/eslint-plugin-jsx-a11y"), { recursive: true });
-    await writeFile(join(dir, "node_modules/eslint-plugin-jsx-a11y/package.json"), JSON.stringify({ name: "eslint-plugin-jsx-a11y", type: "module", main: "index.js" }));
-    await writeFile(join(dir, "node_modules/eslint-plugin-jsx-a11y/index.js"), plugin);
+    await writeFile(join(dir, "plugin.js"), plugin);
+    await mkdir(join(dir, "node_modules/eslint-config-next"), { recursive: true });
+    await writeFile(join(dir, "node_modules/eslint-config-next/package.json"), JSON.stringify({ name: "eslint-config-next", type: "module", exports: { "./core-web-vitals": "./core-web-vitals.js" } }));
+    await writeFile(join(dir, "node_modules/eslint-config-next/core-web-vitals.js"), nextVitals);
     await writeFile(join(dir, "package.json"), JSON.stringify({ type: "module" }));
-    await writeFile(join(dir, "a11y.mjs"), await renderTemplate(template, { name: "x", idea: "x" }));
+    const source = await renderTemplate(template, { name: "x", idea: "x" });
+    expect(source).not.toContain('from "eslint-plugin-jsx-a11y"');
+    await writeFile(join(dir, "a11y.mjs"), source);
     const mod = (await import(join(dir, "a11y.mjs"))) as { default: { rules: Record<string, unknown> }[] };
     await rm(dir, { recursive: true, force: true });
     return mod.default[0]!.rules;

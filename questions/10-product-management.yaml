@@ -533,12 +533,12 @@ questions:
         label: Yes
         recommended: true
         consequence: >
-          Resend behind lib/email.ts with React Email templates, a dev mode that logs instead of
-          sending, and a sender address in env.
+          Resend behind lib/email.ts with React components as templates, a dev mode that logs
+          instead of sending, and a sender address in env.
         verifier: advisory
         actions:
           - type: add_dependency
-            packages: [resend, "@react-email/components"]
+            packages: [resend, "@react-email/render"]
           - type: write_file
             path: lib/email.ts
             template: email-resend

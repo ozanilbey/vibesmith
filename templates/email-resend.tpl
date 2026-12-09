@@ -1,7 +1,7 @@
 // Created by create-claude-app for decision pm.email=resend. See DECISIONS.md.
 // All outgoing email goes through send() with a template from emails/. Outside production the
 // message is written to stdout as JSON and nothing is sent, so development never emails anyone.
-import { render } from "@react-email/components";
+import { render } from "@react-email/render";
 import { createElement, type ReactElement } from "react";
 import { Resend } from "resend";
 import { env } from "@/lib/env";

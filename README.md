@@ -12,7 +12,7 @@ dependencies, scripts, rules in `CLAUDE.md`, checks in CI, and hooks and permiss
 library, a file or a rule.
 
 ```
-npx create-claude-app modelmarket "a marketplace where researchers publish and sell fine-tuned models"
+npx @vibe-cli/create-claude-app modelmarket "a marketplace where researchers publish and sell fine-tuned models"
 
   Which business and pricing decisions do you want to handle now?
     [x] pricing   [x] trial   [x] signup   [ ] analytics   [ ] feature flags   [x] privacy   [ ] email
@@ -56,7 +56,23 @@ network are marked slow in the bank and run in `npm run check` and CI, while the
 `npm run check:fast` (D19). On 2026-11-29 the Vitest pin moved to major 5, so a fresh scaffold
 passes its own `npm audit` gate (D20). The same day the option matrix (`npm run matrix`) became the
 verification step after a bank or template change: every option against both bases, offline in
-seconds or with every fast check run on a shared install (D21).
+seconds or with every fast check run on a shared install (D21). On 2026-12-09 the package took its
+published name, `@vibe-cli/create-claude-app`, with `create-claude-app` as the command it installs
+(D22 for the layout, D23 for the name); the tarball was built, installed into a clean prefix and
+run end to end from there before the first publish.
+
+## Install
+
+```bash
+npx @vibe-cli/create-claude-app <name> "<idea>"      # one-off
+npm create @vibe-cli/claude-app <name> "<idea>"      # the same, through npm's initializer rule
+npm install -g @vibe-cli/create-claude-app           # then: create-claude-app <name> "<idea>"
+```
+
+The bare `create-claude-app` name on npm belongs to someone else's empty placeholder, so the
+package lives in the `@vibe-cli` scope with its future siblings for other agents; the command you
+type is `create-claude-app` either way (`docs/decisions.md` D23). Until the first publish, work
+from a clone:
 
 ```bash
 npm install
@@ -108,6 +124,7 @@ functions, so a file reads top to bottom as a table of contents.
 | [templates/MANIFEST.md](templates/MANIFEST.md) | every template key (generated) |
 | [docs/demo.md](docs/demo.md) | demo script |
 | [docs/decisions.md](docs/decisions.md) | decisions about this project |
+| [docs/naming.md](docs/naming.md) | package names, commands and the scope: the candidates, the registry facts, the reasoning |
 | [docs/roadmap-core.md](docs/roadmap-core.md) | what comes after: one core, Muse and Codex adapters, a `create-vibe-app` router |
 
 ## Domains

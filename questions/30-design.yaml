@@ -225,12 +225,13 @@ questions:
         label: Yes, WCAG AA
         recommended: true
         consequence: >
-          eslint-plugin-jsx-a11y in the ESLint config, axe-core in Playwright smoke tests, and a
-          rule that interactive elements are real buttons and links.
+          jsx-a11y's recommended rules as errors in the ESLint config (the plugin Next already ships),
+          axe-core in Playwright smoke tests, and a rule that interactive elements are real buttons
+          and links.
         verifier: gate
         actions:
           - type: add_dependency
-            packages: [eslint-plugin-jsx-a11y, "@axe-core/playwright"]
+            packages: ["@axe-core/playwright"]
             dev: true
           - type: write_file
             path: config/eslint/a11y.mjs
@@ -250,9 +251,6 @@ questions:
         consequence: Lint plugin only, as warnings.
         verifier: advisory
         actions:
-          - type: add_dependency
-            packages: [eslint-plugin-jsx-a11y]
-            dev: true
           - type: write_file
             path: config/eslint/a11y-warn.mjs
             template: eslint-a11y-warn

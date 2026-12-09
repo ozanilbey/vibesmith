@@ -288,7 +288,9 @@ the Muse version. One-at-a-time against two bases covers every option in 115 tre
 seconds; pairs would be thousands. **Not built:** pairwise coverage; the matrix in CI (it needs
 `npx tsx` per tree and, with `--check`, the network); regenerating the examples from it.
 **Changes if:** a bug appears that only two non-default options together expose, which is one
-more named combination, or the argument for pairs.
+more named combination, or the argument for pairs. **Learned (2026-12-09, F24):** the cached scaffold
+hides drift in what create-next-app ships; a `--check` run meant to catch drift starts by deleting
+`.cache/base`.
 
 ## D22. Every source file opens with a role header, and blocks are labelled (2026-11-29)
 
@@ -307,9 +309,34 @@ can place at a glance, in the manner of his earlier projects, where each file op
 blocks. **Not built:** a lint rule for the header; a per-function label line as in those projects
 (the doc comments carry that here). **Changes if:** a file gains a second role, which is a split.
 
+## D23. Published as `@vibe-cli/create-claude-app`; the command stays `create-claude-app` (2026-12-09)
+
+The package is `@vibe-cli/create-claude-app`, public, and its one `bin` entry is
+`create-claude-app`, so `npm install -g` gives the bare command and
+`npx @vibe-cli/create-claude-app` or `npm create @vibe-cli/claude-app` run it once (npm's
+initializer rule maps `@scope/x` to `@scope/create-x`). `prepublishOnly` runs `npm run check` and
+the build, so a publish cannot ship a stale `dist`. The first publish is a prerelease under the
+`next` dist-tag, and the first real project runs it before anything is tagged `latest`. **Why:**
+Ozan wants the tool live before he uses it on a real project, so that the real project exercises
+the thing other people would install: the tsup bundle, the `files` list and the bank and
+template paths resolved from `dist`, none of which the `tsx` dev run touches. The first such run
+proved the point twice over: the bundle worked, and the fresh scaffold's `npm install` failed on two
+peer conflicts that every cached verification had missed (F24, F25 in `examples/README.md`). The bare name
+cannot be used: `create-claude-app` on npm is a one-file placeholder someone else published on
+2025-10-22, and `create-vibe-app`, the roadmap's router name, is taken too. A scope sidesteps
+both, and holds the Muse and Codex versions and the router as siblings (`@vibe-cli/create-muse-app`,
+`@vibe-cli/create-codex-app`, `@vibe-cli/create-app` or the like) without squatting on three
+trademarks as bare names. The command is what people type and remember; the package name is what
+npm needs unique. **Not built:** the publish itself (needs Ozan's npm login and the `vibe-cli`
+org, which he creates on npmjs.com); a dispute for the bare name (npm's process: write to the
+owner, wait four weeks, then ask support). **Changes if:** the bare name is won, which adds it as
+a second package that depends on this one and re-exports the bin, or the scope name changes before
+the first publish.
+
 ## Open questions
 
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`
   already points at `DECISIONS.md`; not needed yet.
-- Package name. `create-claude-app` uses Anthropic's trademark; confirm before publishing to npm.
-  Blocks publishing only.
+- Whether `@vibe-cli` is free as an npm organisation name. The scope holds no packages; whether
+  the name itself is taken only shows after login. Blocks the first publish only, and only until
+  another scope name is picked.
