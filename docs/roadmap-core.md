@@ -100,7 +100,20 @@ No new repository. Move code, don't rewrite it.
 5. Rename the repository to the generic name once the name is chosen (see phase 4). Git keeps
    history; GitHub redirects the old name.
 
-## Phase 2: Muse adapter
+## Phases 2 and 3: the Codex, Grok Build, Gemini CLI and Muse Code adapters
+
+**Done 2026-12-09** (`docs/decisions.md` D25, `docs/agents.md`), the same day as phase 1, from the
+vendors' documentation rather than from installed binaries (none of the four is installed here):
+Ozan asked for every provider while he was away. What differs from the plan below: Muse Code was
+written from Meta's docs, not ported from the frozen prototype, because the docs now exist; Grok
+Build (Cursor's successor) and Gemini CLI were added in the same pass; every agent turned out to run
+Claude-shaped hooks and to read `AGENTS.md`, so the four modules per agent are small and one shim
+(`templates/hook-shim.tpl`) carries the differences; the degradation rule was not needed, because
+the shim gives every agent the `deny_permission` tier before any tool runs. The bank itself stopped
+naming Claude's files in the same pass (words, `docs/schema.md`). Each adapter lists what a first
+real run must confirm. The original plan for the two adapters follows.
+
+### Phase 2 as planned: Muse adapter
 
 Port `src/model/muse-code.ts` and `src/enforce/muse.ts` from `~/GitHub/create-muse-app` into
 `src/adapters/muse-code/`, plus its `AGENTS.md`-primary context writer and `muse` hand-off.
@@ -110,7 +123,7 @@ assumptions in both files. Fill its capability row from what was verified. Add `
 `--agent`, and the `create-muse-app` alias bin. The frozen event repo gets a one-line README note
 pointing here.
 
-## Phase 3: Codex adapter
+### Phase 3 as planned: Codex adapter
 
 Research first, in `research/codex.md`: how Codex CLI runs headless, whether it emits structured
 output, whether it has pre-tool hooks or a permission deny list, how it reads `AGENTS.md`, what
@@ -121,9 +134,11 @@ Then the four modules, the `codex` value for `--agent`, the alias bin.
 
 ## Phase 4: create-vibe-app, the router
 
-- `--agent claude|codex|muse`. Without it: detect which agent binaries are installed; one found
-  means use it and say so; several means ask; none means offline with a generic `AGENTS.md` and
-  no hooks, which is the agent-agnostic output the Muse version already produces.
+- `--agent claude|codex|grok|gemini|muse` exists (D25), with `--<agent>` sugar and one bin file per
+  agent under `bin/`. Still to build: auto-detect without the flag (detect which agent binaries are
+  installed; one found means use it and say so; several means ask; none means offline with a
+  generic `AGENTS.md` and no hooks, which is what the null adapter already produces), and the
+  package split below.
 - The alias packages are one `package.json` and one bin each. They exist because `npx` runs a
   package's bin only when it has exactly one, and for discoverability (`npx @vibesmith/claude`,
   the bare command `create-claude-app`), and nothing else.

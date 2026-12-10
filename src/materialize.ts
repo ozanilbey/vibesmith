@@ -39,8 +39,10 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
   //    capability row cannot run to plan.unenforced, and DECISIONS.md records it; nothing is dropped here.
   const installedHooks = plan.hooks.filter((h) => !missing.has(h.script) && agent.enforcement.hookScriptPath(h.script) !== null);
   for (const h of installedHooks) await write(agent.enforcement.hookScriptPath(h.script)!, await renderTemplate(h.script, vars), true);
+  const denyRules = plan.denies.map((d) => d.rule);
   const jsonMerges = new Map(plan.jsonMerges);
-  for (const [path, patch] of agent.enforcement.settingsMerges(installedHooks, plan.denies.map((d) => d.rule))) jsonMerges.set(path, [...(jsonMerges.get(path) ?? []), patch]);
+  for (const [path, patch] of agent.enforcement.settingsMerges(installedHooks, denyRules)) jsonMerges.set(path, [...(jsonMerges.get(path) ?? []), patch]);
+  for (const [path, file] of (await agent.enforcement.files?.(installedHooks, denyRules, vars)) ?? []) await write(path, file.content, file.executable ?? false);
 
   // 2. JSON merges (config fragments the base created, and the agent's settings file).
   for (const [rel, patches] of jsonMerges) {

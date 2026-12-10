@@ -3,11 +3,19 @@
 
 // Modules
 import { claudeCodeAgent } from "./claude-code/index.js";
+import { codexAgent } from "./codex/index.js";
+import { geminiAgent } from "./gemini/index.js";
+import { grokAgent } from "./grok/index.js";
+import { museAgent } from "./muse/index.js";
 import type { AgentAdapter } from "./types.js";
 
 // The registry
 const AGENTS = {
   claude: claudeCodeAgent,
+  codex: codexAgent,
+  grok: grokAgent,
+  gemini: geminiAgent,
+  muse: museAgent,
 } satisfies Record<string, AgentAdapter>;
 
 export type AgentName = keyof typeof AGENTS;

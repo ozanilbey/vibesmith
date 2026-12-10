@@ -18,13 +18,13 @@ const bank = await loadBank({ words: claudeCodeAgent.context.words });
 const meta = { name: "demo", idea: "a marketplace for fine-tuned models", depth: "standard", model: "offline", createdAt: "2026-12-09" };
 
 describe("the registry behind --agent", () => {
-  it("knows claude and nothing else yet", () => {
-    expect(AGENT_NAMES).toEqual(["claude"]);
+  it("knows the five agents, claude first", () => {
+    expect(AGENT_NAMES[0]).toBe("claude");
     expect(agentByName("claude").name).toBe("claude-code");
   });
 
   it("refuses an unknown agent and names the valid ones", () => {
-    expect(() => agentByName("codex")).toThrow(/codex.*claude/s);
+    expect(() => agentByName("cursor")).toThrow(/cursor.*claude.*grok/s);
   });
 
   it("gives Claude Code the full capability row and the null adapter none of it", () => {

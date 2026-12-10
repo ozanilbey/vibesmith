@@ -380,3 +380,33 @@ move behind the adapter in phase 2, when the second agent says where its skills 
 The generator's name in generated files is one constant (`GENERATOR` in `src/aggregate.ts`) and
 becomes the router's name in phase 4. **Changes if:** the second adapter needs a capability the
 row does not name; then the row grows and the rule learns the new event, never the bank.
+
+## D25. Codex, Grok Build, Gemini CLI and Muse Code are adapters of the same engine; one shim carries the differences (2026-12-09)
+
+Built the evening the core was extracted, from the vendors' documentation (every fact and its URL
+is in `docs/agents.md`), because Ozan asked for every provider while away and none of the four
+binaries is installed here. Each adapter is two files, `model.ts` (the headless transport) and
+`index.ts` (words, capability row, hooks file, context file, hand-off), under `src/adapters/<agent>/`,
+registered in `src/adapters/index.ts` behind `--agent` and its `--<agent>` sugar. All four run
+Claude-shaped hooks (PreToolUse or BeforeTool, Stop or AfterAgent; exit 2 refuses with the reason on
+stderr; `tool_name`, `tool_input`, `cwd` on stdin) and all read `AGENTS.md` and `.agents/skills/`,
+so the hook scripts are the same files for every agent and the differences fit one shim,
+`templates/hook-shim.tpl`: it maps Grok Build's camelCase fields, joins array commands, splits a
+Codex `apply_patch` into one call per file, sets the project root (Muse clears the environment),
+and in `deny` mode enforces the bank's canonical `Tool(pattern)` rules before any tool runs. That
+last part is why every capability row is full: an agent with no hand-written static denial still
+refuses the `deny_permission` tier, by hook, and the degradation rule of D24 stays unused for now.
+Gemini CLI keeps `GEMINI.md` as its rules file (importing `AGENTS.md`); the other three use
+`AGENTS.md` itself. Grok Build's native `[permission] deny` rules in `.grok/config.toml` are the
+canonical syntax and would be stronger than the shim, but the engine merges JSON only; the first TOML
+merge moves them there. **Why not wait for the binaries:** the shape of the hooks files, the tool
+names and the trust requirements are documented and stable enough to build against, and a first
+run per agent now has a short list to confirm (`docs/agents.md`, last section) instead of a blank
+page. **Why one shim and not per-agent hook templates:** the hooks are the product; one copy means
+one set of tests (`tests/hooks.test.ts`, `tests/shim.test.ts`) proves them for every agent.
+**Verified:** 162 tests, including the shim against Codex, Grok Build and Gemini-shaped payloads
+and a fake binary per transport; the option matrix (115 of 115); a packed tarball installed into
+a clean prefix and run with `--agent codex` through the real scaffold, install and every generated
+check. **Not verified:** any of the four binaries; the list is in `docs/agents.md`. **Changes if:**
+a first real run contradicts a documented fact (fix the adapter and the test), or an agent appears
+without hooks (then D24's degradation rule finally runs).

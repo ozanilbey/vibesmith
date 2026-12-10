@@ -37,16 +37,25 @@ const { values: flags, positionals } = parseArgs({
     "no-scaffold": { type: "boolean", default: false },
     "no-install": { type: "boolean", default: false },
     build: { type: "boolean", default: false },
-    agent: { type: "string", default: "claude" },
+    agent: { type: "string" },
+    claude: { type: "boolean", default: false },
+    codex: { type: "boolean", default: false },
+    grok: { type: "boolean", default: false },
+    gemini: { type: "boolean", default: false },
+    muse: { type: "boolean", default: false },
     dir: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
 
-// The agent: every agent-specific decision from here on goes through this adapter.
+// The agent: every agent-specific decision from here on goes through this adapter. --agent <name> is
+// the flag; --claude, --codex, --grok, --gemini and --muse are sugar for it (docs/naming.md).
 let agent: AgentAdapter;
 try {
-  agent = agentByName(String(flags.agent));
+  const sugar = AGENT_NAMES.filter((n) => flags[n as keyof typeof flags] === true);
+  const named = [...(flags.agent ? [String(flags.agent)] : []), ...sugar];
+  if (new Set(named).size > 1) throw new Error(`One agent at a time: ${named.map((n) => `--${n}`).join(" and ")} name different ones.`);
+  agent = agentByName(named[0] ?? "claude");
 } catch (e) {
   p.cancel(e instanceof Error ? e.message : String(e));
   process.exit(1);
@@ -68,6 +77,7 @@ if (flags.help) {
   --no-install                      skip npm install and the final check
   --build                           hand off to the agent in build mode instead of plan mode
   --agent ${AGENT_NAMES.join("|").padEnd(25)} the coding agent the project is for (default: claude)
+  ${AGENT_NAMES.map((n) => `--${n}`).join(" ").padEnd(33)} the same, one flag per agent
   --dir <path>                      parent directory (default: cwd)
 
 Model: ${words.agent} itself, headless with your existing login, when installed; otherwise offline

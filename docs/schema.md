@@ -157,6 +157,19 @@ the base rewrites them to read from JSON fragments under `config/` that later op
 YAML pitfalls the validator catches late: a plain scalar containing `: ` becomes a nested key
 (quote it), and bare `yes`/`no`/`on`/`off` parse as booleans (never use them as values).
 
+## Words: `{{placeholders}}` for the agent's files
+
+The bank names no agent. Where a path or a text must name the agent's own files, it uses a
+placeholder that the adapter fills when the bank is loaded (`loadBank({ words })`) and when a
+template is rendered (`templateVars()`): `{{rulesFile}}` (CLAUDE.md, AGENTS.md, GEMINI.md),
+`{{skillsDir}}`, `{{settingsFile}}`, `{{hooksDir}}`, `{{agent}}` (the agent's name in prose),
+`{{generator}}` (the command that generated the project) and `{{package}}` (its npm package).
+`{{name}}` and `{{idea}}` are the run's own variables and may stay in bank text that templates
+render. Deny rules use the canonical `Tool(pattern)` syntax (`Read(./.env)`, `Edit(./{{hooksDir}}/**)`,
+`Bash(git push --force*)`); Claude Code takes them as they are and every other adapter's shim
+enforces them (`docs/agents.md`). Hook matchers use the canonical tool names `Edit`, `Write`,
+`Bash`; adapters append their own.
+
 ## Reserved ids
 
 - `base` is the fixed scaffold (`questions/base.yaml`), not a domain, and has no questions.

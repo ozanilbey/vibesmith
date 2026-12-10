@@ -6,6 +6,7 @@
 
 // Modules
 import type { Plan, PlannedHook } from "../apply.js";
+import type { TemplateVars } from "../templates.js";
 import type { Bank, Question } from "../types.js";
 
 // The capability row
@@ -48,6 +49,8 @@ export interface EnforcementAdapter {
   hookScriptPath(script: string): string | null;
   /** JSON files to merge-write (path -> patch) from the plan's hooks and permission denials. */
   settingsMerges(hooks: PlannedHook[], denies: string[]): Map<string, Record<string, unknown>>;
+  /** Files the agent needs beside the hook scripts (a shim, a rules file); path -> content. */
+  files?(hooks: PlannedHook[], denies: string[], vars: TemplateVars): Promise<Map<string, { content: string; executable?: boolean }>>;
 }
 
 // Words: the names the bank and the templates leave as {{placeholders}} and the adapter fills

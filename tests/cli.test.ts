@@ -94,12 +94,12 @@ describe("create-claude-app --yes --offline", () => {
   }, 150_000);
 
   it("--agent with an unknown name stops before asking anything and lists the valid names", async () => {
-    const result = await run("npx", ["tsx", "src/cli.ts", "nope", "a simple game I can play with my friends online", "--agent", "codex", "--yes", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } }).then(
+    const result = await run("npx", ["tsx", "src/cli.ts", "nope", "a simple game I can play with my friends online", "--agent", "cursor", "--yes", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } }).then(
       () => null,
       (e: Error & { code?: number; stdout?: string; stderr?: string }) => e,
     );
     expect(result?.code).toBe(1);
-    expect(`${result?.stdout}${result?.stderr}`).toMatch(/Unknown agent "codex".*Valid: claude/);
+    expect(`${result?.stdout}${result?.stderr}`).toMatch(/Unknown agent "cursor".*Valid: claude, codex, grok, gemini, muse/);
     await expect(readFile(join(dir, "nope/package.json"))).rejects.toThrow();
   }, 150_000);
 

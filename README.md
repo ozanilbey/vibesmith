@@ -94,7 +94,11 @@ inside the repository (`docs/roadmap-core.md` phase 1, D24): every agent-specifi
 `src/adapters/claude-code/`, the engine reaches the agent through five named interfaces and a
 capability row, a `blocked` option degrades to `gate` plus a rule on an agent that cannot enforce
 it, and `--agent claude` is the one valid value of the flag the router will grow. Nothing a user
-sees changed, and a test compares the two runs.
+sees changed, and a test compares the two runs. Later still, the other four agents arrived (D25,
+`docs/agents.md`): `--agent codex|grok|gemini|muse` writes the same project with that agent's
+hooks file, context file and skills folder, every hook script unchanged behind one shim, with the
+facts checked against each vendor's documentation and the unverified ones listed. The bank stopped
+naming Claude's files in the same pass.
 
 ## Install
 
@@ -121,12 +125,34 @@ npm run check                                                       # validate b
 
 Flags: `--depth quick|standard|thorough`, `--yes`, `--domains pm,ad,ds,pe,do`,
 `--answers decisions.json` (replay; what the file does not answer is defaulted, or recommended with
-`--yes`), `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`, `--dir`. Personal defaults: `~/.config/create-claude-app/defaults.yaml` with
-`{ "<question id>": { default, recommended } }`.
+`--yes`), `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`, `--dir`,
+`--agent claude|codex|grok|gemini|muse` (or `--codex`, `--grok`, …). Personal defaults:
+`~/.config/vibesmith/defaults.yaml` with `{ "<question id>": { default, recommended } }`.
 
-Model: if `claude` is installed (or `CLAUDE_BIN` names it), the three model steps run through
-`claude -p` with your existing login; otherwise, or with `--offline`, the run is offline with
-generic wording. The model never decides anything; the run works without it.
+Model: if the chosen agent's binary is installed (`claude`, `codex`, `grok`, `gemini`, `muse`; or
+`CLAUDE_BIN`, `CODEX_BIN`, … names it), the three model steps run through it headless with your
+existing login; otherwise, or with `--offline`, the run is offline with generic wording. The model
+never decides anything; the run works without it.
+
+## Agents
+
+One bank and one engine; the agent is an adapter (`docs/agents.md`, `docs/roadmap-core.md`).
+
+| `--agent` | Rules file | Hooks | Skills | Hand-off |
+| --- | --- | --- | --- | --- |
+| `claude` | `CLAUDE.md` (+ `AGENTS.md` pointer) | `.claude/settings.json`, scripts in `.claude/hooks/` | `.claude/skills/` | `claude --permission-mode plan` |
+| `codex` | `AGENTS.md` | `.codex/hooks.json`, scripts in `.codex/hooks/` | `.agents/skills/` | `codex --sandbox read-only` |
+| `grok` | `AGENTS.md` | `.grok/hooks/vibesmith.json`, scripts in `.grok/hooks/vibesmith/` | `.agents/skills/` | `grok --trust --plan` |
+| `gemini` | `GEMINI.md` (+ `AGENTS.md` pointer) | `.gemini/settings.json`, scripts in `.gemini/hooks/` | `.agents/skills/` | `gemini --approval-mode plan -i` |
+| `muse` | `AGENTS.md` | `.muse/hooks.json`, scripts in `.muse/hooks/` | `.agents/skills/` | `muse --trust-workspace` |
+
+The hook scripts are the same files for every agent. Every agent except Claude Code gets a shim
+beside them that translates its payload and enforces the permission denials before any tool runs,
+so the blocked tier holds everywhere. Codex, Grok Build, Gemini CLI and Muse Code load project hooks
+only once you trust the folder; the generated rules file says how. Those four were built from the
+vendors' documentation on 2026-12-09 and not yet run against the binaries; `docs/agents.md` lists
+what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag for the future
+one-bin packages; this package still installs `create-claude-app` only.
 
 ## Layout
 
@@ -140,6 +166,7 @@ functions, so a file reads top to bottom as a table of contents.
 | `src/` | the engine, which knows no agent: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan and the degradation rule, `materialize.ts` plan to disk, `aggregate.ts` the rules file, DECISIONS.md and friends, `prompts.ts` what is said to the model, `templates.ts`, `scaffold.ts`, `cli.ts` |
 | `src/adapters/` | `types.ts` the five interfaces (model, enforcement, context writer, hand-off, capability row); `none.ts` the null agent and the offline model; `index.ts` the registry behind `--agent` |
 | `src/adapters/claude-code/` | the only folder that knows Claude Code: `model.ts` the `claude -p` transport; `index.ts` the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering, the `claude` launch and the capability row |
+| `src/adapters/{codex,grok,gemini,muse}/` | the same two files per agent; `shim.ts` the Claude-shaped hooks file they share and the shim installer; `transport.ts` spawning a binary and reading JSON out of its output |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
 | `templates/*.tpl` | one file per `write_file` or `add_hook` key; `MANIFEST.md` is generated |
 | `schema/domain.schema.json` | the bank's JSON schema |

@@ -3,13 +3,12 @@
 // no API key, no other provider. Any failure returns null and the run continues with generic wording.
 
 // Modules
-import { execFile, spawn } from "node:child_process";
-import { promisify } from "node:util";
 import { buildPromptPrompt, normalizePhrase, normalizeSelect, phrasePrompt, phraseSchema, selectPrompt, selectSchema } from "../../prompts.js";
 import type { Bank, Question } from "../../types.js";
+import { answersVersion, parseLooseJson, runWithStdin } from "../transport.js";
 import type { ModelAdapter, PhraseResult, SelectResult } from "../types.js";
 
-const execFileAsync = promisify(execFile);
+export { parseLooseJson, runWithStdin };
 
 // The binary
 export interface ClaudeCodeOptions {
@@ -23,29 +22,9 @@ export function claudeBinary(binary?: string): string {
   return binary ?? process.env.CLAUDE_BIN ?? "claude";
 }
 
-export async function claudeCodeAvailable(binary = claudeBinary()): Promise<boolean> {
-  try {
-    const { stdout } = await execFileAsync(binary, ["--version"], { timeout: 10_000 });
-    return /\d+\.\d+/.test(stdout);
-  } catch {
-    return false;
-  }
-}
+export const claudeCodeAvailable = (binary = claudeBinary()) => answersVersion(binary);
 
 // Reading what `claude -p` prints
-/** Last JSON object in a text, fenced or not. */
-export function parseLooseJson(text: string): unknown | null {
-  const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].pop();
-  const candidate = (fenced?.[1] ?? text).trim();
-  const start = candidate.indexOf("{");
-  const end = candidate.lastIndexOf("}");
-  if (start === -1 || end === -1) return null;
-  try {
-    return JSON.parse(candidate.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The answer from a `claude -p --output-format json` result. With --json-schema the result
@@ -79,33 +58,6 @@ export function extractText(stdout: string): string | null {
   } catch {
     return stdout.trim() || null;
   }
-}
-
-// Running the binary
-/** Spawn `binary args`, write `input` to stdin, resolve with stdout; null on any failure. */
-export function runWithStdin(binary: string, args: string[], input: string, timeoutMs: number): Promise<string | null> {
-  return new Promise((resolve) => {
-    let child: ReturnType<typeof spawn>;
-    try {
-      child = spawn(binary, args, { env: { ...process.env, CI: "1" }, stdio: ["pipe", "pipe", "ignore"] });
-    } catch {
-      return resolve(null);
-    }
-    const chunks: Buffer[] = [];
-    const timer = setTimeout(() => child.kill(), timeoutMs);
-    let settled = false;
-    const done = (value: string | null) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-    child.on("error", () => done(null));
-    child.stdout?.on("data", (c: Buffer) => chunks.push(c));
-    child.on("close", (code) => done(code === 0 ? Buffer.concat(chunks).toString("utf8") : null));
-    child.stdin?.on("error", () => {}); // EPIPE when the binary exits before reading
-    child.stdin?.end(input);
-  });
 }
 
 // The adapter
