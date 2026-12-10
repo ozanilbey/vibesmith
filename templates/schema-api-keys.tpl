@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.api=rest-openapi. See DECISIONS.md.
 // Hashed API keys. The plaintext is never stored; `prefix` lets people recognise a key in a list.
 import { table, text, timestamp, timestampNow, index } from "@/db/dialect";
 

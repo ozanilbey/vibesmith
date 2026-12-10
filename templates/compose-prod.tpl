@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.hosting=docker. See DECISIONS.md.
+# Created by {{generator}} for decision do.hosting=docker. See DECISIONS.md.
 # Production-shaped stack: the app image plus Postgres. Run with
 #   docker compose -f docker-compose.prod.yml up -d --build
 # Secrets come from the environment (or an env_file you keep out of git), never from this file.

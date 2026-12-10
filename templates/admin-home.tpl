@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.admin-ui=builtin. See DECISIONS.md.
+// Created by {{generator}} for decision ad.admin-ui=builtin. See DECISIONS.md.
 // Admin overview. Gated by app/(admin)/layout.tsx; this page does no gating of its own.
 import Link from "next/link";
 

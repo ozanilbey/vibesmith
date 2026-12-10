@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Created by create-claude-app for decision do.dependencies=renovate. Weekly grouped updates; security fixes immediately. See DECISIONS.md.",
+  "description": "Created by {{generator}} for decision do.dependencies=renovate. Weekly grouped updates; security fixes immediately. See DECISIONS.md.",
   "extends": ["config:recommended", ":semanticCommitsDisabled"],
   "schedule": ["before 6am on monday"],
   "timezone": "Etc/UTC",

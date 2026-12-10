@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.i18n=multi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.i18n=multi. See DECISIONS.md.
 // Flags string literals in JSX markup so every user-facing string goes through next-intl.
 // Loaded automatically by eslint.config.mjs. The screens other decisions scaffold are written in
 // English and exempted by path below; when you rewrite one with messages, delete its line here

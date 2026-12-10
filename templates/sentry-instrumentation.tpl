@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision do.observability=sentry. See DECISIONS.md.
+// Created by {{generator}} for decision do.observability=sentry. See DECISIONS.md.
 // Next.js loads this file once per runtime before any request. Server and edge Sentry init live
 // here; the browser init is sentry.client.config.ts. next.config.ts must be wrapped with
 // withSentryConfig from @sentry/nextjs for source maps and request instrumentation.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=usage. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=usage. See DECISIONS.md.
 // The single record() helper every billable action calls, inside the same transaction as the
 // action itself. Usage that is not recorded is revenue lost; usage recorded twice is a refund.
 import { db } from "@/db";

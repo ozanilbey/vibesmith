@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=permissions. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=permissions. See DECISIONS.md.
 // Roles are data: the built-in ones are in roleValues, customers may add their own as free text.
 // role_permissions says which actions a role may perform; lib/authz.ts reads it and falls back to
 // its static table when a role has no rows. userId refers to the Better Auth user.id.

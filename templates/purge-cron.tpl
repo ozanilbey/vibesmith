@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.deletion=soft. See DECISIONS.md.
+// Created by {{generator}} for decision ad.deletion=soft. See DECISIONS.md.
 // Hard-deletes rows soft-deleted more than RETENTION_DAYS ago. Nothing calls this route until a
 // scheduler does, with `authorization: Bearer <CRON_SECRET>`: on Vercel add a `crons` entry to
 // vercel.json; in a container or on a laptop, a cron job that curls it. Until then soft-deleted

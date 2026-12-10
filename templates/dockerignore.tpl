@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.hosting=docker. See DECISIONS.md.
+# Created by {{generator}} for decision do.hosting=docker. See DECISIONS.md.
 # Keeps secrets, local state and build output out of the image context.
 node_modules
 .next

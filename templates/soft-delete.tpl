@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.deletion=soft. See DECISIONS.md.
+// Created by {{generator}} for decision ad.deletion=soft. See DECISIONS.md.
 // Domain tables carry deleted_at (add it with deletedAtColumn()). Reads filter with withLive(),
 // deletes call softDelete(); the only hard delete is app/api/cron/purge after 30 days. Dialect
 // details (column type, current time, statement execution) come from db/dialect.ts, so this file

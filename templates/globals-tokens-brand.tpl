@@ -1,4 +1,4 @@
-/* Created by create-claude-app for decision ds.theming=brand. See DECISIONS.md. */
+/* Created by {{generator}} for decision ds.theming=brand. See DECISIONS.md. */
 /* One fixed brand scheme regardless of the system preference: color-scheme is forced and there is
    no .dark block. Change the brand by editing these variables only; components use the Tailwind
    names mapped below (bg-background, text-primary-foreground), never a raw colour. */

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.rendering=ssr. See DECISIONS.md.
+// Created by {{generator}} for decision pe.rendering=ssr. See DECISIONS.md.
 // Loads every public route with JavaScript disabled and expects real content in <main>.
 // Needs a running server: skipped unless E2E=1 (start `npm run dev`, then `E2E=1 npx playwright test`).
 import { existsSync, readdirSync, statSync } from "node:fs";

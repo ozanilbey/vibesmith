@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.uploads=object-storage. See DECISIONS.md.
+// Created by {{generator}} for decision pe.uploads=object-storage. See DECISIONS.md.
 // Files go to S3-compatible object storage, never to the filesystem or public/. The browser
 // uploads straight to a presigned URL; the server only issues the URL after lib/upload-policy.ts
 // has approved type and size.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.analytics=posthog. See DECISIONS.md.
+// Created by {{generator}} for decision pm.analytics=posthog. See DECISIONS.md.
 // Server-side product analytics behind one track() call. The distinct id is the opaque user id,
 // never an email. Events and their properties are typed in lib/analytics-events.ts.
 //

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.deletion=soft. See DECISIONS.md.
+// Created by {{generator}} for decision ad.deletion=soft. See DECISIONS.md.
 // Every domain table in db/schema must have deletedAt. Infrastructure tables owned by other
 // decisions (auth, audit, billing, flags, roles, moderation, ...) are exempt by file name, and a
 // schema file may opt out with the comment `// soft-delete: exempt`. On a fresh scaffold there are

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.signup (invite or waitlist). See DECISIONS.md.
+// Created by {{generator}} for decision pm.signup (invite or waitlist). See DECISIONS.md.
 // Issue and consume single-use invite tokens. The signup action calls consumeInvite() on the
 // server and refuses signup when it returns null. There is no environment flag that disables
 // this check, by decision.

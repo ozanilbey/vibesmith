@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Created by create-claude-app for decision do.ci=github-actions. See DECISIONS.md.
+// Created by {{generator}} for decision do.ci=github-actions. See DECISIONS.md.
 // Fails when CI would not run the checks: the workflow must exist and call `npm run check`, and
 // every check:* script must be reachable from `check`, directly or through a script it runs
 // (`check` is `npm run check:fast && <slow checks>`). Prints "ok" otherwise.

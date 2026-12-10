@@ -1,5 +1,5 @@
 #!/bin/sh
-# Created by create-claude-app for decision do.migrations=on-deploy. Claude Code PreToolUse hook for Edit|Write.
+# Created by {{generator}} for decision do.migrations=on-deploy. {{agent}} PreToolUse hook for Edit|Write.
 # Blocks (exit 2, reason on stderr) any Edit of a file under drizzle/, and any Write to a path
 # under drizzle/ that already exists. New migration files (from `npm run db:generate`) are fine.
 # Why: DECISIONS.md (do.migrations) says migrations run on deploy. A migration that exists in

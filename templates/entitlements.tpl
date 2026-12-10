@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing. See DECISIONS.md.
 // The only place plan limits are read. Call assertWithinLimit() in the server action or route
 // handler that performs the action, before it runs. The UI may hide a button; it never decides.
 import { defaultPlan, plans, type PlanId } from "@/lib/billing/plans";

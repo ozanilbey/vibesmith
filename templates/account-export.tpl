@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.privacy=gdpr. See DECISIONS.md.
+// Created by {{generator}} for decision pm.privacy=gdpr. See DECISIONS.md.
 // GET /account/export returns every row we hold about the signed-in user as a JSON download,
 // reading the same table list that deletion uses so the two cannot disagree.
 import { sql } from "drizzle-orm";

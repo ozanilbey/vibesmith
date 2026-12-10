@@ -5,8 +5,8 @@ description: Use when a task seems to require deviating from a decision recorded
 
 # Revisit one decision
 
-{{name}} was scaffolded by create-claude-app from the answers in `decisions.json`. Every rule
-in `CLAUDE.md`, every `check:*` script and every hook in `.claude/settings.json` follows from one
+{{name}} was scaffolded by {{generator}} from the answers in `decisions.json`. Every rule
+in `{{rulesFile}}`, every `check:*` script and every hook in `{{settingsFile}}` follows from one
 of those answers. When a task seems to need something a decision rules out, do not work around
 the rule and do not edit the gate. Change the decision, then let the engine apply the delta.
 
@@ -33,7 +33,7 @@ rule. If there is none, say so and leave the task undone.
 Edit `decisions.json`: set the entry's `value` to the new option value and its `status` to
 `answered`; remove `source` if present. Leave every other entry alone. The option values for each
 question are listed in `DECISIONS.md` only for the chosen one; the full list is in the
-create-claude-app bank (`npx create-claude-app --help` shows the repo; `docs/bank.md` there lists
+{{generator}} bank (`npx {{package}} --help` shows the repo; `docs/bank.md` there lists
 every value). If you do not know the exact value, ask.
 
 ## 4. Apply the delta
@@ -41,19 +41,19 @@ every value). If you do not know the exact value, ask.
 Replay the updated answers into a scratch folder and diff it against this project:
 
 ```bash
-npx create-claude-app@latest {{name}} --answers decisions.json --depth quick --offline --no-scaffold --no-install --dir /tmp/revisit-{{name}}
+npx {{package}}@latest {{name}} --answers decisions.json --depth quick --offline --no-scaffold --no-install --dir /tmp/revisit-{{name}}
 diff -ru --exclude=node_modules --exclude=.next --exclude=.git . /tmp/revisit-{{name}}/{{name}} | head -200
 ```
 
-Everything the new answer adds appears in the scratch copy: new files, rules in `CLAUDE.md`,
-`check:*` scripts, env variables, hooks and denials in `.claude/settings.json`, and the updated
+Everything the new answer adds appears in the scratch copy: new files, rules in `{{rulesFile}}`,
+`check:*` scripts, env variables, hooks and denials in `{{settingsFile}}`, and the updated
 `DECISIONS.md`. Copy those over. Files the old answer created and the new one does not are
 listed by the diff as present only here; remove them unless they hold application code written
 since. `DECISIONS.md` and `decisions.json` are always taken from the scratch copy, so the record
 matches the code. Implied decisions are recomputed by the replay; if one changed, the diff shows
 it and the same rule applies.
 
-The hooks that protect `.claude/settings.json`, `.claude/hooks/` and `check:*` scripts refuse
+The hooks that protect `{{settingsFile}}`, `{{hooksDir}}/` and `check:*` scripts refuse
 edits from the agent by design. Ask the engineer to copy those particular files from the scratch
 folder, or to run the two commands above themselves. Then run `npm run check`.
 

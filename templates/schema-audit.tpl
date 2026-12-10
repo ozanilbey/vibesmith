@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.audit=log. See DECISIONS.md.
+// Created by {{generator}} for decision ad.audit=log. See DECISIONS.md.
 // Append-only record of who changed what. Rows are never updated or deleted, and actor_id is not
 // a foreign key on purpose: the log must outlive the user. Written only through lib/audit.ts.
 import { table, text, json, timestampNow, id, index } from "@/db/dialect";

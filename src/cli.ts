@@ -15,7 +15,7 @@ import YAML from "yaml";
 
 // Engine and adapters
 import { AGENT_NAMES, agentByName, offlineAdapter, type AgentAdapter, type ModelAdapter, type SelectResult } from "./adapters/index.js";
-import { GENERATOR, renderDecisionsMd, type RunMeta } from "./aggregate.js";
+import { renderDecisionsMd, type RunMeta } from "./aggregate.js";
 import { buildPlan, type Plan } from "./apply.js";
 import { BankError, gatedDomains, loadBank, recommendedValue } from "./bank.js";
 import { materialize } from "./materialize.js";
@@ -43,9 +43,19 @@ const { values: flags, positionals } = parseArgs({
   },
 });
 
+// The agent: every agent-specific decision from here on goes through this adapter.
+let agent: AgentAdapter;
+try {
+  agent = agentByName(String(flags.agent));
+} catch (e) {
+  p.cancel(e instanceof Error ? e.message : String(e));
+  process.exit(1);
+}
+const words = agent.context.words;
+
 // Help
 if (flags.help) {
-  console.log(`${GENERATOR} <name> ["idea"]
+  console.log(`${words.generator} <name> ["idea"]
 
   --depth quick|standard|thorough   how many questions (default: asked)
   --yes                             accept every recommended answer, no prompts
@@ -60,8 +70,8 @@ if (flags.help) {
   --agent ${AGENT_NAMES.join("|").padEnd(25)} the coding agent the project is for (default: claude)
   --dir <path>                      parent directory (default: cwd)
 
-Model: Claude Code (\`claude -p\`, your existing login) when installed, otherwise offline with
-generic wording. Set CLAUDE_BIN to point at another binary. The model never decides anything.
+Model: ${words.agent} itself, headless with your existing login, when installed; otherwise offline
+with generic wording. The model never decides anything.
 `);
   process.exit(0);
 }
@@ -70,20 +80,11 @@ const DOMAIN_ALIASES: Record<string, string> = { pm: "product-management", ad: "
 
 // The run
 async function main() {
-  p.intro(pc.bgCyan(pc.black(` ${GENERATOR} `)) + pc.dim("  the model asks, rules decide, hooks enforce"));
-
-  // The agent: every agent-specific decision from here on goes through this adapter.
-  let agent: AgentAdapter;
-  try {
-    agent = agentByName(String(flags.agent));
-  } catch (e) {
-    p.cancel(e instanceof Error ? e.message : String(e));
-    process.exit(1);
-  }
+  p.intro(pc.bgCyan(pc.black(` ${words.generator} `)) + pc.dim("  the model asks, rules decide, hooks enforce"));
 
   let bank: Bank;
   try {
-    bank = await loadBank();
+    bank = await loadBank({ words });
   } catch (e) {
     p.cancel(e instanceof BankError ? e.message : String(e));
     process.exit(1);
@@ -287,8 +288,8 @@ async function main() {
   // 11. Build prompt
   s.start("Writing BUILD_PROMPT.md");
   const decisionsMd = renderDecisionsMd(bank, run, plan, meta, agent.context);
-  const rulesMd = agent.context.files(plan, "").get(agent.context.rulesFile) ?? "";
-  const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd, agent.context.rulesFile) : null;
+  const rulesMd = agent.context.files(plan, "").get(words.rulesFile) ?? "";
+  const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd, words.rulesFile) : null;
   const body = fromModel ? fixedBuildPromptHeader(name, agent.context) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, decisionSummary(bank, run), agent.context);
   await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
   // Say where the prompt came from, judged by the result and not by whether a model was attached.
@@ -418,10 +419,20 @@ async function pickModel(agent: AgentAdapter, forceOffline: boolean): Promise<Mo
   return (await agent.available()) ? agent.model() : offlineAdapter;
 }
 
-/** ~/.config/create-claude-app/defaults.yaml may override `default` and `recommended` per question. */
+/** ~/.config/vibesmith/defaults.yaml (or the generator's own folder) may override `default` and `recommended` per question. */
 async function applyPersonalDefaults(bank: Bank) {
+  const candidates = [join(homedir(), ".config/vibesmith/defaults.yaml"), join(homedir(), `.config/${words.generator}/defaults.yaml`)];
+  let text: string | null = null;
+  for (const file of candidates) {
+    try {
+      text = await readFile(file, "utf8");
+      break;
+    } catch {
+      /* next */
+    }
+  }
+  if (text === null) return;
   try {
-    const text = await readFile(join(homedir(), `.config/${GENERATOR}/defaults.yaml`), "utf8");
     const data = YAML.parse(text) as Record<string, { default?: string; recommended?: string }>;
     let n = 0;
     for (const [id, o] of Object.entries(data ?? {})) {
@@ -436,9 +447,9 @@ async function applyPersonalDefaults(bank: Bank) {
         n++;
       }
     }
-    if (n) p.log.info(pc.dim(`Applied ${n} personal defaults from ~/.config/${GENERATOR}/defaults.yaml`));
+    if (n) p.log.info(pc.dim(`Applied ${n} personal defaults from ~/.config/vibesmith/defaults.yaml`));
   } catch {
-    /* no file */
+    /* unreadable file: ignored, the bank's own defaults stand */
   }
 }
 

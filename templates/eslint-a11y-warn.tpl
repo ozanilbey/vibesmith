@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.accessibility=best-effort. See DECISIONS.md.
+// Created by {{generator}} for decision ds.accessibility=best-effort. See DECISIONS.md.
 // eslint-plugin-jsx-a11y recommended rules as warnings, for every JSX file. Fix warnings when
 // touching a file; do not suppress them. Merged into eslint.config.mjs automatically.
 import nextVitals from "eslint-config-next/core-web-vitals";

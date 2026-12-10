@@ -50,10 +50,27 @@ export interface EnforcementAdapter {
   settingsMerges(hooks: PlannedHook[], denies: string[]): Map<string, Record<string, unknown>>;
 }
 
+// Words: the names the bank and the templates leave as {{placeholders}} and the adapter fills
+export interface AgentWords {
+  /** The agent as a person names it: "Claude Code". */
+  agent: string;
+  /** The command that generated the project: "create-claude-app". */
+  generator: string;
+  /** The npm package that command comes from: "@vibesmith/claude". */
+  package: string;
+  /** The context file the agent loads on every session and the build prompt names first. Must be a key of files(). */
+  rulesFile: string;
+  /** Where skills (SKILL.md folders) live, relative to the project root. */
+  skillsDir: string;
+  /** The file that carries hooks and denials; the hooks protect it. */
+  settingsFile: string;
+  /** Where hook scripts live, relative to the project root. */
+  hooksDir: string;
+}
+
 // Context: which files carry the rules and how the agent is told to change a decision
 export interface ContextWriter {
-  /** The context file the build prompt tells the agent to read first. Must be a key of files(). */
-  readonly rulesFile: string;
+  readonly words: AgentWords;
   /** Entries for .prettierignore that belong to the agent's own files. */
   readonly ignore: string[];
   /** How a decision is changed, as a phrase that completes "Change a decision with ...". */

@@ -1,4 +1,4 @@
-// Created by create-claude-app (base scaffold). See DECISIONS.md.
+// Created by {{generator}} (base scaffold). See DECISIONS.md.
 // Decisions that need Next.js options merge them into config/next.json; it is spread last so the
 // two never drift. Add options there, not here.
 import type { NextConfig } from "next";

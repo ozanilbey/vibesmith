@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.storybook=storybook. See DECISIONS.md.
+// Created by {{generator}} for decision ds.storybook=storybook. See DECISIONS.md.
 // One story per button variant and size, CSF3. Add a story when adding a variant.
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Button } from "./button";

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.analytics=posthog. See DECISIONS.md.
+// Created by {{generator}} for decision pm.analytics=posthog. See DECISIONS.md.
 // Every analytics event and its properties, declared once. Properties are ids and enums only:
 // no email, no names, no free text, no content. Adding an event here is the only way to send one.
 /** Signup / sign-in mechanisms. Extend the union, never pass a raw string. */

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.database=sqlite. See DECISIONS.md.
+// Created by {{generator}} for decision pe.database=sqlite. See DECISIONS.md.
 // drizzle-kit runs outside Next (no lib/env.ts at that point), so this is the one place that
 // may read DATABASE_URL from process.env directly. The file: prefix is stripped for drizzle-kit.
 import { defineConfig } from "drizzle-kit";

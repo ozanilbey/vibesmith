@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.components=shadcn. See DECISIONS.md.
+// Created by {{generator}} for decision ds.components=shadcn. See DECISIONS.md.
 // The shadcn/ui button, owned in the repo. Colours are semantic tokens only (bg-primary,
 // text-destructive-foreground); the tokens check fails on raw values. Add variants here, never
 // restyle a button inline. Further primitives: `npx shadcn@latest add <name>`.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.trial=time-trial. See DECISIONS.md.
+// Created by {{generator}} for decision pm.trial=time-trial. See DECISIONS.md.
 // Daily job: subscriptions whose trial has ended without turning into a paid subscription are
 // moved to the default plan. Stripe handles trials it knows about; this covers trials granted
 // locally and acts as the safety net. Schedule it with `authorization: Bearer $CRON_SECRET`.

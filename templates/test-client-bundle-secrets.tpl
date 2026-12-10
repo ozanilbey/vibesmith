@@ -1,4 +1,4 @@
-// Created by create-claude-app (security). See DECISIONS.md.
+// Created by {{generator}} (security). See DECISIONS.md.
 // Fails when a secret could reach the client bundle: a NEXT_PUBLIC_ variable whose name looks
 // secret, or a "use client" file reading a server-only variable from process.env.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";

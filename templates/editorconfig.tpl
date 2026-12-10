@@ -1,4 +1,4 @@
-# Created by create-claude-app (base scaffold). See DECISIONS.md.
+# Created by {{generator}} (base scaffold). See DECISIONS.md.
 root = true
 
 [*]

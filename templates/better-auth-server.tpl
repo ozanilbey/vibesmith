@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.auth=email-password. See DECISIONS.md.
+// Created by {{generator}} for decision pe.auth=email-password. See DECISIONS.md.
 // Server-side Better Auth instance. Read the current user with getSession() in server code;
 // never trust a user id sent by the client. Tables live in db/schema/auth.ts.
 import { betterAuth } from "better-auth";

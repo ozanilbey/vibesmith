@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.theming=system. See DECISIONS.md.
+// Created by {{generator}} for decision ds.theming=system. See DECISIONS.md.
 // Wraps next-themes: the `dark` class on <html> follows the system preference until the person
 // picks one. Render it inside <body> in app/layout.tsx and add suppressHydrationWarning to <html>.
 "use client";

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.impersonation=audited. See DECISIONS.md.
+// Created by {{generator}} for decision ad.impersonation=audited. See DECISIONS.md.
 // "View as user" for support. Time-boxed (30 minutes, not extendable), signed with the auth
 // secret, audited on start and end, and refused for billing and credential actions. The pure
 // parts (encode/decode/assert) take their inputs as parameters so they test without a server;

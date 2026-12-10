@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.realtime=sse. See DECISIONS.md.
+// Created by {{generator}} for decision pe.realtime=sse. See DECISIONS.md.
 // Two halves of one channel. Server: publish(event) after a mutation. Browser: subscribe(onEvent)
 // opens an EventSource to /api/events and returns an unsubscribe function. Do not add a
 // WebSocket server; this route is the realtime path by decision.

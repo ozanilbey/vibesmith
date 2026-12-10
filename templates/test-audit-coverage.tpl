@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.audit=log. See DECISIONS.md.
+// Created by {{generator}} for decision ad.audit=log. See DECISIONS.md.
 // Every server action file under app/ (a file containing "use server" with exported async
 // functions) must call audit(). A fresh scaffold has no server actions, so this passes trivially;
 // it starts biting with the first action you write. Pure file walk, no database.

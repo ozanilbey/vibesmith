@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 as Ajv } from "ajv/dist/2020.js";
 import YAML from "yaml";
+import type { AgentWords } from "./adapters/types.js";
 import type { Bank, Domain, Question } from "./types.js";
 
 // Where the package lives
@@ -16,8 +17,15 @@ export const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Loading and validating
 export class BankError extends Error {}
 
+export interface LoadOptions {
+  dir?: string;
+  /** The agent's words; every {{placeholder}} in the bank is filled with them. Without words the bank is raw. */
+  words?: AgentWords;
+}
+
 /** Every domain file in order, schema-valid and cross-checked; throws BankError listing every problem. */
-export async function loadBank(dir = join(packageRoot, "questions")): Promise<Bank> {
+export async function loadBank(options: LoadOptions = {}): Promise<Bank> {
+  const dir = options.dir ?? join(packageRoot, "questions");
   const schema = JSON.parse(await readFile(join(packageRoot, "schema/domain.schema.json"), "utf8"));
   const ajv = new Ajv({ allErrors: true, strict: true });
   const validate = ajv.compile(schema);
@@ -29,7 +37,8 @@ export async function loadBank(dir = join(packageRoot, "questions")): Promise<Ba
   const domains: Domain[] = [];
   const problems: string[] = [];
   for (const file of files) {
-    const data = YAML.parse(await readFile(join(dir, file), "utf8")) as Domain;
+    const text = await readFile(join(dir, file), "utf8");
+    const data = YAML.parse(options.words ? fillWords(text, options.words) : text) as Domain;
     if (!validate(data)) {
       for (const e of validate.errors ?? []) problems.push(`${file}: ${e.instancePath || "/"} ${e.message}`);
       continue;
@@ -69,6 +78,12 @@ export async function loadBank(dir = join(packageRoot, "questions")): Promise<Ba
   }
   if (problems.length) throw new BankError(`The question bank is invalid:\n${problems.join("\n")}`);
   return { domains, questions };
+}
+
+// Words
+/** Every {{placeholder}} the words know, replaced; unknown braces are left alone. */
+export function fillWords(text: string, words: AgentWords): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in words ? words[k as keyof AgentWords] : m));
 }
 
 // Lookups

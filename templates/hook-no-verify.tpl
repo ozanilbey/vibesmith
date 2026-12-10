@@ -1,5 +1,5 @@
 #!/bin/sh
-# Created by create-claude-app for decision do.precommit=husky. Claude Code PreToolUse hook for Bash.
+# Created by {{generator}} for decision do.precommit=husky. {{agent}} PreToolUse hook for Bash.
 # Blocks (exit 2, reason on stderr) any git commit, push or merge that bypasses hooks with
 # --no-verify or -n, and HUSKY=0 / core.hooksPath overrides.
 # Why: DECISIONS.md (do.precommit) says fast checks run before every commit. A check that is

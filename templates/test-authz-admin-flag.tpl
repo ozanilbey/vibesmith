@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=admin-flag. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=admin-flag. See DECISIONS.md.
 // Tests the static permission table through can(). Pure: no database, no server. Add a case here
 // for every new action before it gets a UI.
 import { describe, expect, it } from "vitest";

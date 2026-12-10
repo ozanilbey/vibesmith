@@ -1,6 +1,6 @@
-// Created by create-claude-app for decision pe.database=postgres. See DECISIONS.md.
+// Created by {{generator}} for decision pe.database=postgres. See DECISIONS.md.
 // The single Drizzle client. Import { db } from "@/db" in server code only. All access goes
-// through query builders; string-built SQL is forbidden (CLAUDE.md).
+// through query builders; string-built SQL is forbidden ({{rulesFile}}).
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { env } from "@/lib/env";

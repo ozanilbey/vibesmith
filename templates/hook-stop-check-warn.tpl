@@ -1,8 +1,8 @@
 #!/bin/sh
-# Created by create-claude-app for decision do.stop-check=warn. Claude Code Stop hook.
+# Created by {{generator}} for decision do.stop-check=warn. {{agent}} Stop hook.
 # Runs the fast checks (`npm run check:fast`: everything in `npm run check` that needs no browser,
-# container runtime or network) when Claude Code wants to end its turn. If they fail, exits 1 with
-# the failing output on stderr: Claude Code shows it in the transcript as a warning and the turn ends.
+# container runtime or network) when {{agent}} wants to end its turn. If they fail, exits 1 with
+# the failing output on stderr: {{agent}} shows it as a warning and the turn ends.
 # The slow checks run in `npm run check` and in CI; "done" still means all of them pass.
 # Skipped when node_modules is missing (nothing installed yet).
 # Why: DECISIONS.md (do.stop-check). You chose to see the failure rather than block on it.

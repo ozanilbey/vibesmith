@@ -119,7 +119,7 @@ the target path. 156 templates.
 | `shadcn-components-json` | `components.json` | ds.components=shadcn |
 | `shared-scope` | `lib/tenant.ts` | pe.tenancy=shared |
 | `sitemap` | `app/sitemap.ts` | pe.rendering=ssr |
-| `skill-revisit-decision` | `.claude/skills/revisit-decision/SKILL.md` | base (base files) |
+| `skill-revisit-decision` | `{{skillsDir}}/revisit-decision/SKILL.md` | base (base files) |
 | `soft-delete` | `lib/soft-delete.ts` | ad.deletion=soft |
 | `sse-client` | `lib/events.ts` | pe.realtime=sse |
 | `sse-route` | `app/api/events/route.ts` | pe.realtime=sse |

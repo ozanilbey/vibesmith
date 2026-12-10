@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.theming. See DECISIONS.md.
+// Created by {{generator}} for decision ds.theming. See DECISIONS.md.
 // Fails when a component uses a raw colour instead of a semantic token: hex, rgb()/hsl(), or a
 // Tailwind palette class such as bg-red-500. Scans app/**/*.tsx and components/**/*.tsx; the
 // token files app/globals.css and app/tokens.css are where raw values belong and are skipped.

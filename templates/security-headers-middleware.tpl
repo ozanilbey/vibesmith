@@ -1,4 +1,4 @@
-// Created by create-claude-app (security). See DECISIONS.md.
+// Created by {{generator}} (security). See DECISIONS.md.
 // Security headers for every response and a small rate limiter for the auth endpoints. Do not
 // loosen a header to make a feature work; record the reason in DECISIONS.md first.
 // Next 16 also accepts this file as proxy.ts; the behaviour is identical.

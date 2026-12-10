@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.exports=csv. See DECISIONS.md.
+// Created by {{generator}} for decision ad.exports=csv. See DECISIONS.md.
 // Pure tests: CSV escaping and the scope guard that refuses an export query without a tenant or
 // owner predicate. Nothing here needs a database; the query is a stub with toSQL().
 import { describe, expect, it } from "vitest";

@@ -8,12 +8,13 @@ import { describe, expect, it } from "vitest";
 import { renderDecisionsMd } from "../src/aggregate.js";
 import { buildPlan } from "../src/apply.js";
 import { loadBank } from "../src/bank.js";
+import { claudeCodeAgent } from "../src/adapters/claude-code/index.js";
 import { AGENT_NAMES, agentByName } from "../src/adapters/index.js";
 import { noAgent } from "../src/adapters/none.js";
 import { ALL_CAPABILITIES, NO_CAPABILITIES, type Capabilities } from "../src/adapters/types.js";
 import { createRun, finalize } from "../src/resolve.js";
 
-const bank = await loadBank();
+const bank = await loadBank({ words: claudeCodeAgent.context.words });
 const meta = { name: "demo", idea: "a marketplace for fine-tuned models", depth: "standard", model: "offline", createdAt: "2026-12-09" };
 
 describe("the registry behind --agent", () => {
@@ -98,6 +99,6 @@ describe("the core knows no agent", () => {
   it("the null adapter's context writer names its own rules file and no other", () => {
     const files = noAgent.context.files(buildPlan(bank, run, NO_CAPABILITIES), "");
     expect([...files.keys()]).toEqual(["AGENTS.md"]);
-    expect(noAgent.context.rulesFile).toBe("AGENTS.md");
+    expect(noAgent.context.words.rulesFile).toBe("AGENTS.md");
   });
 });

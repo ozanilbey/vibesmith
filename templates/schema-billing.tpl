@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing (seat or flat). See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing (seat or flat). See DECISIONS.md.
 // One row per Stripe subscription, kept in sync by app/api/webhooks/stripe/route.ts. Exactly one
 // of organisationId / userId is set, depending on the tenancy decision. drizzle-kit picks this file
 // up from db/schema/*.ts; re-export it from db/schema/index.ts only if you want db.query access.

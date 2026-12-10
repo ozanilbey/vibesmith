@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.moderation=queue. See DECISIONS.md.
+// Created by {{generator}} for decision ad.moderation=queue. See DECISIONS.md.
 // Reports against user-generated content and bans. Convention: every moderated entity table has a
 // `hidden` boolean column (default false) and public reads filter it with visibleOnly() from
 // lib/moderation.ts. Ids refer to Better Auth user.id; no foreign keys so the record outlives them.

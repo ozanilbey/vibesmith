@@ -7,7 +7,8 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { renderTemplate } from "../src/templates.js";
+import { claudeWords } from "../src/adapters/claude-code/index.js";
+import { renderTemplate, templateVars } from "../src/templates.js";
 
 let dir: string;
 const hooks = ["hook-no-client-in-public", "hook-protect-secrets", "hook-safe-shell", "hook-no-verify", "hook-no-edit-migrations", "hook-protect-gates"];
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await writeFile(join(dir, "package.json"), JSON.stringify({ name: "x", scripts: { dev: "next dev", "check:ssr": "node scripts/check-ssr.mjs", check: "npm run check:ssr" } }, null, 2));
   for (const h of hooks) {
     const path = join(dir, `.claude/hooks/${h}.sh`);
-    await writeFile(path, await renderTemplate(h, { name: "x", idea: "y" }));
+    await writeFile(path, await renderTemplate(h, templateVars({ name: "x", idea: "y" }, claudeWords)));
     await chmod(path, 0o755);
   }
 });
@@ -135,7 +136,7 @@ describe("hook-stop-check and hook-stop-check-warn run the fast checks (F8)", ()
     await mkdir(join(stopDir, "node_modules"), { recursive: true });
     for (const h of stopHooks) {
       const path = join(stopDir, `.claude/hooks/${h}.sh`);
-      await writeFile(path, await renderTemplate(h, { name: "x", idea: "y" }));
+      await writeFile(path, await renderTemplate(h, templateVars({ name: "x", idea: "y" }, claudeWords)));
       await chmod(path, 0o755);
     }
   });

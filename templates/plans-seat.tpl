@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=seat. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=seat. See DECISIONS.md.
 // The single source of plan limits. The Stripe subscription quantity equals the number of
 // active members, so `members` is the limit that matters most; it is enforced by the invite
 // action through lib/billing/entitlements.ts, never by the UI.

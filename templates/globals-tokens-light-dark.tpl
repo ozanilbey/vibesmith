@@ -1,4 +1,4 @@
-/* Created by create-claude-app for decision ds.theming=system. See DECISIONS.md. */
+/* Created by {{generator}} for decision ds.theming=system. See DECISIONS.md. */
 /* Semantic colour tokens for light and dark. Components use the Tailwind names mapped below
    (bg-background, text-muted-foreground, border-border); never a raw colour. Dark is the .dark
    class on <html>, toggled by components/theme-provider.tsx (next-themes). */

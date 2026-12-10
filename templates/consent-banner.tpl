@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.privacy=gdpr. See DECISIONS.md.
+// Created by {{generator}} for decision pm.privacy=gdpr. See DECISIONS.md.
 // Consent before non-essential scripts. Stores `consent=granted|denied` in a cookie for a year;
 // nothing optional (analytics, embeds) may load until hasConsent() is true. Render it once in
 // the root layout. Server code reads the same cookie with cookies().get(CONSENT_COOKIE).

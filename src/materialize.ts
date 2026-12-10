@@ -5,9 +5,9 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { AgentAdapter } from "./adapters/types.js";
-import { GENERATOR, renderCheckScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
+import { renderCheckScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
 import { deepMerge, type Plan } from "./apply.js";
-import { missingTemplates, renderTemplate, type TemplateVars } from "./templates.js";
+import { missingTemplates, renderTemplate, templateVars } from "./templates.js";
 import type { Bank, RunState } from "./types.js";
 
 // Writing the plan
@@ -17,7 +17,7 @@ export interface MaterializeResult {
 }
 
 export async function materialize(dir: string, bank: Bank, run: RunState, plan: Plan, meta: RunMeta, agent: AgentAdapter): Promise<MaterializeResult> {
-  const vars: TemplateVars = { name: meta.name, idea: meta.idea };
+  const vars = templateVars(meta, agent.context.words);
   const written: string[] = [];
   const write = async (rel: string, content: string, executable = false) => {
     const abs = join(dir, rel);
@@ -87,12 +87,12 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
     /* none */
   }
   for (const [path, content] of agent.context.files(plan, scaffoldAgents)) await write(path, content);
-  await write("DECISIONS.md", renderDecisionsMd(bank, run, plan, meta, agent.context) + renderMissingSection(missing));
+  await write("DECISIONS.md", renderDecisionsMd(bank, run, plan, meta, agent.context) + renderMissingSection(missing, agent.context.words.generator));
   await write("decisions.json", renderDecisionsJson(bank, run, meta));
   await write(".env.example", renderEnvExample(plan));
-  await write("lib/env.ts", renderEnvTs(plan));
+  await write("lib/env.ts", renderEnvTs(plan, agent.context.words.generator));
   if (plan.files.has(".github/workflows/ci.yml") || run.decisions.get("do.ci")?.value === "github-actions") {
-    await write(".github/workflows/ci.yml", renderCiWorkflow(plan, { postgres: run.decisions.get("pe.database")?.value === "postgres" }));
+    await write(".github/workflows/ci.yml", renderCiWorkflow(plan, { postgres: run.decisions.get("pe.database")?.value === "postgres", generator: agent.context.words.generator }));
   }
   if (run.decisions.get("do.precommit")?.value === "husky") await write(".lintstagedrc.json", renderLintStaged(plan));
 
@@ -112,9 +112,9 @@ const PINNED: Record<string, string> = {
 };
 
 // DECISIONS.md tail sections
-function renderMissingSection(missing: Set<string>): string {
+function renderMissingSection(missing: Set<string>, generator: string): string {
   if (!missing.size) return "";
-  return ["## Not yet generated", "", `These templates are not part of this version of ${GENERATOR} yet. The decisions above still hold; create the files by hand or wait for an update.`, "", ...[...missing].sort().map((m) => `- \`${m}\``), ""].join("\n");
+  return ["## Not yet generated", "", `These templates are not part of this version of ${generator} yet. The decisions above still hold; create the files by hand or wait for an update.`, "", ...[...missing].sort().map((m) => `- \`${m}\``), ""].join("\n");
 }
 
 function sortKeys<T extends Record<string, unknown>>(o: T): T {

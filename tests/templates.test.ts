@@ -8,9 +8,10 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { fillPlaceholders, renderTemplate, templatesDir } from "../src/templates.js";
+import { claudeWords } from "../src/adapters/claude-code/index.js";
+import { fillPlaceholders, renderTemplate, templateVars, templatesDir } from "../src/templates.js";
 
-const bank = await loadBank();
+const bank = await loadBank({ words: claudeWords });
 const read = (key: string) => readFile(join(templatesDir, `${key}.tpl`), "utf8");
 
 describe("soft delete is dialect-free", () => {
@@ -91,9 +92,9 @@ describe("schema files stay importable without a database", () => {
 
 describe("the idea text is escaped where it lands in JSX (F17)", () => {
   it("{{idea_jsx}} escapes quotes, braces and angle brackets", () => {
-    const out = fillPlaceholders("<p>{{idea_jsx}}</p>", { name: "x", idea: `a company's "tool" for <b> & {c}` });
+    const out = fillPlaceholders("<p>{{idea_jsx}}</p>", templateVars({ name: "x", idea: `a company's "tool" for <b> & {c}` }, claudeWords));
     expect(out).toBe("<p>a company&apos;s &quot;tool&quot; for &lt;b&gt; &amp; &#123;c&#125;</p>");
-    expect(fillPlaceholders("{{name}} {{idea}}", { name: "n", idea: "it's" })).toBe("n it's");
+    expect(fillPlaceholders("{{name}} {{idea}}", templateVars({ name: "n", idea: "it's" }, claudeWords))).toBe("n it's");
   });
 
   it("templates that put the idea in JSX text use {{idea_jsx}}", async () => {
@@ -154,7 +155,7 @@ describe("the CI coverage check follows nested npm run scripts (F8)", () => {
     await mkdir(join(dir, "scripts"), { recursive: true });
     await writeFile(join(dir, ".github/workflows/ci.yml"), "steps:\n  - run: npm run check\n");
     await writeFile(join(dir, "package.json"), JSON.stringify({ name: "x", scripts }));
-    await writeFile(join(dir, "scripts/check-ci-covers-checks.mjs"), await renderTemplate("check-ci-covers-checks", { name: "x", idea: "y" }));
+    await writeFile(join(dir, "scripts/check-ci-covers-checks.mjs"), await renderTemplate("check-ci-covers-checks", templateVars({ name: "x", idea: "y" }, claudeWords)));
     const r = spawnSync(process.execPath, ["scripts/check-ci-covers-checks.mjs"], { cwd: dir, encoding: "utf8" });
     await rm(dir, { recursive: true, force: true });
     return { code: r.status ?? -1, stderr: r.stderr };
@@ -204,7 +205,7 @@ describe("the a11y lint fragments keep jsx-a11y's own judgement about which rule
     await writeFile(join(dir, "node_modules/eslint-config-next/package.json"), JSON.stringify({ name: "eslint-config-next", type: "module", exports: { "./core-web-vitals": "./core-web-vitals.js" } }));
     await writeFile(join(dir, "node_modules/eslint-config-next/core-web-vitals.js"), nextVitals);
     await writeFile(join(dir, "package.json"), JSON.stringify({ type: "module" }));
-    const source = await renderTemplate(template, { name: "x", idea: "x" });
+    const source = await renderTemplate(template, templateVars({ name: "x", idea: "x" }, claudeWords));
     expect(source).not.toContain('from "eslint-plugin-jsx-a11y"');
     await writeFile(join(dir, "a11y.mjs"), source);
     const mod = (await import(join(dir, "a11y.mjs"))) as { default: { rules: Record<string, unknown> }[] };

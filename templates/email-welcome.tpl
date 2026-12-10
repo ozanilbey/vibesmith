@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.email=resend. See DECISIONS.md.
+// Created by {{generator}} for decision pm.email=resend. See DECISIONS.md.
 // The welcome email for {{name}} ({{idea}}), as a React component. Send it with
 // send({ react: <WelcomeEmail /> }) from lib/email.ts, which renders it with @react-email/render.
 // Plain elements with inline styles on purpose: email clients ignore stylesheets, and the

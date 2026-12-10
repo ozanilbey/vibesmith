@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.signup=waitlist. See DECISIONS.md.
+// Created by {{generator}} for decision pm.signup=waitlist. See DECISIONS.md.
 // People who asked for access. Approval from the admin UI issues an invite (lib/invites.ts) and
 // stamps invitedAt; the row stays so the same email is not invited twice. This table holds
 // personal data: list it in lib/account-deletion.ts.

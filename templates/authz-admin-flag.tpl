@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=admin-flag. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=admin-flag. See DECISIONS.md.
 // The single authorization entry point. Every mutation calls authorize() first. Two roles for
 // now; upgrading to more is a change to this file and db/schema/roles.ts, not to the callers.
 // The database is imported lazily so pure tests can import can() without a connection.

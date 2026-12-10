@@ -1,4 +1,4 @@
-// Created by create-claude-app (base scaffold). See DECISIONS.md.
+// Created by {{generator}} (base scaffold). See DECISIONS.md.
 // Replaces create-next-app's starter page, which uses raw palette colours that the tokens check
 // forbids. Colours here come from semantic tokens only. Replace this page with the product.
 export default function Home() {
@@ -7,7 +7,7 @@ export default function Home() {
       <h1 className="text-3xl font-semibold tracking-tight">{{name}}</h1>
       <p className="max-w-prose text-center text-muted-foreground">{{idea_jsx}}</p>
       <p className="text-sm text-muted-foreground">
-        Decisions are in <code>DECISIONS.md</code>; rules in <code>CLAUDE.md</code>; gates in{" "}
+        Decisions are in <code>DECISIONS.md</code>; rules in <code>{{rulesFile}}</code>; gates in{" "}
         <code>npm run check</code>.
       </p>
     </main>

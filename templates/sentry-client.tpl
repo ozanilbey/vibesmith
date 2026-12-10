@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision do.observability=sentry. See DECISIONS.md.
+// Created by {{generator}} for decision do.observability=sentry. See DECISIONS.md.
 // Browser-side Sentry. Loaded by the Sentry Next.js SDK, outside the app, so it reads process.env
 // directly: the DSN must be public (NEXT_PUBLIC_) to reach the browser at all. Declare
 // NEXT_PUBLIC_SENTRY_DSN in lib/env.ts when you set it so .env.example stays complete.

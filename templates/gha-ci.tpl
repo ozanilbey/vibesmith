@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.ci=github-actions. See DECISIONS.md.
+# Created by {{generator}} for decision do.ci=github-actions. See DECISIONS.md.
 # Runs every check:* script on push and pull request. The engine regenerates this file from the
 # plan; do not add skip conditions here. If a check is wrong, fix the check.
 name: check

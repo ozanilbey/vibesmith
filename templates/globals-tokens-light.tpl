@@ -1,4 +1,4 @@
-/* Created by create-claude-app for decision ds.theming=light. See DECISIONS.md. */
+/* Created by {{generator}} for decision ds.theming=light. See DECISIONS.md. */
 /* Semantic colour tokens, one scheme. Components use the Tailwind names mapped below
    (bg-background, text-muted-foreground, border-border); never a raw colour. Dark mode later is a
    .dark block with the same variables. The dark variant is declared so dark: utilities never fire

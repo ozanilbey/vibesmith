@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.admin-ui=builtin. See DECISIONS.md.
+// Created by {{generator}} for decision ad.admin-ui=builtin. See DECISIONS.md.
 // An anonymous visit to /admin must be redirected by the (admin) layout. Needs a running server,
 // so it skips unless E2E=1; check:admin therefore passes on a fresh scaffold and becomes real with
 // `npm run dev` and `E2E=1 npx playwright test tests/admin`.

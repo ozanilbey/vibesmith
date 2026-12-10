@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.api=rest-openapi. See DECISIONS.md.
 // API keys are a first-class credential: shown once, stored hashed, sent as a Bearer token.
 // authenticateApiKey() is the only way a /api/v1 handler learns who is calling; the result
 // carries the same tenant scope rules as the UI (lib/tenant.ts).

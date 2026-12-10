@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.flags=db-flags. See DECISIONS.md.
+// Created by {{generator}} for decision pm.flags=db-flags. See DECISIONS.md.
 // isEnabled(flag, context) on the server. The whole table is cached in memory for 30 seconds per
 // process, so a flip from the admin UI reaches every instance within half a minute and a flag
 // read costs nothing on the hot path. Remove a flag within two releases of full rollout.

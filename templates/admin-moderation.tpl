@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.moderation=queue. See DECISIONS.md.
+// Created by {{generator}} for decision ad.moderation=queue. See DECISIONS.md.
 // The moderation queue: open reports, oldest first. Resolving, hiding and banning are server
 // actions that call authorize(), the helpers in lib/moderation.ts and audit(); add them beside
 // this page. Gated by app/(admin)/layout.tsx.

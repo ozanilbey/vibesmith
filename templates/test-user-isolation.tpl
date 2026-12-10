@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.tenancy=single. See DECISIONS.md.
+// Created by {{generator}} for decision pe.tenancy=single. See DECISIONS.md.
 // Proves the owner scope reaches the SQL. No database: the query is built with Drizzle's
 // standalone QueryBuilder (from db/dialect.ts, so it matches the chosen database) and inspected
 // with toSQL(); the placeholder is $1 on Postgres and ? on SQLite. Add a case here for every new domain table.

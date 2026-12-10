@@ -14,7 +14,7 @@ import { noAgent } from "../src/adapters/none.js";
 import { materialize } from "../src/materialize.js";
 import { answer, createRun, finalize, selectAll } from "../src/resolve.js";
 
-const bank = await loadBank();
+const bank = await loadBank({ words: claudeCodeAgent.context.words });
 const meta = { name: "demo", idea: "a marketplace for fine-tuned models", depth: "standard", model: "offline", createdAt: "2026-11-09" };
 
 describe("buildPlan", () => {

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.api=rest-openapi. See DECISIONS.md.
 // `npm run api:docs`: regenerates public/openapi.json from the registry in app/api/v1/openapi.ts.
 // A .mjs file cannot import TypeScript, so this hands over to tsx, which honours the @/ alias.
 // The output is then formatted with prettier so check:format and check:openapi agree.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=roles. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=roles. See DECISIONS.md.
 // The single authorization entry point. Every mutation calls authorize() first. The role comes
 // from user.role when the caller has it (the membership role of the active organisation, with
 // teams) and from user_roles otherwise. The database is imported lazily so pure tests can import

@@ -16,11 +16,12 @@ dependencies:
   - packages: [vitest, "@vitest/coverage-v8", prettier, typescript, tsx]
     dev: true
 
-# CLAUDE.md, AGENTS.md, DECISIONS.md, decisions.json, .env.example, lib/env.ts and
-# .claude/settings.json are rendered by the engine from the plan, not from templates.
+# The rules file, AGENTS.md, DECISIONS.md, decisions.json, .env.example, lib/env.ts and the agent's
+# settings file are rendered by the engine from the plan, not from templates. {{placeholders}} are
+# the agent's words (docs/schema.md): the adapter fills them when the bank is loaded.
 files:
   - type: write_file
-    path: .claude/skills/revisit-decision/SKILL.md
+    path: "{{skillsDir}}/revisit-decision/SKILL.md"
     template: skill-revisit-decision
   - type: write_file
     path: app/page.tsx
@@ -47,7 +48,7 @@ files:
     path: .editorconfig
     template: editorconfig
 
-# The gates protect themselves: no edit to a check:* script, to .claude/settings.json or to a
+# The gates protect themselves: no edit to a check:* script, to the agent's settings file or to a
 # hook script gets through. Change a decision with the revisit-decision skill instead.
 hooks:
   - type: add_hook
@@ -58,9 +59,9 @@ hooks:
 
 denies:
   - type: deny_permission
-    rule: Edit(./.claude/settings.json)
+    rule: "Edit(./{{settingsFile}})"
   - type: deny_permission
-    rule: Edit(./.claude/hooks/**)
+    rule: "Edit(./{{hooksDir}}/**)"
 
 checks:
   - name: types
@@ -77,9 +78,9 @@ checks:
     stage: ci
 
 rules:
-  - Read CLAUDE.md and DECISIONS.md before writing code. To deviate from a recorded decision, use the revisit-decision skill; never work around it.
+  - Read {{rulesFile}} and DECISIONS.md before writing code. To deviate from a recorded decision, use the revisit-decision skill; never work around it.
   - Run `npm run check` before declaring any task done. A failing check is not done.
-  - Never weaken, remove or skip a check:* script, a hook under .claude/hooks or an entry in .claude/settings.json. A hook refuses such edits.
+  - Never weaken, remove or skip a check:* script, a hook under {{hooksDir}} or an entry in {{settingsFile}}. A hook refuses such edits.
   - Do not add a dependency without recording why in DECISIONS.md.
   - Keep files small and single-purpose. A file over 300 lines is a signal to split.
 

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.i18n=multi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.i18n=multi. See DECISIONS.md.
 // next-intl request config: resolves the locale for a request and loads its messages. Wire it in
 // next.config.ts with createNextIntlPlugin("./i18n/request.ts") and add the locale middleware.
 import { hasLocale } from "next-intl";

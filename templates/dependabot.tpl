@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.dependencies=dependabot. See DECISIONS.md.
+# Created by {{generator}} for decision do.dependencies=dependabot. See DECISIONS.md.
 # Weekly grouped updates for npm packages and the actions the workflows use. Security updates
 # are opened by GitHub as soon as an advisory lands, regardless of this schedule.
 version: 2

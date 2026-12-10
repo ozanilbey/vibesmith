@@ -1,16 +1,23 @@
-// Engine: reads templates/<key>.tpl and fills the three placeholders, {{name}}, {{idea}} and
-// {{idea_jsx}} (the idea escaped for JSX text). Nothing cleverer: the bank decides what to write,
-// templates only say how. materialize.ts is the caller.
+// Engine: reads templates/<key>.tpl and fills its placeholders: {{name}}, {{idea}}, {{idea_jsx}} (the
+// idea escaped for JSX text) and the agent's words ({{rulesFile}}, {{settingsFile}}, {{hooksDir}},
+// {{skillsDir}}, {{agent}}, {{generator}}, {{package}}). Nothing cleverer: the bank decides what to
+// write, templates only say how. materialize.ts is the caller.
 
 // Modules
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { AgentWords } from "./adapters/types.js";
 import { packageRoot } from "./bank.js";
 
 // Where templates live
-export interface TemplateVars {
+export type TemplateVars = AgentWords & {
   name: string;
   idea: string;
+};
+
+/** The variables for one run: the project's name and idea plus the agent's words. */
+export function templateVars(meta: { name: string; idea: string }, words: AgentWords): TemplateVars {
+  return { ...words, name: meta.name, idea: meta.idea };
 }
 
 export const templatesDir = join(packageRoot, "templates");
@@ -47,7 +54,7 @@ export function jsxText(text: string): string {
 
 /** The placeholders of a template text replaced; unknown braces are left alone. */
 export function fillPlaceholders(raw: string, vars: TemplateVars): string {
-  return raw.replace(/\{\{(name|idea|idea_jsx)\}\}/g, (_, k: string) => (k === "idea_jsx" ? jsxText(vars.idea) : vars[k as keyof TemplateVars]));
+  return raw.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k === "idea_jsx" ? jsxText(vars.idea) : k in vars ? vars[k as keyof TemplateVars] : m));
 }
 
 /** Which of these keys have no template file. Used before writing anything. */

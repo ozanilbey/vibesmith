@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.admin-ui=builtin. See DECISIONS.md.
+// Created by {{generator}} for decision ad.admin-ui=builtin. See DECISIONS.md.
 // Lists users from the Better Auth user table. Read-only; mutations belong in server actions that
 // call authorize() and audit(). Gated by app/(admin)/layout.tsx.
 import { desc } from "drizzle-orm";

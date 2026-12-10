@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.audit=log. See DECISIONS.md.
+// Created by {{generator}} for decision ad.audit=log. See DECISIONS.md.
 // One line per mutation: await audit(tx, { actorId, action, targetType, targetId, diff }) inside
 // the same transaction as the change, so a row is written if and only if the change committed.
 // Pass null for tx to write outside a transaction (rare; prefer the transaction).

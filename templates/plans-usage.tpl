@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=usage. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=usage. See DECISIONS.md.
 // The single source of plan limits. Usage is metered in `meteredUnit`; every billable action
 // writes a usage_events row through lib/billing/usage.ts and the cap for the unit is enforced
 // through lib/billing/entitlements.ts before the action runs.

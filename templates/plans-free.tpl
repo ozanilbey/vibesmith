@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=free. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=free. See DECISIONS.md.
 // The single source of plan limits. No Stripe yet: adding a paid plan is a new entry here plus
 // the Stripe wiring (pm.pricing=seat|usage|flat), not a refactor. Limits are read only through
 // lib/billing/entitlements.ts.

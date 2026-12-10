@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing. See DECISIONS.md.
 // Proves the server refuses an over-limit action and allows an in-limit one, using plain
 // objects for subscription state. No database, no Stripe. Works with every plans.ts variant
 // because it reads the first finite limit of the default plan instead of naming one.

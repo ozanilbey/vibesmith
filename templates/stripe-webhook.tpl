@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing. See DECISIONS.md.
 // Stripe calls this with subscription lifecycle events. The signature is verified with the raw
 // body, then the subscriptions table is upserted so entitlements read local state, never Stripe.
 // Set the subscription's metadata.organisationId or metadata.userId when creating the Checkout

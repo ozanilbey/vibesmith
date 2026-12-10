@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.admin-ui=builtin. See DECISIONS.md.
+// Created by {{generator}} for decision ad.admin-ui=builtin. See DECISIONS.md.
 // The only gate for app/(admin): refuses anyone without "admin.access" on the server and sends
 // them home. Pages under this layout never do their own gating. Admin routes are noindex.
 import type { Metadata } from "next";

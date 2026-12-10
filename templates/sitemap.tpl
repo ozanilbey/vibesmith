@@ -1,5 +1,5 @@
-// Created by create-claude-app for decision pe.rendering=ssr. See DECISIONS.md.
-// Every public entity page is listed here (rule in CLAUDE.md). Set NEXT_PUBLIC_SITE_URL in
+// Created by {{generator}} for decision pe.rendering=ssr. See DECISIONS.md.
+// Every public entity page is listed here (rule in {{rulesFile}}). Set NEXT_PUBLIC_SITE_URL in
 // production; it falls back to localhost for development.
 import type { MetadataRoute } from "next";
 import { publicEnv } from "@/lib/env";

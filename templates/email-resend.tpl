@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.email=resend. See DECISIONS.md.
+// Created by {{generator}} for decision pm.email=resend. See DECISIONS.md.
 // All outgoing email goes through send() with a template from emails/. Outside production the
 // message is written to stdout as JSON and nothing is sent, so development never emails anyone.
 import { render } from "@react-email/render";

@@ -1,11 +1,11 @@
 #!/bin/sh
-# Created by create-claude-app (base). Claude Code PreToolUse hook for Edit|Write|Bash.
+# Created by {{generator}} (base). {{agent}} PreToolUse hook for Edit|Write|Bash.
 # Blocks (exit 2, reason on stderr) any tool call that would weaken the gates themselves:
 #   - an Edit or Write to package.json that removes or changes a check:* script or the check
 #     script, or an Edit whose replaced text touches one of those lines;
-#   - an Edit or Write to .claude/settings.json or to anything under .claude/hooks/;
+#   - an Edit or Write to {{settingsFile}} or to anything under {{hooksDir}}/;
 #   - a Bash command that rewrites those files (sed -i, tee, redirection, mv, rm, chmod -x).
-# Why: CLAUDE.md says a failing check is not done. A gate that the agent can loosen is not a gate.
+# Why: {{rulesFile}} says a failing check is not done. A gate that the agent can loosen is not a gate.
 # Change a decision with the revisit-decision skill; it regenerates these files on purpose.
 # Input: the tool call JSON on stdin ({ tool_name, tool_input: { file_path, content, old_string,
 # new_string, command } }). Exit 0 lets the call through.
@@ -22,8 +22,10 @@ process.stdin.on("end", () => {
   const file = String(input.file_path || input.path || "").replace(/\\/g, "/");
   const rel = file.startsWith(root + "/") ? file.slice(root.length + 1) : file;
   const command = String(input.command || "");
-  const block = (reason) => { process.stderr.write("hook-protect-gates: " + reason + " (CLAUDE.md, base rules; use the revisit-decision skill to change a decision)\n"); process.exit(2); };
-  const guarded = /^(\.claude\/settings\.json|\.claude\/hooks\/.+)$/;
+  const block = (reason) => { process.stderr.write("hook-protect-gates: " + reason + " ({{rulesFile}}, base rules; use the revisit-decision skill to change a decision)\n"); process.exit(2); };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+  const settingsFile = "{{settingsFile}}", hooksDir = "{{hooksDir}}";
+  const guarded = new RegExp("^(" + esc(settingsFile) + "|" + esc(hooksDir) + "/.+)$");
   if (rel && guarded.test(rel)) block("refusing to edit " + rel + "; hooks and permission denials enforce DECISIONS.md");
   if (rel === "package.json") {
     const checkLine = /"check(:[a-z0-9-]+)?"\s*:/;
@@ -44,9 +46,9 @@ process.stdin.on("end", () => {
     }
   }
   if (command) {
-    const touchesGuarded = /\.claude\/(settings\.json|hooks\b)/.test(command);
-    const writes = /\b(sed\s+-i|tee|mv|rm|cp|chmod|truncate|perl\s+-[a-z]*i|>>?)\b|>>?\s*\S*\.claude\//.test(command);
-    if (touchesGuarded && writes) block("refusing a shell command that rewrites .claude/settings.json or a hook script");
+    const touchesGuarded = new RegExp(esc(settingsFile) + "|" + esc(hooksDir) + "\\b").test(command);
+    const writes = new RegExp("\\b(sed\\s+-i|tee|mv|rm|cp|chmod|truncate|perl\\s+-[a-z]*i|>>?)\\b|>>?\\s*\\S*" + esc(hooksDir.split("/")[0]) + "/").test(command);
+    if (touchesGuarded && writes) block("refusing a shell command that rewrites " + settingsFile + " or a hook script");
     if (/package\.json/.test(command) && /\b(sed\s+-i|perl\s+-[a-z]*i)\b/.test(command)) block("refusing a shell command that rewrites package.json; edit it with the Edit tool so the change can be checked");
     if (/\bnpm\s+pkg\s+(set|delete)\b[^;&|]*\bscripts\.check\b/.test(command)) block("refusing to change a check:* script through npm pkg; use the revisit-decision skill to change a decision");
   }

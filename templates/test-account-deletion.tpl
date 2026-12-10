@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.privacy=gdpr. See DECISIONS.md.
+// Created by {{generator}} for decision pm.privacy=gdpr. See DECISIONS.md.
 // Guards the shape of account deletion without a database: the list of personal-data tables is
 // non-empty and well formed, and deleteAccount exists. Completeness of the list is a review
 // duty; this test makes an empty list, or a vanished helper, a failing check.

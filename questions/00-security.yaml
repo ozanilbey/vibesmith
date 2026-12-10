@@ -38,7 +38,7 @@ hooks:
     script: hook-safe-shell
     blocks: true
 
-# Claude Code refuses these before any hook runs. A Read denial also covers Edit and Write.
+# The agent refuses these before any hook runs (statically where it can, by hook otherwise). A Read denial also covers Edit and Write.
 # .env.example holds no values and stays readable.
 denies:
   - type: deny_permission

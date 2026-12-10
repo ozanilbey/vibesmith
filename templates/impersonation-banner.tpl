@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.impersonation=audited. See DECISIONS.md.
+// Created by {{generator}} for decision ad.impersonation=audited. See DECISIONS.md.
 // Persistent banner shown while an admin views the product as another user. Render it from the
 // app layout when getImpersonation() returns a context, and pass a server action that calls
 // endImpersonation() (server actions cannot be defined in a client component).

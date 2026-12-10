@@ -1,4 +1,4 @@
-// Created by create-claude-app (security). See DECISIONS.md.
+// Created by {{generator}} (security). See DECISIONS.md.
 // Every input that crosses a trust boundary is parsed here before use. The error message never
 // echoes the input, so it is safe to return to a client.
 import type { z } from "zod";

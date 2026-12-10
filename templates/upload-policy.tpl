@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.uploads=object-storage. See DECISIONS.md.
+// Created by {{generator}} for decision pe.uploads=object-storage. See DECISIONS.md.
 // Server-side upload policy: which MIME types and how large. Checked before a signed URL is
 // issued (lib/storage.ts). Pure, so tests/uploads runs it without a bucket.
 import { z } from "zod";

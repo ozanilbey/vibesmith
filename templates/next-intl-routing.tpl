@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.i18n=multi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.i18n=multi. See DECISIONS.md.
 // Locale routing. Add a locale here and a messages/<locale>.json file; nothing else changes.
 import { defineRouting } from "next-intl/routing";
 

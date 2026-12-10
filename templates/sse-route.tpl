@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.realtime=sse. See DECISIONS.md.
+// Created by {{generator}} for decision pe.realtime=sse. See DECISIONS.md.
 // One-way live updates. Clients subscribe with subscribe() from lib/events.ts; server code calls
 // publish() from the same file after a mutation. Single process only: on a multi-instance host,
 // back the bus with a shared channel (see DECISIONS.md before adding one).

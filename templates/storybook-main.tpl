@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.storybook=storybook. See DECISIONS.md.
+// Created by {{generator}} for decision ds.storybook=storybook. See DECISIONS.md.
 // Storybook for Next.js on Vite. Stories live beside their component as
 // components/**/*.stories.tsx; every primitive under components/ui has one.
 import type { StorybookConfig } from "@storybook/nextjs-vite";

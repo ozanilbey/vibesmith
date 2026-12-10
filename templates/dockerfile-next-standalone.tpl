@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.hosting=docker. See DECISIONS.md.
+# Created by {{generator}} for decision do.hosting=docker. See DECISIONS.md.
 # Multi-stage build of {{name}} with Next.js standalone output (config/next.json sets
 # output: standalone). The runtime image contains only the traced server files and runs as a
 # non-root user. Anything the app needs at runtime belongs here, never installed on a server by hand.

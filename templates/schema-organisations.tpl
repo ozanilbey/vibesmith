@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.tenancy=teams. See DECISIONS.md.
+// Created by {{generator}} for decision pe.tenancy=teams. See DECISIONS.md.
 // The tenant boundary. Every domain table carries organisation_id referencing organisations.id
 // and is queried through withTenant() from lib/tenant.ts.
 import { table, text, timestampNow, index, uniqueIndex } from "@/db/dialect";

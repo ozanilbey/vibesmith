@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision do.previews=per-pr. See DECISIONS.md.
+# Created by {{generator}} for decision do.previews=per-pr. See DECISIONS.md.
 # Every pull request gets a live preview. Migrations run against the shared preview database
 # (PREVIEW_DATABASE_URL), never production. The deploy step below targets Vercel with a prebuilt
 # output; adapt the last three steps for another host and keep the migration step as it is.

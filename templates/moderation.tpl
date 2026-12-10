@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.moderation=queue. See DECISIONS.md.
+// Created by {{generator}} for decision ad.moderation=queue. See DECISIONS.md.
 // Report, review, hide and ban. Public content queries add visibleOnly(table) to their where
 // clause; banning a user deletes every Better Auth session so they are signed out immediately.
 // Callers authorize() first (moderators need "admin.access") and audit() in the same transaction.

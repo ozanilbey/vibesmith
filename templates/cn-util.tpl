@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.components. See DECISIONS.md.
+// Created by {{generator}} for decision ds.components. See DECISIONS.md.
 // Merges class names and resolves Tailwind conflicts (the last utility wins). Use it in every
 // component that accepts a className prop.
 import { clsx, type ClassValue } from "clsx";

@@ -1,6 +1,6 @@
-// Created by create-claude-app for decision pe.database=sqlite. See DECISIONS.md.
+// Created by {{generator}} for decision pe.database=sqlite. See DECISIONS.md.
 // The single Drizzle client over a local SQLite file. Import { db } from "@/db" in server code
-// only. All access goes through query builders; string-built SQL is forbidden (CLAUDE.md).
+// only. All access goes through query builders; string-built SQL is forbidden ({{rulesFile}}).
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { mkdirSync } from "node:fs";

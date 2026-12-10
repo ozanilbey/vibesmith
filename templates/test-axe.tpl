@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.accessibility=aa. See DECISIONS.md.
+// Created by {{generator}} for decision ds.accessibility=aa. See DECISIONS.md.
 // Runs axe-core (WCAG 2.x A and AA) against public pages. Needs a running server, so it skips
 // unless E2E=1; check:a11y therefore passes on a fresh scaffold and becomes real with
 // `npm run dev` and `E2E=1 npx playwright test tests/a11y`. Add every public route to PAGES.

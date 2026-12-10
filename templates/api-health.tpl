@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.api=rest-openapi. See DECISIONS.md.
 // GET /api/v1/health. The smallest registered endpoint; copy its shape for new ones.
 import { NextResponse } from "next/server";
 import { z } from "zod";

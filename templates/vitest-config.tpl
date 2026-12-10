@@ -1,4 +1,4 @@
-// Created by create-claude-app (base scaffold). See DECISIONS.md.
+// Created by {{generator}} (base scaffold). See DECISIONS.md.
 // Unit tests are tests/**/*.test.ts and run in node. Playwright specs (tests/**/*.spec.ts) are
 // not run by vitest; they need a browser and a server.
 import { dirname } from "node:path";

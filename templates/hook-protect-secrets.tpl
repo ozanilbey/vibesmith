@@ -1,5 +1,5 @@
 #!/bin/sh
-# Created by create-claude-app (security). Claude Code PreToolUse hook for Edit|Write|Bash.
+# Created by {{generator}} (security). {{agent}} PreToolUse hook for Edit|Write|Bash.
 # Blocks (exit 2, reason on stderr) any tool call that would:
 #   - edit, write, read or print a .env file (.env, .env.local, .env.production...; .env.example
 #     is fine because it holds no values), via Edit/Write or a Bash command;

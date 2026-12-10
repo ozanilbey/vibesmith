@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.auth=magic-link. See DECISIONS.md.
+// Created by {{generator}} for decision pe.auth=magic-link. See DECISIONS.md.
 // Server-side Better Auth instance with passwordless magic links. The email itself is sent by
 // sendMagicLinkEmail in lib/email.ts (pm.email). Read the current user with getSession() in
 // server code; never trust a user id sent by the client.

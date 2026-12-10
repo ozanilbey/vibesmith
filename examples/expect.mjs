@@ -8,7 +8,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadBank } from "../scripts/lib.mjs";
+import { fillWords, loadBank } from "../scripts/lib.mjs";
 
 const bank = loadBank();
 
@@ -21,11 +21,13 @@ const settings = JSON.parse(readFileSync(join(tree, ".claude/settings.json"), "u
 const pkg = JSON.parse(readFileSync(join(tree, "package.json"), "utf8"));
 const hookCmds = Object.values(settings.hooks ?? {}).flat().flatMap((g) => g.hooks.map((h) => h.command));
 const denies = settings.permissions?.deny ?? [];
-const norm = (s) => s.replace(/\s+/g, " ").trim();
+const norm = (s) => fillWords(s).replace(/\s+/g, " ").trim();
 const problems = [];
 let expectedRules = 0, expectedChecks = 0, expectedHooks = 0, expectedDenies = 0, expectedFiles = 0;
 function expectActions(owner, actions) {
-  for (const a of actions ?? []) {
+  for (const raw of actions ?? []) {
+    // The bank carries the agent's words as placeholders; the tree was generated for Claude Code.
+    const a = { ...raw, ...(raw.text ? { text: fillWords(raw.text) } : {}), ...(raw.path ? { path: fillWords(raw.path) } : {}), ...(raw.rule ? { rule: fillWords(raw.rule) } : {}) };
     if (isSuppressed(a)) { suppressedCount++; if (a.type === "add_check" && pkg.scripts[`check:${a.name}`]) problems.push(`${owner}: check:${a.name} present although suppressed`); if (a.type === "write_file" && existsSync(join(tree, a.path))) problems.push(`${owner}: file ${a.path} written although suppressed`); continue; }
     if (a.type === "add_rule") { expectedRules++; if (!norm(claude).includes(norm(a.text))) problems.push(`${owner}: rule missing in CLAUDE.md: ${a.text.slice(0, 70)}…`); }
     if (a.type === "add_check") { expectedChecks++; if (!pkg.scripts[`check:${a.name}`]) problems.push(`${owner}: check:${a.name} missing in package.json`); }
@@ -59,7 +61,7 @@ for (const line of claude.split("\n")) {
   if (allRuleTexts.has(t) && !chosenRuleTexts.has(t)) problems.push(`CLAUDE.md carries a rule no decision chose: ${t.slice(0, 70)}…`);
 }
 const chosenHooks = new Set(); const chosenDenies = new Set();
-for (const { data } of bank) { for (const h of data.hooks ?? []) chosenHooks.add(h.script); for (const dn of data.denies ?? []) chosenDenies.add(dn.rule); for (const q of data.questions ?? []) { const d = chosen.get(q.id); if (!d || d.status === "not-applicable") continue; for (const a of q.options.find((o) => o.value === d.value).actions) { if (a.type === "add_hook") chosenHooks.add(a.script); if (a.type === "deny_permission") chosenDenies.add(a.rule); } } }
+for (const { data } of bank) { for (const h of data.hooks ?? []) chosenHooks.add(h.script); for (const dn of data.denies ?? []) chosenDenies.add(fillWords(dn.rule)); for (const q of data.questions ?? []) { const d = chosen.get(q.id); if (!d || d.status === "not-applicable") continue; for (const a of q.options.find((o) => o.value === d.value).actions) { if (a.type === "add_hook") chosenHooks.add(a.script); if (a.type === "deny_permission") chosenDenies.add(fillWords(a.rule)); } } }
 for (const c of hookCmds) { const s = c.match(/\/([^/]+)\.sh/)?.[1]; if (s && !chosenHooks.has(s)) problems.push(`settings.json hook ${s} not produced by any decision`); }
 for (const r of denies) if (!chosenDenies.has(r)) problems.push(`settings.json deny ${r} not produced by any decision`);
 const summary = `expected ${expectedRules} rules, ${expectedChecks} checks, ${expectedHooks} hooks, ${expectedDenies} denials, ${expectedFiles} files (${suppressedCount} actions suppressed); found ${hookCmds.length} hook commands, ${denies.length} denials, ${Object.keys(pkg.scripts).filter((k) => k.startsWith("check:")).length} check scripts`;

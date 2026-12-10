@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.signup (invite or waitlist). See DECISIONS.md.
+// Created by {{generator}} for decision pm.signup (invite or waitlist). See DECISIONS.md.
 // Signup without a valid invite token must be refused by the server, not just hidden by the UI.
 // Browser tests need a running app and database, so this file skips unless E2E=1 is set; then
 // playwright.config.ts starts the dev server. `check:auth` therefore passes on a fresh scaffold

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.impersonation=audited. See DECISIONS.md.
+// Created by {{generator}} for decision ad.impersonation=audited. See DECISIONS.md.
 // The refusal rules and the cookie signature are pure functions: tested here without a server,
 // cookies or database by passing the context and secret in explicitly.
 import { describe, expect, it } from "vitest";

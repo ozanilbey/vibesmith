@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.tenancy=single. See DECISIONS.md.
+// Created by {{generator}} for decision pe.tenancy=single. See DECISIONS.md.
 // Every domain table carries user_id. Writes and private reads go through withOwner(); the one
 // sanctioned read across owners is withPublic(), for rows their owner made public, on pages anyone
 // may see. requireUser() resolves the signed-in user. Dialect-agnostic on purpose; tests/tenancy

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.database=postgres. See DECISIONS.md.
+// Created by {{generator}} for decision pe.database=postgres. See DECISIONS.md.
 // The one file that knows the SQL dialect. Every schema file and every module that must work on
 // either database imports from here, never from drizzle-orm/pg-core or sqlite-core. Both dialect
 // files export the same names; only this one knows what they map to. It imports the database

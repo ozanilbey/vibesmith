@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.realtime=websocket. See DECISIONS.md.
+// Created by {{generator}} for decision pe.realtime=websocket. See DECISIONS.md.
 // A separate WebSocket process (`npm run ws`), so hosting is a long-running container. Sockets
 // authenticate with the same session cookie as HTTP; never trust a user id from the payload.
 import { createServer, type IncomingMessage } from "node:http";

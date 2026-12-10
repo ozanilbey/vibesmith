@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=permissions. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=permissions. See DECISIONS.md.
 // The single authorization entry point. Every mutation calls authorize() first. Permissions are
 // data in role_permissions; the static table below is the fallback for roles with no rows (and
 // the seed for the built-in ones). The database is imported lazily so pure tests can import can()

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=flat. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=flat. See DECISIONS.md.
 // The single source of plan limits. One flat subscription: the only question entitlements
 // answer is paid or unpaid, expressed as limits so the test and the helpers stay the same
 // whichever pricing model is chosen later.

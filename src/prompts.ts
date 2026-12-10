@@ -110,7 +110,7 @@ export function fixedBuildPromptHeader(name: string, context: ContextWriter): st
   return [
     `# Build prompt for ${name}`,
     "",
-    `Before anything else, read \`${context.rulesFile}\` and \`DECISIONS.md\` in this repository. They record decisions`,
+    `Before anything else, read \`${context.words.rulesFile}\` and \`DECISIONS.md\` in this repository. They record decisions`,
     "that were made deliberately. If a step below seems to require deviating from one, stop and ask",
     `instead of working around it; ${context.revisitHint} is the way to change one.`,
     `${context.enforcementNote ? `${context.enforcementNote} ` : ""}Run \`npm run check\` before declaring any step done.`,
@@ -145,7 +145,7 @@ export function templatedBuildPrompt(name: string, idea: string, decisionsSummar
     "",
     "## Done when",
     "",
-    `The main flow works end to end in the browser, every rule in \`${context.rulesFile}\` is respected, and \`npm run check\` is green.`,
+    `The main flow works end to end in the browser, every rule in \`${context.words.rulesFile}\` is respected, and \`npm run check\` is green.`,
     "",
   ].join("\n");
 }

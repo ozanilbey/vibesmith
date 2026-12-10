@@ -1,5 +1,5 @@
 #!/bin/sh
-# Created by create-claude-app for decision do.migrations=on-deploy. See DECISIONS.md.
+# Created by {{generator}} for decision do.migrations=on-deploy. See DECISIONS.md.
 # Applies pending migrations, then starts the server. A failed migration exits non-zero and the
 # deploy stops, which is the intended failure mode. Run as `npm run start:migrate` on a host with
 # the repository checked out, or as the container command from an image that includes drizzle-kit

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Created by create-claude-app for decision pe.rendering=ssr. Claude Code PreToolUse hook for Edit|Write.
+# Created by {{generator}} for decision pe.rendering=ssr. {{agent}} PreToolUse hook for Edit|Write.
 # Blocks (exit 2, reason on stderr) any edit that puts a "use client" directive into a page.tsx
 # or layout.tsx under app/(public)/. Why: DECISIONS.md (pe.rendering) says public routes are
 # server components so search engines index real content. Interactivity belongs in leaf

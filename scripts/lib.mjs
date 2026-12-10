@@ -10,6 +10,15 @@ import YAML from "yaml";
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const questionsDir = join(root, "questions");
 
+// Words
+/** Claude Code's words, as src/adapters/claude-code/index.ts declares them (a test keeps the two equal). */
+export const CLAUDE_WORDS = { agent: "Claude Code", generator: "create-claude-app", package: "@vibesmith/claude", rulesFile: "CLAUDE.md", skillsDir: ".claude/skills", settingsFile: ".claude/settings.json", hooksDir: ".claude/hooks" };
+
+/** Every {{placeholder}} the words know, replaced; unknown braces are left alone. */
+export function fillWords(text, words = CLAUDE_WORDS) {
+  return String(text).replace(/\{\{(\w+)\}\}/g, (m, k) => (k in words ? words[k] : m));
+}
+
 // Loading
 /** Load every domain file in filename order. base.yaml first by name. */
 export function loadBank() {

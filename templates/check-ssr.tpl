@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.rendering=ssr. See DECISIONS.md.
+// Created by {{generator}} for decision pe.rendering=ssr. See DECISIONS.md.
 // Static check (no build, no server): fails if any page.tsx or layout.tsx under app/(public)
 // carries a "use client" directive. Run as check:ssr.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";

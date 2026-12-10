@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.rendering=ssr. See DECISIONS.md.
+// Created by {{generator}} for decision pe.rendering=ssr. See DECISIONS.md.
 // Public pages are indexable; the sitemap lists them. Set NEXT_PUBLIC_SITE_URL in production.
 import type { MetadataRoute } from "next";
 import { publicEnv } from "@/lib/env";

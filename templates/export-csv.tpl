@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.exports=csv. See DECISIONS.md.
+// Created by {{generator}} for decision ad.exports=csv. See DECISIONS.md.
 // Streaming CSV export. Callers build the row source through withTenant()/withOwner() from
 // lib/tenant.ts (assertScoped() refuses a query that is not, unless the workspace is shared by
 // decision), rate limit the route, and write an audit row ("export.<entity>") before streaming.

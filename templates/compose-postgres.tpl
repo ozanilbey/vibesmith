@@ -1,4 +1,4 @@
-# Created by create-claude-app for decision pe.database=postgres. See DECISIONS.md.
+# Created by {{generator}} for decision pe.database=postgres. See DECISIONS.md.
 # Local Postgres matching DATABASE_URL in .env.example. `docker compose up -d`, then
 # `npm run db:migrate`.
 services:

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.api=rest-openapi. See DECISIONS.md.
+// Created by {{generator}} for decision pe.api=rest-openapi. See DECISIONS.md.
 // The OpenAPI registry. Every handler under app/api/v1 calls register() with the zod schemas it
 // actually uses, so the document cannot drift from behaviour. `npm run api:docs` runs this file
 // with --write (via tsx), imports every app/api/v1/**/route.ts so they register, and writes

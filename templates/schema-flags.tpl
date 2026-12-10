@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.flags=db-flags. See DECISIONS.md.
+// Created by {{generator}} for decision pm.flags=db-flags. See DECISIONS.md.
 // Feature flags flipped from the admin UI and read on the server by lib/flags.ts. A flag has a
 // global switch plus optional per-subject overrides (a user id or an organisation id).
 import { table, text, boolean, timestampNow, id, uniqueIndex } from "@/db/dialect";

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.tokens=tokens-file. See DECISIONS.md.
+// Created by {{generator}} for decision ds.tokens=tokens-file. See DECISIONS.md.
 // Reads design/tokens.json (W3C design tokens: groups of { $value, $type }) and writes
 // app/tokens.css with one CSS variable per token, --token-<group>-<name>, in :root. The prefix
 // keeps them out of Tailwind's own --color-* namespace; app/globals.css may reference them

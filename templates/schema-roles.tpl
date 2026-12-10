@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ad.roles=roles. See DECISIONS.md.
+// Created by {{generator}} for decision ad.roles=roles. See DECISIONS.md.
 // The role vocabulary. With teams (pe.tenancy=teams) the role lives on memberships.role and the
 // caller passes it to authorize(); for single-user products user_roles holds one row per user
 // with a role, and authorize() looks it up. userId refers to the Better Auth user.id.

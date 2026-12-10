@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.signup=waitlist. See DECISIONS.md.
+// Created by {{generator}} for decision pm.signup=waitlist. See DECISIONS.md.
 // Public, server-rendered waitlist form for {{name}} ({{idea}}). The server action lives in this file, validates with
 // lib/validate.ts and inserts; duplicates are ignored so the form never reveals who is on it.
 import { redirect } from "next/navigation";

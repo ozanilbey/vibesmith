@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.trial=time-trial. See DECISIONS.md.
+// Created by {{generator}} for decision pm.trial=time-trial. See DECISIONS.md.
 // An expired trial is treated as the default plan. Pure functions, no database.
 import { describe, expect, it } from "vitest";
 import {

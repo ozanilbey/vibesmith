@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=usage. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=usage. See DECISIONS.md.
 // Daily job: sums unreported usage_events per subject and unit, reports each sum to the Stripe
 // meter, then stamps the rows as reported. Schedule it (Vercel cron, or curl from a scheduler)
 // with the header `authorization: Bearer $CRON_SECRET`.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.uploads=object-storage. See DECISIONS.md.
+// Created by {{generator}} for decision pe.uploads=object-storage. See DECISIONS.md.
 // The upload policy rejects disallowed types and oversize files before any signed URL exists.
 import { describe, expect, it } from "vitest";
 import { assertAllowed, MAX_UPLOAD_BYTES, objectKey } from "@/lib/upload-policy";

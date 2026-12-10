@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision ds.accessibility=aa. See DECISIONS.md.
+// Created by {{generator}} for decision ds.accessibility=aa. See DECISIONS.md.
 // eslint-plugin-jsx-a11y recommended rules as errors, for every JSX file. Merged into
 // eslint.config.mjs automatically; do not disable rules here, fix the markup.
 import nextVitals from "eslint-config-next/core-web-vitals";

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.tenancy=teams. See DECISIONS.md.
+// Created by {{generator}} for decision pe.tenancy=teams. See DECISIONS.md.
 // Every query on a domain table goes through withTenant(); a query without a tenant scope is a
 // bug. requireOrganisation() resolves the active organisation for the signed-in user.
 // Dialect-agnostic on purpose; tests/tenancy asserts on generated SQL without a database.

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.pricing=usage. See DECISIONS.md.
+// Created by {{generator}} for decision pm.pricing=usage. See DECISIONS.md.
 // Subscriptions synced from Stripe plus the usage_events ledger. Every billable action writes
 // one usage_events row through lib/billing/usage.ts; app/api/cron/usage-sync reports unreported
 // rows to Stripe and stamps reportedAt. drizzle-kit picks this file up from db/schema/*.ts.

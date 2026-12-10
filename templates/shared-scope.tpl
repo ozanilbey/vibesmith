@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.tenancy=shared. See DECISIONS.md.
+// Created by {{generator}} for decision pe.tenancy=shared. See DECISIONS.md.
 // One shared workspace: everyone who signs in sees the same data, and what they may do is decided
 // by role (lib/authz.ts), never by who created a row. There is no owner or organisation column and
 // no per-row scope to apply, so this module only resolves the signed-in user. A second company

@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.signup (invite or waitlist). See DECISIONS.md.
+// Created by {{generator}} for decision pm.signup (invite or waitlist). See DECISIONS.md.
 // Single-use invite tokens. Only the sha256 hash of a token is stored; the token itself is shown
 // once to the inviter (or emailed) and checked by lib/invites.ts. drizzle-kit picks this file up
 // from db/schema/*.ts.

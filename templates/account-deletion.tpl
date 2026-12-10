@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pm.privacy. See DECISIONS.md.
+// Created by {{generator}} for decision pm.privacy. See DECISIONS.md.
 // Deletes everything we hold about one person, in one transaction. EVERY table that holds
 // personal data must be listed in personalDataTables, children before parents, or deletion is
 // incomplete and the privacy test does not know. Add an entry in the same commit as the table.

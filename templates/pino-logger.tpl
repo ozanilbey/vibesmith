@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision do.observability. See DECISIONS.md.
+// Created by {{generator}} for decision do.observability. See DECISIONS.md.
 // The one logger. JSON lines to stdout, with secrets redacted. console.* is a lint error; use
 // log.info({ field: value }, "message") so fields stay searchable. withRequestId() gives a child
 // logger that stamps every line with the request id; create one per request at the boundary.

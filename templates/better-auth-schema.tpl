@@ -1,4 +1,4 @@
-// Created by create-claude-app for decision pe.auth. See DECISIONS.md.
+// Created by {{generator}} for decision pe.auth. See DECISIONS.md.
 // Better Auth's tables, built through db/dialect.ts for whichever database was chosen. Owned by auth: add profile data in your own tables keyed by
 // user.id rather than adding columns here. Regenerate with `npx @better-auth/cli generate` if
 // a plugin needs more fields.
