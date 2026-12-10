@@ -71,7 +71,7 @@ an existing file keeps its entries, arrays union, a second run is idempotent. Ho
 `"$CLAUDE_PROJECT_DIR"/.claude/hooks/<script>.sh`. Non-tool events get no `matcher`. The format
 is confirmed against the Claude Code docs and cited in `docs/claude-code.md`. **Why:** the
 learnings predicted this would be the one real advantage over the Muse version, and it was.
-**Changes if:** Claude Code changes the hooks schema; only `src/enforce/claude-code.ts` moves.
+**Changes if:** Claude Code changes the hooks schema; only `src/adapters/claude-code/index.ts` moves.
 
 ## D8. `CLAUDE.md` is the rules file; `AGENTS.md` points at it and imports the framework notes (2026-11-10)
 
@@ -157,7 +157,7 @@ Muse and Codex adapters after this version has been used; keeping the Claude-spe
 behind an interface now makes that refactor a file move. Not built now, by the same roadmap: the
 `--agent` flag, any other adapter, the `src/adapters/` layout. **Changes if:** the roadmap's phase
 1 happens; then this interface is split into the four it names (enforcement, context, hand-off,
-capabilities) and moves.
+capabilities) and moves. **Changed:** 2026-12-09, D24.
 
 ## D15. `suppress`: one answer may veto what other answers add (2026-11-17)
 
@@ -352,3 +352,31 @@ alias.
 
 - Whether to add a `SessionStart` hook that prints the decision summary into context. `CLAUDE.md`
   already points at `DECISIONS.md`; not needed yet.
+
+## D24. The core is extracted inside the repository; the engine knows no agent (2026-12-09)
+
+Roadmap phase 1 (`docs/roadmap-core.md`), done the day the alpha was published and before any
+second adapter exists. `src/adapters/types.ts` names five interfaces: `ModelAdapter` (select,
+phrase, build prompt), `EnforcementAdapter` (where hook scripts land, which JSON files to merge),
+`ContextWriter` (which files carry the rules, how the agent is told to revisit a decision, what
+refuses deviations), `HandOff` (the launch command and its label) and `Capabilities` (can it block
+a tool call before it runs, deny a permission statically, run a Stop hook, answer headless with
+structured output). `AgentAdapter` composes them; `src/adapters/claude-code/` is the only
+implementation and `src/adapters/none.ts` the null one; `src/adapters/index.ts` is the registry
+behind `--agent`, with `claude` as its one value and an error that lists the valid names for any
+other. The degradation rule lives in `buildPlan`, not the resolver as the roadmap guessed: the
+resolver knows decisions, not hooks. A hook whose event the capability row cannot run, or a denial
+on an agent that cannot deny, moves from `plan.hooks` or `plan.denies` to `plan.unenforced`; its
+domain gains a rule saying the agent holds it by review and by `npm run check`; its owner gains
+the note; `DECISIONS.md` prints the verifier as "blocked, held as gate on this agent" and lists
+everything under "Not enforced by this agent". Nothing user-visible changed: a test runs the CLI
+with and without `--agent claude` and compares the files; another greps every engine file for
+the adapter folder, `CLAUDE.md`, `.claude/` and `claude -p`, and fails on any hit. **Learned:**
+the standalone version had drifted toward the interfaces as the roadmap hoped, so the extraction
+was a file move plus the capability row and the degradation rule; the one leak left is the bank
+itself, where `questions/base.yaml` writes the revisit skill to `.claude/skills/`, denies edits to
+`.claude/settings.json` and `.claude/hooks/**`, and one always-on rule names those paths. Those
+move behind the adapter in phase 2, when the second agent says where its skills and settings live.
+The generator's name in generated files is one constant (`GENERATOR` in `src/aggregate.ts`) and
+becomes the router's name in phase 4. **Changes if:** the second adapter needs a capability the
+row does not name; then the row grows and the rule learns the new event, never the bank.

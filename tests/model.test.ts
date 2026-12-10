@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadBank } from "../src/bank.js";
-import { claudeCodeAdapter, claudeCodeAvailable, extractStructured, extractText, parseLooseJson } from "../src/model/claude-code.js";
-import { normalizePhrase, normalizeSelect } from "../src/model/index.js";
+import { claudeCodeAdapter, claudeCodeAvailable, extractStructured, extractText, parseLooseJson } from "../src/adapters/claude-code/model.js";
+import { normalizePhrase, normalizeSelect } from "../src/prompts.js";
 
 const bank = await loadBank();
 const rendering = bank.questions.get("pe.rendering")!.question;
@@ -90,7 +90,7 @@ describe("claude-code adapter with a fake binary", () => {
 
     // buildPrompt: a plain text result comes back as the prompt body.
     await writeFile(fake, ["#!/bin/sh", "cat > /dev/null", `printf '%s' '{"type":"result","is_error":false,"result":"${"# Build\\n".padEnd(120, "x")}"}'`, ""].join("\n"));
-    const body = await adapter.buildPrompt("idea", "decisions", "rules");
+    const body = await adapter.buildPrompt("idea", "decisions", "rules", "CLAUDE.md");
     expect(body?.startsWith("# Build")).toBe(true);
 
     const broken = claudeCodeAdapter({ binary: join(dir, "missing") });

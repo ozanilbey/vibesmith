@@ -1,12 +1,13 @@
-// Model adapter: Claude Code. `claude -p` with JSON output and a JSON schema for structured output;
-// nothing else in the code base knows the binary exists. Reuses the engineer's Claude Code login,
+// Adapter, Claude Code: the model transport. `claude -p` with JSON output and a JSON schema for
+// structured output; nothing outside this folder knows the binary exists. Reuses the engineer's Claude Code login,
 // no API key, no other provider. Any failure returns null and the run continues with generic wording.
 
 // Modules
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
-import type { Bank, Question } from "../types.js";
-import { buildPromptPrompt, normalizePhrase, normalizeSelect, phrasePrompt, phraseSchema, selectPrompt, selectSchema, type ModelAdapter, type PhraseResult, type SelectResult } from "./index.js";
+import { buildPromptPrompt, normalizePhrase, normalizeSelect, phrasePrompt, phraseSchema, selectPrompt, selectSchema } from "../../prompts.js";
+import type { Bank, Question } from "../../types.js";
+import type { ModelAdapter, PhraseResult, SelectResult } from "../types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -132,8 +133,8 @@ export function claudeCodeAdapter(opts: ClaudeCodeOptions = {}): ModelAdapter {
       const out = await ask(phrasePrompt(idea, q), phraseSchema);
       return out ? normalizePhrase(q, extractStructured(out)) : null;
     },
-    async buildPrompt(idea, decisionsMd, rulesMd) {
-      const out = await ask(buildPromptPrompt(idea, decisionsMd, rulesMd));
+    async buildPrompt(idea, decisionsMd, rulesMd, rulesFile) {
+      const out = await ask(buildPromptPrompt(idea, decisionsMd, rulesMd, rulesFile));
       if (!out) return null;
       const text = extractText(out)?.trim() ?? "";
       return text.length > 100 ? text : null;

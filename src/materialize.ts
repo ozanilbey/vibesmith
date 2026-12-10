@@ -4,10 +4,9 @@
 // Modules
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { renderCheckScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
+import type { AgentAdapter } from "./adapters/types.js";
+import { GENERATOR, renderCheckScripts, renderCiWorkflow, renderDecisionsJson, renderDecisionsMd, renderEnvExample, renderEnvTs, renderLintStaged, type RunMeta } from "./aggregate.js";
 import { deepMerge, type Plan } from "./apply.js";
-import { claudeCodeAgent } from "./enforce/claude-code.js";
-import type { AgentAdapter } from "./enforce/index.js";
 import { missingTemplates, renderTemplate, type TemplateVars } from "./templates.js";
 import type { Bank, RunState } from "./types.js";
 
@@ -17,7 +16,7 @@ export interface MaterializeResult {
   skippedMissingTemplates: string[];
 }
 
-export async function materialize(dir: string, bank: Bank, run: RunState, plan: Plan, meta: RunMeta, agent: AgentAdapter = claudeCodeAgent): Promise<MaterializeResult> {
+export async function materialize(dir: string, bank: Bank, run: RunState, plan: Plan, meta: RunMeta, agent: AgentAdapter): Promise<MaterializeResult> {
   const vars: TemplateVars = { name: meta.name, idea: meta.idea };
   const written: string[] = [];
   const write = async (rel: string, content: string, executable = false) => {
@@ -36,13 +35,12 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
     if (missing.has(f.template)) continue;
     await write(f.path, await renderTemplate(f.template, vars));
   }
-  // Hooks and denials go through the agent adapter. An agent without hooks installs none; the
-  //    blocked tier is then recorded in DECISIONS.md as not enforced, never silently dropped.
-  const enforceable = agent.hookScriptPath("x") !== null;
-  const installedHooks = enforceable ? plan.hooks.filter((h) => !missing.has(h.script)) : [];
-  for (const h of installedHooks) await write(agent.hookScriptPath(h.script)!, await renderTemplate(h.script, vars), true);
+  // Hooks and denials go through the enforcement adapter. buildPlan already moved what the agent's
+  //    capability row cannot run to plan.unenforced, and DECISIONS.md records it; nothing is dropped here.
+  const installedHooks = plan.hooks.filter((h) => !missing.has(h.script) && agent.enforcement.hookScriptPath(h.script) !== null);
+  for (const h of installedHooks) await write(agent.enforcement.hookScriptPath(h.script)!, await renderTemplate(h.script, vars), true);
   const jsonMerges = new Map(plan.jsonMerges);
-  for (const [path, patch] of agent.settingsMerges(installedHooks, enforceable ? plan.denies.map((d) => d.rule) : [])) jsonMerges.set(path, [...(jsonMerges.get(path) ?? []), patch]);
+  for (const [path, patch] of agent.enforcement.settingsMerges(installedHooks, plan.denies.map((d) => d.rule))) jsonMerges.set(path, [...(jsonMerges.get(path) ?? []), patch]);
 
   // 2. JSON merges (config fragments the base created, and the agent's settings file).
   for (const [rel, patches] of jsonMerges) {
@@ -77,19 +75,19 @@ export async function materialize(dir: string, bank: Bank, run: RunState, plan: 
   await write("package.json", JSON.stringify({ ...pkg, scripts, dependencies: sortKeys(deps), devDependencies: sortKeys(devDeps) }, null, 2) + "\n");
 
   // 3b. Tool ignore files the checks need. Not templates: they depend on which checks exist.
-  await write(".prettierignore", ["node_modules", ".next", "out", "build", "dist", "drizzle", "storybook-static", "test-results", "playwright-report", "next-env.d.ts", "package-lock.json", ...agent.ignore, "public/openapi.json", ""].join("\n"));
+  await write(".prettierignore", ["node_modules", ".next", "out", "build", "dist", "drizzle", "storybook-static", "test-results", "playwright-report", "next-env.d.ts", "package-lock.json", ...agent.context.ignore, "public/openapi.json", ""].join("\n"));
   if (plan.checks.has("secrets")) await write(".secretlintignore", ["node_modules", ".next", ".env.example", "package-lock.json", "drizzle", ""].join("\n"));
 
-  // 4. Aggregates. The agent adapter decides which context files carry the rules (CLAUDE.md with an
-  //    AGENTS.md pointer for Claude Code); create-next-app's own AGENTS.md notes are kept below ours.
+  // 4. Aggregates. The context writer decides which files carry the rules (the agent's own rules
+  //    file, with AGENTS.md for every other agent); create-next-app's own AGENTS.md notes are kept below ours.
   let scaffoldAgents = "";
   try {
     scaffoldAgents = await readFile(join(dir, "AGENTS.md"), "utf8");
   } catch {
     /* none */
   }
-  for (const [path, content] of agent.contextFiles(plan, scaffoldAgents)) await write(path, content);
-  await write("DECISIONS.md", renderDecisionsMd(bank, run, plan, meta) + renderMissingSection(missing) + (enforceable ? "" : renderNotEnforcedSection(plan)));
+  for (const [path, content] of agent.context.files(plan, scaffoldAgents)) await write(path, content);
+  await write("DECISIONS.md", renderDecisionsMd(bank, run, plan, meta, agent.context) + renderMissingSection(missing));
   await write("decisions.json", renderDecisionsJson(bank, run, meta));
   await write(".env.example", renderEnvExample(plan));
   await write("lib/env.ts", renderEnvTs(plan));
@@ -116,12 +114,7 @@ const PINNED: Record<string, string> = {
 // DECISIONS.md tail sections
 function renderMissingSection(missing: Set<string>): string {
   if (!missing.size) return "";
-  return ["## Not yet generated", "", "These templates are not part of this version of create-claude-app yet. The decisions above still hold; create the files by hand or wait for an update.", "", ...[...missing].sort().map((m) => `- \`${m}\``), ""].join("\n");
-}
-
-function renderNotEnforcedSection(plan: Plan): string {
-  if (!plan.hooks.length && !plan.denies.length) return "";
-  return ["## Not enforced by this agent", "", "These options are marked blocked, but the target agent has no hooks or permission denials, so they hold only as rules and checks here.", "", ...plan.hooks.map((h) => `- hook \`${h.script}\` (${h.owner})`), ...plan.denies.map((d) => `- deny \`${d.rule}\` (${d.owner})`), ""].join("\n");
+  return ["## Not yet generated", "", `These templates are not part of this version of ${GENERATOR} yet. The decisions above still hold; create the files by hand or wait for an update.`, "", ...[...missing].sort().map((m) => `- \`${m}\``), ""].join("\n");
 }
 
 function sortKeys<T extends Record<string, unknown>>(o: T): T {

@@ -83,6 +83,26 @@ describe("create-claude-app --yes --offline", () => {
     expect(decisions.decisions.filter((d) => d.status === "answered")).toHaveLength(2);
   }, 150_000);
 
+  it("--agent claude is the default and writes the same project (roadmap phase 1: nothing user-visible changes)", async () => {
+    await run("npx", ["tsx", "src/cli.ts", "agented", "a marketplace where researchers publish and sell fine-tuned models", "--agent", "claude", "--yes", "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
+    for (const f of ["CLAUDE.md", "AGENTS.md", "BUILD_PROMPT.md", ".claude/settings.json", "package.json"]) {
+      expect((await readFile(join(dir, "agented", f), "utf8")).replaceAll("agented", "demo"), f).toBe(await readFile(join(dir, "demo", f), "utf8"));
+    }
+    const decisions = await readFile(join(dir, "agented/DECISIONS.md"), "utf8");
+    expect(decisions).not.toContain("## Not enforced by this agent");
+    expect(decisions).not.toContain("held as gate");
+  }, 150_000);
+
+  it("--agent with an unknown name stops before asking anything and lists the valid names", async () => {
+    const result = await run("npx", ["tsx", "src/cli.ts", "nope", "a simple game I can play with my friends online", "--agent", "codex", "--yes", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } }).then(
+      () => null,
+      (e: Error & { code?: number; stdout?: string; stderr?: string }) => e,
+    );
+    expect(result?.code).toBe(1);
+    expect(`${result?.stdout}${result?.stderr}`).toMatch(/Unknown agent "codex".*Valid: claude/);
+    await expect(readFile(join(dir, "nope/package.json"))).rejects.toThrow();
+  }, 150_000);
+
   it("--dry-run writes nothing", async () => {
     const out = await run("npx", ["tsx", "src/cli.ts", "dry", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--offline", "--dry-run", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
     expect(out.stdout).toContain("Dry run");

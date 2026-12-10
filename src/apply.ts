@@ -2,6 +2,7 @@
 // conflicts recorded, nothing touched on disk. materialize.ts writes it; aggregate.ts renders from it.
 
 // Modules
+import { ALL_CAPABILITIES, type Capabilities } from "./adapters/types.js";
 import type { Action, Bank, Check, EnvVar, HookEvent, RunState } from "./types.js";
 
 // Plan types
@@ -45,9 +46,12 @@ export interface Plan {
   env: Map<string, EnvVar>;
   /** question id or domain -> notes */
   notes: Map<string, string[]>;
+  /** Hooks the agent will run. What its capability row rules out is under `unenforced` instead. */
   hooks: PlannedHook[];
-  /** permissions.deny rules for .claude/settings.json */
+  /** Static permission denials for the agent's settings file; same rule. */
   denies: PlannedDeny[];
+  /** The blocked tier the agent cannot enforce: degraded to gate plus a rule, and recorded in DECISIONS.md. */
+  unenforced: { hooks: PlannedHook[]; denies: PlannedDeny[] };
   scaffold: { command: string; why: string }[];
 }
 
@@ -67,6 +71,7 @@ export function emptyPlan(): Plan {
     notes: new Map(),
     hooks: [],
     denies: [],
+    unenforced: { hooks: [], denies: [] },
     scaffold: [],
   };
 }
@@ -80,10 +85,14 @@ interface Suppression {
   packages?: RegExp;
 }
 
-/** The plan for a finished run: base files first, then every chosen option's actions in bank order. */
-export function buildPlan(bank: Bank, run: RunState): Plan {
+/**
+ * The plan for a finished run: base files first, then every chosen option's actions in bank order,
+ * then the degradation for the agent's capability row (the full row when none is given).
+ */
+export function buildPlan(bank: Bank, run: RunState, capabilities: Capabilities = ALL_CAPABILITIES): Plan {
   const plan = emptyPlan();
   const ctx: PlanContext = { plan, suppressions: collectSuppressions(bank, run) };
+  const titles = new Map<string, string>();
   for (const domain of bank.domains) {
     const title = domain.title;
     for (const s of domain.scaffold ?? []) plan.scaffold.push(s);
@@ -99,10 +108,59 @@ export function buildPlan(bank: Bank, run: RunState): Plan {
       const option = chosenOption(bank, run, question.id);
       if (!option) continue;
       const owner = `${question.id}=${option.value}`;
+      titles.set(owner, title);
       for (const action of option.actions) applyAction(ctx, action, owner, title, false);
     }
+    titles.set(`${domain.domain} (always-on)`, title);
   }
+  degrade(plan, capabilities, titles);
   return plan;
+}
+
+// Degradation: the blocked tier on an agent that cannot enforce it
+/** Whether the agent's row runs a hook of this event. */
+function canRun(caps: Capabilities, event: HookEvent): boolean {
+  if (event === "PreToolUse" || event === "PostToolUse") return caps.blockToolCall;
+  if (event === "Stop") return caps.stopHook;
+  return caps.blockToolCall || caps.stopHook;
+}
+
+/**
+ * Blocked becomes gate plus a rule: a hook or denial the agent cannot run moves to `unenforced`,
+ * its domain gets a rule saying the agent holds it by review and the checks, and its owner gets the
+ * note DECISIONS.md prints. Decided once here, never by hand-editing the bank per agent
+ * (docs/roadmap-core.md).
+ */
+function degrade(plan: Plan, caps: Capabilities, titles: Map<string, string>): void {
+  const keptHooks: PlannedHook[] = [];
+  for (const h of plan.hooks) {
+    if (canRun(caps, h.event)) {
+      keptHooks.push(h);
+      continue;
+    }
+    plan.unenforced.hooks.push(h);
+    const what = h.event === "Stop" ? "cannot run a hook when it stops" : "cannot refuse a tool call before it runs";
+    addRule(plan, titles.get(h.owner) ?? "Enforcement", `Not enforced by this agent, which ${what}: \`${h.script}\` (${h.owner}) is held as a rule by review and by \`npm run check\`.`);
+    addNote(plan, h.owner, `Marked blocked, but this agent ${what}; \`${h.script}\` is held as gate here.`);
+  }
+  plan.hooks = keptHooks;
+  const keptDenies: PlannedDeny[] = [];
+  for (const d of plan.denies) {
+    if (caps.denyPermission) {
+      keptDenies.push(d);
+      continue;
+    }
+    plan.unenforced.denies.push(d);
+    addRule(plan, titles.get(d.owner) ?? "Enforcement", `Not enforced by this agent, which cannot deny a permission statically: \`${d.rule}\` (${d.owner}) is held as a rule by review.`);
+    addNote(plan, d.owner, `Marked blocked, but this agent cannot deny a permission statically; \`${d.rule}\` is held as gate here.`);
+  }
+  plan.denies = keptDenies;
+}
+
+function addNote(plan: Plan, owner: string, text: string) {
+  const list = plan.notes.get(owner) ?? [];
+  list.push(text);
+  plan.notes.set(owner, list);
 }
 
 interface PlanContext {

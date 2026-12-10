@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { renderCheckScripts, renderDecisionsMd } from "../src/aggregate.js";
 import { buildPlan, deepMerge } from "../src/apply.js";
 import { loadBank } from "../src/bank.js";
-import { renderClaudeMd, renderHooks, renderSettingsPatch } from "../src/enforce/claude-code.js";
-import { noAgent } from "../src/enforce/index.js";
+import { claudeCodeAgent, renderClaudeMd, renderHooks, renderSettingsPatch } from "../src/adapters/claude-code/index.js";
+import { noAgent } from "../src/adapters/none.js";
 import { materialize } from "../src/materialize.js";
 import { answer, createRun, finalize, selectAll } from "../src/resolve.js";
 
@@ -102,7 +102,7 @@ describe("buildPlan", () => {
     const plan = buildPlan(forked, run);
     expect(plan.checks.get("audit")?.command).toBe("npm audit --audit-level=high");
     expect(plan.checkConflicts).toEqual([{ name: "audit", kept: "npm audit --audit-level=high", rejected: "vitest run tests/audit", owner: "ad.deletion=hard" }]);
-    const md = renderDecisionsMd(forked, run, plan, meta);
+    const md = renderDecisionsMd(forked, run, plan, meta, claudeCodeAgent.context);
     expect(md).toContain("check `audit`: kept `npm audit --audit-level=high`; ad.deletion=hard wanted `vitest run tests/audit`");
   });
 
@@ -170,7 +170,7 @@ describe("renderers", () => {
     answer(bank, run, "pe.auth", "email-password");
     answer(bank, run, "pm.pricing", "seat");
     finalize(bank, run);
-    const md = renderDecisionsMd(bank, run, buildPlan(bank, run), meta);
+    const md = renderDecisionsMd(bank, run, buildPlan(bank, run), meta, claudeCodeAgent.context);
     expect(md).toContain("`teams` (implied by pm.pricing)");
     expect(md).toContain("defaulted, not asked");
   });
@@ -202,7 +202,7 @@ describe("materialize", () => {
     await mkdir(join(dir, ".claude"), { recursive: true });
     await writeFile(join(dir, ".claude/settings.json"), JSON.stringify({ permissions: { allow: ["Bash(npm run *)"], deny: ["Read(./.env)"] }, hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "echo mine" }] }] } }));
     const run = finalize(bank, createRun(bank));
-    await materialize(dir, bank, run, buildPlan(bank, run), meta);
+    await materialize(dir, bank, run, buildPlan(bank, run), meta, claudeCodeAgent);
     const settings = JSON.parse(await readFile(join(dir, ".claude/settings.json"), "utf8"));
     expect(settings.permissions.allow).toEqual(["Bash(npm run *)"]);
     expect(settings.permissions.deny.filter((r: string) => r === "Read(./.env)")).toHaveLength(1);
@@ -212,7 +212,7 @@ describe("materialize", () => {
   it("runs with the null agent adapter: rules in AGENTS.md, no hooks, blocked tier recorded as not enforced", async () => {
     dir = await mkdtemp(join(tmpdir(), "cca-"));
     const run = finalize(bank, createRun(bank));
-    const result = await materialize(dir, bank, run, buildPlan(bank, run), meta, noAgent);
+    const result = await materialize(dir, bank, run, buildPlan(bank, run, noAgent.capabilities), meta, noAgent);
     const top = await readdir(dir);
     expect(top).not.toContain("CLAUDE.md");
     // The revisit skill is a plain write_file in the bank, so .claude/skills exists; nothing else under .claude does.
@@ -229,7 +229,7 @@ describe("materialize", () => {
     dir = await mkdtemp(join(tmpdir(), "cca-"));
     const run = finalize(bank, createRun(bank));
     const plan = buildPlan(bank, run);
-    const result = await materialize(dir, bank, run, plan, meta);
+    const result = await materialize(dir, bank, run, plan, meta, claudeCodeAgent);
     const top = await readdir(dir);
     expect(top).toContain("CLAUDE.md");
     expect(top).toContain("AGENTS.md");

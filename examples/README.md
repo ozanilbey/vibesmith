@@ -122,7 +122,7 @@ union install of 52 packages serve all 115 trees; the run takes about ten minute
 Engine and CLI bugs first, then bank design, then observations. F1 to F4 were fixed on 2026-11-17
 and the five examples regenerated (see "Fixed" under each); the rest stand.
 
-**F1. The build prompt never reaches the model.** `src/model/claude-code.ts` passes
+**F1. The build prompt never reaches the model.** `src/model/claude-code.ts` (now `src/adapters/claude-code/model.ts`) passes
 `--tools ""` immediately before the prompt. `--tools` takes a list, so it swallows the prompt and
 `claude -p` exits with "Input must be provided either through stdin or as a prompt argument".
 Select and phrase work only because `--json-schema` sits between the two. Verified with four

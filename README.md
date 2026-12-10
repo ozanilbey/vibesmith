@@ -89,7 +89,12 @@ seconds or with every fast check run on a shared install (D21). On 2026-12-09 th
 published name, `@vibesmith/claude`, with `create-claude-app` as the command it installs
 (D22 for the layout, D23 for the name); the tarball was built, installed into a clean prefix and
 run end to end from there before the first publish. Published as `0.1.0-alpha.1` the same day
-(D23) and verified from the registry with a clean `npx`.
+(D23) and verified from the registry with a clean `npx`. Later that day the core was extracted
+inside the repository (`docs/roadmap-core.md` phase 1, D24): every agent-specific file moved under
+`src/adapters/claude-code/`, the engine reaches the agent through five named interfaces and a
+capability row, a `blocked` option degrades to `gate` plus a rule on an agent that cannot enforce
+it, and `--agent claude` is the one valid value of the flag the router will grow. Nothing a user
+sees changed, and a test compares the two runs.
 
 ## Install
 
@@ -132,9 +137,9 @@ functions, so a file reads top to bottom as a table of contents.
 
 | Path | What |
 | --- | --- |
-| `src/` | the engine: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan, `materialize.ts` plan to disk, `aggregate.ts` CLAUDE.md and friends, `templates.ts`, `scaffold.ts`, `cli.ts` |
-| `src/model/` | `index.ts` the adapter interface, the three prompts, normalizers and the offline adapter; `claude-code.ts` the `claude -p` transport |
-| `src/enforce/` | `index.ts` the `AgentAdapter` interface and the null adapter; `claude-code.ts` the only file that knows the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering and the `claude` launch |
+| `src/` | the engine, which knows no agent: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan and the degradation rule, `materialize.ts` plan to disk, `aggregate.ts` the rules file, DECISIONS.md and friends, `prompts.ts` what is said to the model, `templates.ts`, `scaffold.ts`, `cli.ts` |
+| `src/adapters/` | `types.ts` the five interfaces (model, enforcement, context writer, hand-off, capability row); `none.ts` the null agent and the offline model; `index.ts` the registry behind `--agent` |
+| `src/adapters/claude-code/` | the only folder that knows Claude Code: `model.ts` the `claude -p` transport; `index.ts` the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering, the `claude` launch and the capability row |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
 | `templates/*.tpl` | one file per `write_file` or `add_hook` key; `MANIFEST.md` is generated |
 | `schema/domain.schema.json` | the bank's JSON schema |

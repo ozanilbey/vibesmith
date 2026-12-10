@@ -14,13 +14,12 @@ import pc from "picocolors";
 import YAML from "yaml";
 
 // Engine and adapters
-import { renderDecisionsMd, type RunMeta } from "./aggregate.js";
+import { AGENT_NAMES, agentByName, offlineAdapter, type AgentAdapter, type ModelAdapter, type SelectResult } from "./adapters/index.js";
+import { GENERATOR, renderDecisionsMd, type RunMeta } from "./aggregate.js";
 import { buildPlan, type Plan } from "./apply.js";
 import { BankError, gatedDomains, loadBank, recommendedValue } from "./bank.js";
 import { materialize } from "./materialize.js";
-import { claudeCodeAgent } from "./enforce/claude-code.js";
-import { claudeCodeAdapter, claudeCodeAvailable } from "./model/claude-code.js";
-import { fixedBuildPromptHeader, offlineAdapter, templatedBuildPrompt, type ModelAdapter, type SelectResult } from "./model/index.js";
+import { fixedBuildPromptHeader, templatedBuildPrompt } from "./prompts.js";
 import { answer, createRun, estimateRemaining, finalize, nextQuestion, replay, requiresState, selectDomain, skipDomain } from "./resolve.js";
 import { formatProject, npmInstall, runCheck, runScaffold } from "./scaffold.js";
 import type { Bank, Depth, Domain, Question, RunState } from "./types.js";
@@ -38,6 +37,7 @@ const { values: flags, positionals } = parseArgs({
     "no-scaffold": { type: "boolean", default: false },
     "no-install": { type: "boolean", default: false },
     build: { type: "boolean", default: false },
+    agent: { type: "string", default: "claude" },
     dir: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -45,7 +45,7 @@ const { values: flags, positionals } = parseArgs({
 
 // Help
 if (flags.help) {
-  console.log(`create-claude-app <name> ["idea"]
+  console.log(`${GENERATOR} <name> ["idea"]
 
   --depth quick|standard|thorough   how many questions (default: asked)
   --yes                             accept every recommended answer, no prompts
@@ -56,7 +56,8 @@ if (flags.help) {
   --offline                         do not use a model even if one is available
   --no-scaffold                     skip create-next-app (for tests)
   --no-install                      skip npm install and the final check
-  --build                           hand off to claude in build mode instead of plan mode
+  --build                           hand off to the agent in build mode instead of plan mode
+  --agent ${AGENT_NAMES.join("|").padEnd(25)} the coding agent the project is for (default: claude)
   --dir <path>                      parent directory (default: cwd)
 
 Model: Claude Code (\`claude -p\`, your existing login) when installed, otherwise offline with
@@ -69,7 +70,16 @@ const DOMAIN_ALIASES: Record<string, string> = { pm: "product-management", ad: "
 
 // The run
 async function main() {
-  p.intro(pc.bgCyan(pc.black(" create-claude-app ")) + pc.dim("  the model asks, rules decide, hooks enforce"));
+  p.intro(pc.bgCyan(pc.black(` ${GENERATOR} `)) + pc.dim("  the model asks, rules decide, hooks enforce"));
+
+  // The agent: every agent-specific decision from here on goes through this adapter.
+  let agent: AgentAdapter;
+  try {
+    agent = agentByName(String(flags.agent));
+  } catch (e) {
+    p.cancel(e instanceof Error ? e.message : String(e));
+    process.exit(1);
+  }
 
   let bank: Bank;
   try {
@@ -116,8 +126,8 @@ async function main() {
   depth ??= "standard";
 
   // 2. Model
-  const model = await pickModel(flags.offline);
-  if (model.name === "offline") p.log.info(pc.dim(flags.offline ? "Offline by request; generic wording." : "Claude Code (claude) not found; running offline with generic wording."));
+  const model = await pickModel(agent, flags.offline);
+  if (model.name === "offline") p.log.info(pc.dim(flags.offline ? "Offline by request; generic wording." : `${agent.handoff.label} not found; running offline with generic wording.`));
   else p.log.info(pc.dim(`Model: ${model.name}. It picks and words questions; it decides nothing.`));
 
   // 3. Select
@@ -222,7 +232,7 @@ async function main() {
   // 5. Resolve and review
   finalize(bank, run);
   if (!acceptAllRun && !replayOnly) await reviewDecisions(bank, run, model, idea, phrased);
-  const plan = buildPlan(bank, run);
+  const plan = buildPlan(bank, run, agent.capabilities);
   const meta: RunMeta = { name, idea, depth, model: model.name, createdAt: new Date().toISOString().slice(0, 10) };
 
   const counts = { answered: 0, implied: 0, defaulted: 0, "not-applicable": 0 };
@@ -251,7 +261,6 @@ async function main() {
     await mkdir(targetDir, { recursive: true });
   }
   s.start("Writing decisions, rules, checks and hooks");
-  const agent = claudeCodeAgent;
   const result = await materialize(targetDir, bank, run, plan, meta, agent);
   s.stop(`Wrote ${result.written.length} files`);
   if (result.skippedMissingTemplates.length) p.log.warn(`${result.skippedMissingTemplates.length} templates are not in this version yet; listed in DECISIONS.md under "Not yet generated".`);
@@ -277,21 +286,21 @@ async function main() {
 
   // 11. Build prompt
   s.start("Writing BUILD_PROMPT.md");
-  const decisionsMd = renderDecisionsMd(bank, run, plan, meta);
-  const rulesMd = agent.contextFiles(plan, "").get(agent.rulesFile) ?? "";
-  const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd) : null;
-  const body = fromModel ? fixedBuildPromptHeader(name) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, decisionSummary(bank, run));
+  const decisionsMd = renderDecisionsMd(bank, run, plan, meta, agent.context);
+  const rulesMd = agent.context.files(plan, "").get(agent.context.rulesFile) ?? "";
+  const fromModel = model.name !== "offline" ? await model.buildPrompt(idea, decisionsMd, rulesMd, agent.context.rulesFile) : null;
+  const body = fromModel ? fixedBuildPromptHeader(name, agent.context) + fromModel.replace(/^#\s[^\n]*\n/, "") : templatedBuildPrompt(name, idea, decisionSummary(bank, run), agent.context);
   await writeFile(join(targetDir, "BUILD_PROMPT.md"), body.trimEnd() + "\n");
   // Say where the prompt came from, judged by the result and not by whether a model was attached.
   s.stop("BUILD_PROMPT.md written" + (fromModel ? "" : pc.dim(model.name === "offline" ? " (templated; no model)" : " (templated; the model call failed)")));
 
   // 12. Hand off
-  const handoff = agent.handoff(body, { build: flags.build });
+  const handoff = agent.handoff.command(body, { build: flags.build });
   p.note([`cd ${name}`, "cat DECISIONS.md    # what was decided and why", "npm run check       # the gates", ...(handoff ? [handoff.description, "                    # start the agent with the build prompt" + (flags.build ? "" : " (plan mode; --build skips it)")] : [])].join("\n"), "Next");
   if (handoff && !flags.yes && !flags.answers && (await agent.available())) {
-    const go = await p.confirm({ message: `Launch Claude Code in the project now with the build prompt${flags.build ? "" : ", in plan mode"}?`, initialValue: true });
+    const go = await p.confirm({ message: `Launch ${agent.handoff.label} in the project now with the build prompt${flags.build ? "" : ", in plan mode"}?`, initialValue: true });
     if (go === true) {
-      p.outro("Handing off to claude.");
+      p.outro(`Handing off to ${handoff.command}.`);
       const child = spawn(handoff.command, handoff.args, { cwd: targetDir, stdio: "inherit" });
       await new Promise((r) => child.on("close", r));
       return;
@@ -403,15 +412,16 @@ async function reviewDecisions(bank: Bank, run: RunState, model: ModelAdapter, i
 }
 
 // Model and personal defaults
-async function pickModel(forceOffline: boolean): Promise<ModelAdapter> {
-  if (forceOffline) return offlineAdapter;
-  return (await claudeCodeAvailable()) ? claudeCodeAdapter() : offlineAdapter;
+/** The agent's own model transport when it can answer headless and is installed; offline otherwise. */
+async function pickModel(agent: AgentAdapter, forceOffline: boolean): Promise<ModelAdapter> {
+  if (forceOffline || !agent.capabilities.headless) return offlineAdapter;
+  return (await agent.available()) ? agent.model() : offlineAdapter;
 }
 
 /** ~/.config/create-claude-app/defaults.yaml may override `default` and `recommended` per question. */
 async function applyPersonalDefaults(bank: Bank) {
   try {
-    const text = await readFile(join(homedir(), ".config/create-claude-app/defaults.yaml"), "utf8");
+    const text = await readFile(join(homedir(), `.config/${GENERATOR}/defaults.yaml`), "utf8");
     const data = YAML.parse(text) as Record<string, { default?: string; recommended?: string }>;
     let n = 0;
     for (const [id, o] of Object.entries(data ?? {})) {
@@ -426,7 +436,7 @@ async function applyPersonalDefaults(bank: Bank) {
         n++;
       }
     }
-    if (n) p.log.info(pc.dim(`Applied ${n} personal defaults from ~/.config/create-claude-app/defaults.yaml`));
+    if (n) p.log.info(pc.dim(`Applied ${n} personal defaults from ~/.config/${GENERATOR}/defaults.yaml`));
   } catch {
     /* no file */
   }

@@ -1,11 +1,12 @@
 # Claude Code: transport, enforcement, hand-off, revisit
 
-Everything that is specific to Claude Code lives in two files: `src/model/claude-code.ts` (the
-model transport, behind `ModelAdapter`) and `src/enforce/claude-code.ts` (the settings and hooks
-format, the context files and the launch command, behind `AgentAdapter` from
-`src/enforce/index.ts`). The engine and the CLI reach both only through those interfaces, and
-both have null implementations (`offlineAdapter`, `noAgent`) that the tests run with. Nothing
-else in the code base knows the agent exists (`docs/decisions.md` D14, `docs/roadmap-core.md`).
+Everything that is specific to Claude Code lives in one folder, `src/adapters/claude-code/`:
+`model.ts` (the model transport, behind `ModelAdapter`) and `index.ts` (the settings and hooks
+format, the context files, the launch command and the capability row, behind `AgentAdapter`; the
+interfaces are in `src/adapters/types.ts`). The engine and the CLI reach both only through those
+interfaces, and both have null implementations (`offlineAdapter`, `noAgent` in
+`src/adapters/none.ts`) that the tests run with. Nothing else in the code base knows the agent
+exists, and a test enforces it (`docs/decisions.md` D14, D24; `docs/roadmap-core.md`).
 
 Facts below were checked against the Claude Code documentation on 2026-11-10 (the
 `claude-code-guide` agent read the pages listed under each heading), against `claude --help` for
@@ -14,7 +15,7 @@ the cited pages when something stops matching.
 
 ## Transport: `claude -p`
 
-The three model calls (select, phrase, build prompt; prompts in `src/model/index.ts`) run as
+The three model calls (select, phrase, build prompt; prompts in `src/prompts.ts`) run as
 
 ```
 claude -p --output-format json --tools "" --strict-mcp-config --mcp-config='{"mcpServers":{}}' [--json-schema <schema>] < prompt
@@ -51,7 +52,7 @@ The engine writes hooks and permission denials into the project's `.claude/setti
 `merge_json` semantics (objects merge, arrays union), so an engineer's own settings survive and
 a second run adds to them. Hook scripts render to `.claude/hooks/<script>.sh`, executable.
 
-Shape written by `src/enforce/claude-code.ts`:
+Shape written by `src/adapters/claude-code/index.ts`:
 
 ```json
 {
@@ -267,7 +268,7 @@ select plus 8 to 10 s per asked question for phrasing.
   list flag and swallowed the prompt that followed it, so `claude -p` exited with "Input must be
   provided either through stdin or as a prompt argument", the adapter returned null and the CLI
   wrote the offline template while reporting success. The prompt now goes on stdin for every
-  call (`runWithStdin` in `src/model/claude-code.ts`), which no list flag can swallow and which
+  call (`runWithStdin` in `src/adapters/claude-code/model.ts`), which no list flag can swallow and which
   has no ARG_MAX, and the CLI reports "(templated; the model call failed)" when the model gives
   nothing. Verified against Claude Code 2.1.322: a stdin probe answered in 6.6 s, and the five
   examples were regenerated with model-written prompts.

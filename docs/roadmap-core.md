@@ -71,6 +71,16 @@ shape of the bank and the depth presets do.
 
 ## Phase 1: extract the core, inside this repo
 
+**Done 2026-12-09** (`docs/decisions.md` D24), the day the alpha was published, before any real
+project had run it; Ozan chose to start it while he tries the alpha. What differs from the plan
+below: the degradation rule is in `buildPlan` (`src/apply.ts`), not the resolver, because the
+resolver knows decisions and not hooks; the interfaces live in `src/adapters/types.ts` with the
+null adapters in `src/adapters/none.ts` and the registry in `src/adapters/index.ts`; the model
+prompts moved to `src/prompts.ts`. The standalone version had drifted toward the interfaces as
+hoped, so steps 1, 2 and 4 were a file move. The one leak found: `questions/base.yaml` names
+`.claude/` paths in the revisit skill, two denies and one rule; that moves behind the adapter in
+phase 2. Step 5 happened in advance (the repository is `vibesmith`, D23).
+
 No new repository. Move code, don't rewrite it.
 
 1. Name the interfaces in `src/adapters/types.ts`: `ModelAdapter` (exists: select, phrase,

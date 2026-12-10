@@ -1,42 +1,10 @@
-// Model adapter: the interface, the three prompts, the result normalizers and the offline adapter.
-// The model does three things and only three: select which questions apply, phrase them in the
-// project's words, and write the build prompt. It never chooses a file or a rule. Every adapter
-// returns null on any failure; the engine falls back to generic text.
+// Engine: what is said to the model and what is accepted back. The three prompts, the result
+// normalizers, the output schemas and the templated build prompt. Agent-agnostic: a model adapter
+// (src/adapters/) sends these and the engine falls back to the templated text when it returns null.
 
 // Modules
-import type { Bank, Question } from "../types.js";
-
-// The interface
-export interface SelectResult {
-  ask: { id: string; reason: string; essential?: boolean }[];
-  skip: { id: string; reason: string }[];
-}
-
-export interface PhraseResult {
-  prompt: string;
-  options: { value: string; label: string }[];
-}
-
-export interface ModelAdapter {
-  readonly name: string;
-  select(idea: string, bank: Bank): Promise<SelectResult | null>;
-  phrase(idea: string, question: Question): Promise<PhraseResult | null>;
-  buildPrompt(idea: string, decisionsMd: string, rulesMd: string): Promise<string | null>;
-}
-
-// The offline adapter: no model, every call declines
-export const offlineAdapter: ModelAdapter = {
-  name: "offline",
-  async select() {
-    return null;
-  },
-  async phrase() {
-    return null;
-  },
-  async buildPrompt() {
-    return null;
-  },
-};
+import type { ContextWriter, PhraseResult, SelectResult } from "./adapters/types.js";
+import type { Bank, Question } from "./types.js";
 
 // Normalizing what a model returns
 /** Validate a select result against the bank: unknown ids dropped, ids missing from both lists count as ask. */
@@ -118,7 +86,7 @@ export function phrasePrompt(idea: string, q: Question): string {
 }
 
 /** The build prompt for the coding agent, written from the decision log and the rules file. */
-export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: string): string {
+export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: string, rulesFile: string): string {
   return [
     "Write the build prompt a coding agent will receive to build the first version (MVP) of a product. The scaffold already exists.",
     `The product idea: "${idea}"`,
@@ -129,7 +97,7 @@ export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: st
     "DECISIONS.md:",
     decisionsMd,
     "",
-    "CLAUDE.md:",
+    `${rulesFile}:`,
     rulesMd,
     "",
     "Respond with the Markdown only.",
@@ -137,23 +105,23 @@ export function buildPromptPrompt(idea: string, decisionsMd: string, rulesMd: st
 }
 
 // The build prompt without a model
-/** The header every build prompt starts with, model-written or templated. */
-export function fixedBuildPromptHeader(name: string): string {
+/** The header every build prompt starts with, model-written or templated. The agent's context writer names the files. */
+export function fixedBuildPromptHeader(name: string, context: ContextWriter): string {
   return [
     `# Build prompt for ${name}`,
     "",
-    "Before anything else, read `CLAUDE.md` and `DECISIONS.md` in this repository. They record decisions",
+    `Before anything else, read \`${context.rulesFile}\` and \`DECISIONS.md\` in this repository. They record decisions`,
     "that were made deliberately. If a step below seems to require deviating from one, stop and ask",
-    "(the `revisit-decision` skill is the way to change one) instead of working around it. Hooks in",
-    "`.claude/settings.json` will refuse some deviations outright. Run `npm run check` before declaring any step done.",
+    `instead of working around it; ${context.revisitHint} is the way to change one.`,
+    `${context.enforcementNote ? `${context.enforcementNote} ` : ""}Run \`npm run check\` before declaring any step done.`,
     "",
   ].join("\n");
 }
 
 /** The whole build prompt when no model wrote one: generic steps around the decision summary. */
-export function templatedBuildPrompt(name: string, idea: string, decisionsSummary: string): string {
+export function templatedBuildPrompt(name: string, idea: string, decisionsSummary: string, context: ContextWriter): string {
   return [
-    fixedBuildPromptHeader(name),
+    fixedBuildPromptHeader(name, context),
     "## Goal",
     "",
     `Build the first usable version of: ${idea}.`,
@@ -177,7 +145,7 @@ export function templatedBuildPrompt(name: string, idea: string, decisionsSummar
     "",
     "## Done when",
     "",
-    "The main flow works end to end in the browser, every rule in `CLAUDE.md` is respected, and `npm run check` is green.",
+    `The main flow works end to end in the browser, every rule in \`${context.rulesFile}\` is respected, and \`npm run check\` is green.`,
     "",
   ].join("\n");
 }
