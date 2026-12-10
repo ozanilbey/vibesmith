@@ -154,6 +154,17 @@ vendors' documentation on 2026-12-09 and not yet run against the binaries; `docs
 what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag for the future
 one-bin packages; this package still installs `create-claude-app` only.
 
+## Website
+
+`site/` is a one-page static site that tells how the tool works: the run as a terminal transcript,
+the five steps as boxes that light up in order, the three tiers with a hook refusing a call, the
+agents table, the generated tree and the create-react-app story. Plain HTML, CSS and a little
+script; light and dark; motion only where the browser allows it. Preview it with
+`python3 -m http.server 8765 --directory site`. It deploys to GitHub Pages through
+`.github/workflows/pages.yml`, run by hand from the Actions tab after Pages is enabled with
+"GitHub Actions" as its source; the address (`ozanilbey.github.io/vibesmith`, later
+`vibesmith.dev` or `vibesmith.js.org`) is still open (D23).
+
 ## Layout
 
 Every source file opens with a one-line header naming its role and what it is for: `Entry`,
@@ -166,6 +177,7 @@ functions, so a file reads top to bottom as a table of contents.
 | `src/` | the engine, which knows no agent: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan and the degradation rule, `materialize.ts` plan to disk, `aggregate.ts` the rules file, DECISIONS.md and friends, `prompts.ts` what is said to the model, `templates.ts`, `scaffold.ts`, `cli.ts` |
 | `src/adapters/` | `types.ts` the five interfaces (model, enforcement, context writer, hand-off, capability row); `none.ts` the null agent and the offline model; `index.ts` the registry behind `--agent` |
 | `src/adapters/claude-code/` | the only folder that knows Claude Code: `model.ts` the `claude -p` transport; `index.ts` the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering, the `claude` launch and the capability row |
+| `site/` | the website: one static page (`index.html`, `styles.css`, `main.js`), no build step; `.github/workflows/pages.yml` deploys it to GitHub Pages by hand once Pages is enabled |
 | `src/adapters/{codex,grok,gemini,muse}/` | the same two files per agent; `shim.ts` the Claude-shaped hooks file they share and the shim installer; `transport.ts` spawning a binary and reading JSON out of its output |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
 | `templates/*.tpl` | one file per `write_file` or `add_hook` key; `MANIFEST.md` is generated |

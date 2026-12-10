@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>vibesmith · the model asks, rules decide, hooks enforce</title>
+  <meta name="description" content="vibesmith asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks. For Claude Code, Codex, Grok Build, Gemini CLI and Muse Code." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8590c'/%3E%3Cpath d='M9 22 L16 9 L23 22 M12.5 17 H19.5' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a class="wordmark" href="#top"><span class="wordmark__mark" aria-hidden="true"></span>vibesmith</a>
+      <nav aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#tiers">Three tiers</a>
+        <a href="#agents">Agents</a>
+        <a href="#why">Why</a>
+        <a href="https://github.com/ozanilbey/vibesmith" rel="noopener">GitHub</a>
+      </nav>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch colour theme" title="Switch colour theme">
+        <span class="theme__sun" aria-hidden="true">☼</span><span class="theme__moon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero container" id="top">
+      <p class="eyebrow mono">alpha · one bank, five coding agents</p>
+      <h1>The model asks.<br />Rules decide.<br />Hooks enforce.</h1>
+      <p class="lede">vibesmith asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks the agent cannot talk its way around.</p>
+
+      <div class="install" data-install>
+        <div class="install__tabs" role="tablist" aria-label="Agent">
+          <button role="tab" aria-selected="true" data-tab="claude">Claude Code</button>
+          <button role="tab" aria-selected="false" data-tab="codex">Codex</button>
+          <button role="tab" aria-selected="false" data-tab="grok">Grok Build</button>
+          <button role="tab" aria-selected="false" data-tab="gemini">Gemini CLI</button>
+          <button role="tab" aria-selected="false" data-tab="muse">Muse Code</button>
+        </div>
+        <div class="install__row">
+          <pre class="mono" aria-live="polite"><code><span class="dim">$ </span><span data-command>npx @vibesmith/claude</span></code></pre>
+          <button class="copy" type="button" data-copy aria-label="Copy command">Copy</button>
+        </div>
+        <p class="install__note mono" data-install-note>Published as 0.1.0-alpha.1. The other agents run from the same package with <code>--agent</code>; their own one-line packages follow.</p>
+      </div>
+
+      <div class="hero__actions">
+        <a class="button button--primary" href="#how">See how it works</a>
+        <a class="button" href="https://github.com/ozanilbey/vibesmith#readme" rel="noopener">Read the docs</a>
+      </div>
+    </section>
+
+    <!-- Terminal -->
+    <section class="container terminal-wrap reveal" aria-label="A run, as it looks in the terminal">
+      <div class="terminal mono" data-terminal>
+        <div class="terminal__bar" aria-hidden="true"><span></span><span></span><span></span><em>create-claude-app</em></div>
+        <pre><code><span class="t-line"><b class="accent">┌</b>  <span class="badge">create-claude-app</span>  <span class="dim">the model asks, rules decide, hooks enforce</span></span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">◇</b>  What are you building? One line.</span>
+<span class="t-line">│  <span class="user">a marketplace where researchers publish and sell fine-tuned models</span></span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">◇</b>  How thorough?  <span class="user">Standard</span>  <span class="dim">each area shows its topics, pre-ticked for your idea</span></span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">●</b>  <span class="dim">Model: claude-code. It picks and words questions; it decides nothing.</span></span>
+<span class="t-line"><b class="accent">◇</b>  Pre-selected 29 of 39 questions for this idea</span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">◇</b>  <span class="dim">1 of ~12</span>  Should Google find the model pages?</span>
+<span class="t-line">│  <span class="user">● Yes, index model pages</span> <span class="ok">(recommended)</span>  <span class="dim">server rendering for public pages, a sitemap, metadata  [blocked]</span></span>
+<span class="t-line">│  <span class="dim">○ No, it is behind a login                               client rendering is fine  [advisory]</span></span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">◇</b>  <span class="dim">2 of ~12</span>  Who pays, and how?</span>
+<span class="t-line">│  <span class="user">● Per seat</span>  <span class="dim">plans, entitlements and a billing check; implies teams  [gate]</span></span>
+<span class="t-line">│  <span class="dim">⋮</span></span>
+<span class="t-line"><b class="ok">◆</b>  39 decisions: 12 answered, 6 implied, 19 defaulted, 2 not applicable. 27 checks, 8 hooks, 8 denials.</span>
+<span class="t-line"><b class="ok">◇</b>  Scaffolded with create-next-app</span>
+<span class="t-line"><b class="ok">◇</b>  Wrote 120 files</span>
+<span class="t-line"><b class="ok">◇</b>  Dependencies installed</span>
+<span class="t-line"><b class="ok">◇</b>  All checks pass on the fresh scaffold</span>
+<span class="t-line"><b class="ok">◇</b>  BUILD_PROMPT.md written</span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">◇</b>  Next ─────────────────────────────────────────────</span>
+<span class="t-line">│  cd fine-tuned-models</span>
+<span class="t-line">│  cat DECISIONS.md    <span class="dim"># what was decided and why</span></span>
+<span class="t-line">│  npm run check       <span class="dim"># the gates</span></span>
+<span class="t-line">│  claude --permission-mode plan "$(cat BUILD_PROMPT.md)"</span>
+<span class="t-line">│</span>
+<span class="t-line"><b class="accent">└</b>  Done. <span class="dim">However many questions you answered, it decided.</span></span></code></pre>
+      </div>
+      <p class="caption">A run with Claude Code attached. Offline, the same run asks the same questions in the bank's own words.</p>
+    </section>
+
+    <!-- How it works -->
+    <section class="container section" id="how">
+      <h2 class="reveal">How it works</h2>
+      <p class="section__lede reveal">Five steps, one direction. The model touches two of them and decides in neither.</p>
+
+      <ol class="flow" data-flow aria-label="The five steps">
+        <li class="flow__step reveal" data-step="1">
+          <div class="box">
+            <span class="box__n mono">01</span>
+            <h3>Idea</h3>
+            <p>One line from you. It is the only free text in the whole run.</p>
+            <code class="mono">"a marketplace for fine-tuned models"</code>
+          </div>
+        </li>
+        <li class="flow__arrow" aria-hidden="true"></li>
+        <li class="flow__step reveal" data-step="2">
+          <div class="box box--model">
+            <span class="box__n mono">02</span>
+            <h3>Questions</h3>
+            <p>A bank of 39 product questions in 5 domains. The model picks which matter for your idea and rewords them in your vocabulary. It cannot add one.</p>
+            <code class="mono">pm · ad · ds · pe · do</code>
+            <span class="tag mono">model: select, phrase</span>
+          </div>
+        </li>
+        <li class="flow__arrow" aria-hidden="true"></li>
+        <li class="flow__step reveal" data-step="3">
+          <div class="box">
+            <span class="box__n mono">03</span>
+            <h3>Decisions</h3>
+            <p>Every question ends with a value: answered, implied by another answer, defaulted, or not applicable. All 39, every time.</p>
+            <code class="mono">DECISIONS.md · decisions.json</code>
+          </div>
+        </li>
+        <li class="flow__arrow" aria-hidden="true"></li>
+        <li class="flow__step reveal" data-step="4">
+          <div class="box">
+            <span class="box__n mono">04</span>
+            <h3>Plan</h3>
+            <p>Rules say so. Pure functions turn the decisions into files, dependencies, rules, checks, hooks and denials. No model in the loop.</p>
+            <code class="mono">rules · checks · hooks · denials</code>
+          </div>
+        </li>
+        <li class="flow__arrow" aria-hidden="true"></li>
+        <li class="flow__step reveal" data-step="5">
+          <div class="box box--model">
+            <span class="box__n mono">05</span>
+            <h3>Project</h3>
+            <p>A real Next.js scaffold that installs and passes its own checks, plus a build prompt the agent reads first. Then the agent starts, in plan mode.</p>
+            <code class="mono">npm run check → green</code>
+            <span class="tag mono">model: build prompt</span>
+          </div>
+        </li>
+      </ol>
+
+      <div class="legend reveal mono">
+        <span><i class="swatch swatch--model"></i> the model is used here, never to decide</span>
+        <span><i class="swatch"></i> rules only</span>
+      </div>
+    </section>
+
+    <!-- The sentence -->
+    <section class="container section section--tight" aria-label="The principle">
+      <div class="principle reveal">
+        <div class="principle__col">
+          <span class="principle__word">The model asks</span>
+          <p>It reads your idea, picks the questions that matter and words them in your product's terms. It proposes; it never chooses an option, a file or a rule. Offline, the bank's wording stands in and the run is the same.</p>
+        </div>
+        <div class="principle__col">
+          <span class="principle__word">rules decide</span>
+          <p>Each option is a list of actions in a YAML bank: write this file, add that check, deny this permission. Implications chain, conflicts are recorded, and the engine is pure functions over a run.</p>
+        </div>
+        <div class="principle__col">
+          <span class="principle__word">hooks enforce</span>
+          <p>Where an answer must hold, a hook refuses the agent's tool call before it runs and says why, in the words of the decision. The agent reads the reason and reaches for the revisit skill, not a workaround.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tiers -->
+    <section class="container section" id="tiers">
+      <h2 class="reveal">Three tiers, chosen per answer</h2>
+      <p class="section__lede reveal">Every option in the bank says how its consequence is held. The generated project says it back.</p>
+      <div class="tiers">
+        <article class="tier reveal">
+          <h3><span class="tier__name mono">advisory</span> a rule</h3>
+          <p>A line in the agent's rules file. It is read on every session and nothing checks it.</p>
+          <pre class="mono"><code><span class="dim">CLAUDE.md</span>
+- Every public entity page is listed in the sitemap.</code></pre>
+        </article>
+        <article class="tier reveal">
+          <h3><span class="tier__name mono">gate</span> a check</h3>
+          <p>A script in <code>npm run check</code>. Red means not done, locally, in CI, and when the agent wants to stop.</p>
+          <pre class="mono"><code><span class="dim">package.json</span>
+"check:ssr": "node scripts/check-ssr.mjs"
+"check": "npm run check:fast && npm run check:e2e"</code></pre>
+        </article>
+        <article class="tier reveal tier--blocked" data-blocked-demo>
+          <h3><span class="tier__name mono">blocked</span> a hook</h3>
+          <p>The tool call is refused before it runs, with the decision as the reason.</p>
+          <pre class="mono"><code><span class="dim">agent → Edit app/(public)/layout.tsx</span>
+<span class="t-call">+ "use client";</span>
+<span class="t-refuse"><b>refused</b> hook-no-client-in-public: public pages render on the server (DECISIONS.md, pe.rendering=ssr). Use the revisit-decision skill to change it.</span></code></pre>
+        </article>
+      </div>
+    </section>
+
+    <!-- Agents -->
+    <section class="container section" id="agents">
+      <h2 class="reveal">One bank, five agents</h2>
+      <p class="section__lede reveal">The engine knows no agent. An adapter says where its hooks file lives, which context file it reads, and how to launch it. The hook scripts are the same files everywhere.</p>
+      <div class="agents reveal">
+        <table>
+          <thead>
+            <tr><th scope="col">Agent</th><th scope="col">Rules file</th><th scope="col">Hooks</th><th scope="col">Hand-off</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Claude Code</th><td class="mono">CLAUDE.md</td><td class="mono">.claude/settings.json</td><td class="mono">claude --permission-mode plan</td><td><span class="status status--ok">run for real</span></td></tr>
+            <tr><th scope="row">Codex</th><td class="mono">AGENTS.md</td><td class="mono">.codex/hooks.json</td><td class="mono">codex --sandbox read-only</td><td><span class="status">from the docs</span></td></tr>
+            <tr><th scope="row">Grok Build</th><td class="mono">AGENTS.md</td><td class="mono">.grok/hooks/vibesmith.json</td><td class="mono">grok --trust --plan</td><td><span class="status">from the docs</span></td></tr>
+            <tr><th scope="row">Gemini CLI</th><td class="mono">GEMINI.md</td><td class="mono">.gemini/settings.json</td><td class="mono">gemini --approval-mode plan -i</td><td><span class="status">from the docs</span></td></tr>
+            <tr><th scope="row">Muse Code</th><td class="mono">AGENTS.md</td><td class="mono">.muse/hooks.json</td><td class="mono">muse --trust-workspace</td><td><span class="status">from the docs</span></td></tr>
+          </tbody>
+        </table>
+        <p class="caption">"From the docs" means built against the vendor's documentation and not yet run against the binary; the repository lists what a first run must confirm.</p>
+      </div>
+    </section>
+
+    <!-- What you get -->
+    <section class="container section" id="get">
+      <h2 class="reveal">What you get</h2>
+      <div class="two-col">
+        <pre class="tree mono reveal"><code>fine-tuned-models/
+├── <b>DECISIONS.md</b>          every question, how it was decided, and why
+├── <b>CLAUDE.md</b>             one line per rule, grouped by domain
+├── <b>BUILD_PROMPT.md</b>       what the agent reads first
+├── decisions.json         replay the run, or change one answer
+├── .claude/
+│   ├── settings.json      hooks and permission denials
+│   ├── hooks/             the scripts that refuse, with reasons
+│   └── skills/revisit-decision/
+├── app/  components/  db/  lib/  emails/  tests/
+├── scripts/check-*.mjs    the gates behind npm run check
+├── .github/workflows/ci.yml
+└── package.json           check:types · check:lint · check:ssr · check:audit …</code></pre>
+        <div class="reveal">
+          <h3>Skipped is still decided</h3>
+          <p>Answer two questions or thirty-nine; the other thirty-seven take the safe default and the record says so. Nothing is decided by whichever file the agent happened to write next.</p>
+          <h3>Change a decision, not the gate</h3>
+          <p>The generated project carries a <code>revisit-decision</code> skill. The agent re-asks the one question, records the new answer, replays the run and applies the delta. The hooks that protect the gates refuse any other route.</p>
+          <h3>Works without a model</h3>
+          <p>Offline is a first-class, tested path. The questions arrive in the bank's own words and the same project comes out.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why -->
+    <section class="container section section--narrow" id="why">
+      <h2 class="reveal">Why it exists</h2>
+      <div class="prose reveal">
+        <p>Every generation of web tooling has had a wall, and a tool that took it down. For React the wall was the build: Webpack, Babel, a dev server, a dozen config files nobody could explain. In 2016 create-react-app ended that with one command, and people wrote the app instead of the plumbing.</p>
+        <p>Coding assistants have taken that wall down for good and raised a different one. The setup is no longer the problem; the product is. Someone types "a marketplace where researchers sell fine-tuned models" and has a working site within the hour. Nowhere in that sentence did anyone decide whether Google should index the model pages, which languages the site speaks, how it charges, who administers it, or what happens to a user's data when they close their account. So the assistant decided, silently, one file at a time. Those decisions are the product. Made by accident, they come back months later as the rewrite nobody budgeted for.</p>
+        <p>vibesmith asks them first, in a few minutes, each one skippable, and writes every answer down as code, a check or a hook. create-react-app let you skip the setup. This lets you skip the regret.</p>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="container section cta reveal">
+      <h2>Try the alpha</h2>
+      <div class="install__row install__row--center">
+        <pre class="mono"><code><span class="dim">$ </span>npx @vibesmith/claude</code></pre>
+        <button class="copy" type="button" data-copy="npx @vibesmith/claude" aria-label="Copy command">Copy</button>
+      </div>
+      <p class="caption">Needs Node 20 or newer. Claude Code is optional; without it the run is offline with generic wording.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span class="mono">vibesmith · the model asks, rules decide, hooks enforce</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/ozanilbey/vibesmith" rel="noopener">GitHub</a>
+        <a href="https://www.npmjs.com/package/@vibesmith/claude" rel="noopener">npm</a>
+        <a href="https://github.com/ozanilbey/vibesmith/blob/main/docs/design.md" rel="noopener">Design</a>
+        <a href="https://github.com/ozanilbey/vibesmith/blob/main/docs/decisions.md" rel="noopener">Decisions</a>
+        <a href="https://github.com/ozanilbey/vibesmith/blob/main/LICENSE" rel="noopener">MIT</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

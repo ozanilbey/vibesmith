@@ -410,3 +410,24 @@ a clean prefix and run with `--agent codex` through the real scaffold, install a
 check. **Not verified:** any of the four binaries; the list is in `docs/agents.md`. **Changes if:**
 a first real run contradicts a documented fact (fix the adapter and the test), or an agent appears
 without hooks (then D24's degradation rule finally runs).
+
+## D26. The website is one static page in `site/`, deployed by a hand-run workflow (2026-12-09)
+
+Drafted the same evening, on Ozan's ask for something simple, clean, spacious and technical that
+makes how the tool works clear. Shape, taken from a survey of Vite, Bun, Biome, Astro, Turborepo,
+Oxc, Warp, Linear, Claude Code and uv: a headline under seven words (the three-clause principle), one
+sentence under it, the install command as a copyable block with a tab per agent, two buttons, then
+proof before prose (a terminal transcript that types itself in), then "how it works" as five boxes
+that light up in order with the model's two touch points marked, the principle in three columns,
+the three tiers with a hook refusing a call, the agents table with an honest status column, the
+generated tree, the create-react-app story from the README, and the install command again. One
+accent (ember orange, for the smith), system fonts, a 1100 px column, borders instead of boxes,
+light and dark by system preference with a toggle, every animation behind `prefers-reduced-motion`
+and an IntersectionObserver that fires once. No framework and no build step, so the page is the
+source. **Deployment:** `.github/workflows/pages.yml` uploads `site/` to GitHub Pages, on
+`workflow_dispatch` only, because the first run fails until Pages is enabled with "GitHub Actions"
+as the source (`gh api -X POST repos/ozanilbey/vibesmith/pages -f build_type=workflow`); after one
+green run the trigger becomes `push` on `site/**`. Enabling Pages publishes the page, so that step
+is Ozan's. **Verified:** rendered in the app's browser at 1024 px and 375 px in both themes, no
+console errors, no horizontal overflow. **Changes if:** the address is chosen (D23) or the
+alias packages publish, which changes the install tabs.
