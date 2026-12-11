@@ -1,5 +1,6 @@
 // Tests: the package manifests. `vibesmith` holds all the code and every bin (D27); each
-// `@vibesmith/<agent>` is a thin alias with one bin that runs the same engine with its agent preset.
+// `@vibesmith/<agent>` is a thin alias with one bin that runs the same engine with its agent preset,
+// depending on vibesmith by a caret range so only a breaking change needs the aliases republished.
 // Modules
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -53,9 +54,10 @@ describe("the alias packages, @vibesmith/<agent>", () => {
     it(`@vibesmith/${n} is one bin that runs vibesmith with --agent ${n}`, () => {
       const alias = JSON.parse(readFileSync(join(packageRoot, "packages", n, "package.json"), "utf8"));
       expect(alias.name).toBe(`@vibesmith/${n}`);
-      expect(alias.version).toBe(pkg.version);
+      expect(alias.version).toMatch(/^\d+\.\d+\.\d+/);
       expect(alias.bin).toEqual({ [`create-${n}-app`]: "bin.mjs" });
-      expect(alias.dependencies).toEqual({ vibesmith: pkg.version });
+      // A caret range, so a vibesmith patch or prerelease (a README fix, say) needs no alias publish
+      expect(alias.dependencies).toEqual({ vibesmith: "^0.1.0-alpha.2" });
       expect(alias.publishConfig).toEqual({ access: "public" });
       expect(alias.license).toBe("MIT");
       expect(alias.files).toEqual(["bin.mjs"]);

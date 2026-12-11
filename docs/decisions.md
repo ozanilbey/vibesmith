@@ -440,8 +440,9 @@ npm runs the bin whose name matches the package name when a package has several;
 `@vibesmith/cli` for global install only on the belief that several bins break `npx`, and the
 name-match rule removes that reason. Each `@vibesmith/<agent>` (`claude`, `codex`, `grok`,
 `gemini`, `muse`) is a thin alias under `packages/<agent>/`: one `package.json`, one `bin.mjs`
-that presets `--agent <name>` and imports `vibesmith/cli`, pinned to the exact `vibesmith`
-version, so `npx @vibesmith/codex` resolves its one bin and the code is downloaded once. The
+that presets `--agent <name>` and imports `vibesmith/cli`, depending on `vibesmith` by a caret
+range (`^0.1.0-alpha.2`; the first publish pinned the exact version, relaxed the same day so a
+README fix or a patch needs no alias publish), so `npx @vibesmith/codex` resolves its one bin. The
 `@vibesmith/auto` package is not needed: `vibesmith` is the auto-selecting command. The bare
 `create-<agent>-app` names stay with their placeholders for now; `npm install -g vibesmith` gives
 the commands locally regardless, and the dispute is deferred as before.

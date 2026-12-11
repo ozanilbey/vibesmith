@@ -35,7 +35,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "vibesmith": "0.1.0-alpha.2"
+    "vibesmith": "^0.1.0-alpha.2"
   },
   "license": "MIT"
 }

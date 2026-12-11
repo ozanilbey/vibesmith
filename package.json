@@ -1,6 +1,6 @@
 {
   "name": "vibesmith",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks for Claude Code, Codex, Grok Build, Gemini CLI or Muse Code. The model asks, rules decide, hooks enforce.",
   "keywords": [
     "vibesmith",
