@@ -51,6 +51,7 @@ function show(agent, { animate = true } = {}) {
   word.textContent = agent.command;
   if (animate && !reduced && old) {
     // The old word rises out while the new one rises in; the old is dropped when its animation ends
+    old.classList.remove("is-entering");
     old.classList.add("is-leaving");
     old.addEventListener("animationend", () => old.remove(), { once: true });
     word.classList.add("is-entering");
