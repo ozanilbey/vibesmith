@@ -491,6 +491,12 @@ than a bare package that shares the name; the bare package holds nothing but the
 nothing is squatted because it must exist for the command either way. **Verified:** 174 tests;
 `npm pack` of `@vibesmith/cli`, `vibesmith` and `@vibesmith/codex` installed into a clean prefix,
 the aliases resolving `@vibesmith/cli` from the tree, `npx vibesmith` and `npx create-codex-app`
-from there, and an agent-free offline run. **Changes if:** npm lets a bare command resolve a scoped
-package, which would make the bare alias unnecessary.
+from there, and an agent-free offline run. **Published:** all seven at `0.1.0-alpha.4` on
+2026-12-11 under `next` (npm refuses a prerelease without `--tag`), `latest` moved to it for
+`vibesmith` and set by npm for `@vibesmith/cli` as a first version; the agent aliases' `latest`
+still names alpha.2, which works. Verified from the registry with a fresh cache: `npx vibesmith`
+installs the thin package plus `@vibesmith/cli` and prints the usage, `npx @vibesmith/codex@next`
+prints `create-codex-app`, an agent-free offline run writes the project, and the npm page's
+README heading reads `vibesmith`. Git tag `v0.1.0-alpha.4`. **Changes if:** npm lets a bare
+command resolve a scoped package, which would make the bare alias unnecessary.
 
