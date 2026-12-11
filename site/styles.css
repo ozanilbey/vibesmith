@@ -89,7 +89,10 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 .nav nav { margin-left: auto; display: flex; gap: 1.25rem; font-size: 0.9rem; color: var(--muted); }
 .nav nav a:hover { color: var(--text); }
 .wordmark { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 650; letter-spacing: -0.01em; }
-.theme { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 999px; width: 2rem; height: 2rem; cursor: pointer; display: grid; place-items: center; font-size: 0.95rem; }
+.nav__icons { display: flex; gap: 0.4rem; }
+.icon-button { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 999px; width: 2rem; height: 2rem; cursor: pointer; display: grid; place-items: center; font-size: 0.95rem; padding: 0; }
+.icon-button:hover { color: var(--text); }
+.icon-button svg { width: 1rem; height: 1rem; }
 .theme__moon { display: none; }
 [data-theme="dark"] .theme__moon { display: inline; }
 [data-theme="dark"] .theme__sun { display: none; }
