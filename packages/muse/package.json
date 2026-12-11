@@ -1,6 +1,6 @@
 {
   "name": "@vibesmith/muse",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.4",
   "description": "create-muse-app: vibesmith for Muse Code. Asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks.",
   "keywords": [
     "vibesmith",
@@ -35,7 +35,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "vibesmith": "^0.1.0-alpha.2"
+    "@vibesmith/cli": "^0.1.0-alpha.4"
   },
   "license": "MIT"
 }

@@ -476,3 +476,21 @@ long `@vibesmith/create-<agent>-app` aliases for `npm create` (still later), the
 **Changes if:** a bare `create-<agent>-app` name is won, which makes that alias installable
 without the scope; or an agent's `--version` stops answering, which makes detection miss it.
 
+## D28. The code lives in `@vibesmith/cli`; bare `vibesmith` is the thin `npx` entry (2026-12-11, later)
+
+Reverses the packaging half of D27 the same day, on Ozan's question: the command must be
+`npx vibesmith`, but the package should be under the organisation. `npx vibesmith` can only run a
+package literally named `vibesmith`, so the bare name must exist; D27 put the code in it, which was
+a choice, not a constraint. Now `@vibesmith/cli` holds all the code and every bin (`vibesmith`,
+`create-<agent>-app` for each agent; the global install), and bare `vibesmith` is a thin alias like
+the agent ones: a manifest, a one-line bin named `vibesmith` that imports `@vibesmith/cli/cli`, and
+a short README that points at the scope. Every alias depends on `@vibesmith/cli` by a caret range.
+All seven are at `0.1.0-alpha.4`, so the family reads as one release. **Why:** the scope was
+chosen as the one name that is promoted (D23), and the code under it is more consistent with that
+than a bare package that shares the name; the bare package holds nothing but the entry, and
+nothing is squatted because it must exist for the command either way. **Verified:** 174 tests;
+`npm pack` of `@vibesmith/cli`, `vibesmith` and `@vibesmith/codex` installed into a clean prefix,
+the aliases resolving `@vibesmith/cli` from the tree, `npx vibesmith` and `npx create-codex-app`
+from there, and an agent-free offline run. **Changes if:** npm lets a bare command resolve a scoped
+package, which would make the bare alias unnecessary.
+

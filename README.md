@@ -100,10 +100,11 @@ sees changed, and a test compares the two runs. Later still, the other four agen
 `docs/agents.md`): `--agent codex|grok|gemini|muse` writes the same project with that agent's
 hooks file, context file and skills folder, every hook script unchanged behind one shim, with the
 facts checked against each vendor's documentation and the unverified ones listed. The bank stopped
-naming Claude's files in the same pass. On 2026-12-11 the package became `vibesmith` with every
-command in it, the five scoped names became thin aliases under `packages/`, and the bare command
-learned to find the agent on its own (D27). All six published as `0.1.0-alpha.2` the same day and
-verified from the registry.
+naming Claude's files in the same pass. On 2026-12-11 the bare command learned to find the agent
+on its own, and the packages took their final shape: `@vibesmith/cli` holds the code and every
+command, bare `vibesmith` is the `npx` entry, and the five scoped agent names are thin aliases
+under `packages/` (D27, D28). All seven published as `0.1.0-alpha.4` and verified from the
+registry.
 
 ## Install
 
@@ -111,16 +112,17 @@ verified from the registry.
 npx vibesmith                          # finds the coding agent you have, asks what you are building
 npx vibesmith <name> "<idea>"          # the same with both given up front, for scripts
 npx vibesmith --codex                  # for one agent in particular (--claude, --grok, --gemini, --muse)
-npm install -g vibesmith               # then: vibesmith, or create-claude-app, create-codex-app, …
+npm install -g @vibesmith/cli          # then: vibesmith, create-claude-app, create-codex-app, …
 npx @vibesmith/codex                   # the same as create-codex-app, one bin per scoped alias
 ```
 
-`vibesmith` is the package and the command; with no flag it looks for the agents' binaries and
-uses the one it finds, asks when there are several, and writes an agent-free project with
-`AGENTS.md` and no hooks when there are none. `@vibesmith/claude`, `@vibesmith/codex`,
-`@vibesmith/grok`, `@vibesmith/gemini` and `@vibesmith/muse` are thin aliases of it, one command
-each (D27, `docs/naming.md`). The bare `create-<agent>-app` names on npm belong to other people's
-placeholders, so the commands come from `vibesmith` or the scoped aliases. To work from a clone:
+`vibesmith` is the command; with no flag it looks for the agents' binaries and uses the one it
+finds, asks when there are several, and writes an agent-free project with `AGENTS.md` and no hooks
+when there are none. The code and every command live in `@vibesmith/cli`; bare `vibesmith` and
+`@vibesmith/claude`, `@vibesmith/codex`, `@vibesmith/grok`, `@vibesmith/gemini` and
+`@vibesmith/muse` are thin aliases of it, one command each (D28, `docs/naming.md`). The bare
+`create-<agent>-app` names on npm belong to other people's placeholders, so those commands come
+from `@vibesmith/cli` or the scoped aliases. To work from a clone:
 
 ```bash
 npm install
@@ -159,8 +161,8 @@ beside them that translates its payload and enforces the permission denials befo
 so the blocked tier holds everywhere. Codex, Grok Build, Gemini CLI and Muse Code load project hooks
 only once you trust the folder; the generated rules file says how. Those four were built from the
 vendors' documentation on 2026-12-09 and not yet run against the binaries; `docs/agents.md` lists
-what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag; `vibesmith` installs
-all five commands and `vibesmith` itself, and `packages/<agent>/` holds the one-bin aliases.
+what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag; `@vibesmith/cli`
+installs all five commands and `vibesmith` itself, and `packages/` holds the one-bin aliases.
 
 ## Website
 
@@ -185,7 +187,7 @@ functions, so a file reads top to bottom as a table of contents.
 | `src/` | the engine, which knows no agent: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan and the degradation rule, `materialize.ts` plan to disk, `aggregate.ts` the rules file, DECISIONS.md and friends, `prompts.ts` what is said to the model, `templates.ts`, `scaffold.ts`, `cli.ts` |
 | `src/adapters/` | `types.ts` the five interfaces (model, enforcement, context writer, hand-off, capability row); `none.ts` the null agent and the offline model; `index.ts` the registry behind `--agent` |
 | `src/adapters/claude-code/` | the only folder that knows Claude Code: `model.ts` the `claude -p` transport; `index.ts` the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering, the `claude` launch and the capability row |
-| `packages/<agent>/` | the five `@vibesmith/<agent>` alias packages: a manifest, a one-line bin that presets `--agent` and imports `vibesmith/cli`, a short README |
+| `packages/` | the six thin alias packages, bare `vibesmith` and `@vibesmith/<agent>`: a manifest, a one-line bin that imports `@vibesmith/cli/cli` (the agent ones preset `--agent`), a short README |
 | `site/` | the website: one static page (`index.html`, `styles.css`, `main.js`), no build step; `.github/workflows/pages.yml` deploys it to GitHub Pages by hand once Pages is enabled |
 | `src/adapters/{codex,grok,gemini,muse}/` | the same two files per agent; `shim.ts` the Claude-shaped hooks file they share and the shim installer; `transport.ts` spawning a binary and reading JSON out of its output |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |

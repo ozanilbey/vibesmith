@@ -6,4 +6,4 @@
 npx @vibesmith/muse <name> "<idea>"
 ```
 
-All the code lives in the `vibesmith` package, which also installs this command and the four for the other agents: `npm install -g vibesmith`.
+The code lives in `@vibesmith/cli`, which installs this command and the others: `npm install -g @vibesmith/cli`. `npx vibesmith` is the same engine with the agent found on your machine.

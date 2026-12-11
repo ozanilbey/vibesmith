@@ -138,13 +138,13 @@ Then the four modules, the `codex` value for `--agent`, the alias bin.
   the flag is built: the five binaries are probed in parallel; one found means use it and say so;
   several means ask, or under `--yes` stop and name the flag; none means the null agent, which
   writes a generic `AGENTS.md` and no hooks.
-- The package split: `vibesmith` (the root) holds all the code and six bins, `vibesmith` plus
-  `create-<agent>-app` for each agent; `npx vibesmith` works because npm runs the bin named like
-  the package. `packages/<agent>/` holds the five `@vibesmith/<agent>` aliases, one bin each,
-  pinned to the exact `vibesmith` version. `@vibesmith/auto` and `create-vibe-app` are gone:
+- The package split (D27, revised by D28 the same day): `@vibesmith/cli` (the root) holds all the
+  code and six bins, `vibesmith` plus `create-<agent>-app` for each agent. `packages/` holds the
+  thin aliases, one bin each, depending on `@vibesmith/cli` by a caret range: bare `vibesmith`, the
+  `npx` entry, and the five `@vibesmith/<agent>`. `@vibesmith/auto` and `create-vibe-app` are gone:
   `vibesmith` is the auto-selecting command.
 - Naming, decided 2026-12-09 (D23, `docs/naming.md`) and revised 2026-12-11 (D27): the project is
-  `vibesmith`, the npm scope and now the bare package too. Claude, Codex and Muse are three
+  `vibesmith`, the npm scope, with the bare name as the `npx` entry. Claude, Codex and Muse are three
   trademarks held by three companies, and the bare `create-<agent>-app` names are taken on npm
   anyway, so nothing is squatted and `vibesmith` is the one name that is promoted.
 - The bank is one bank. Agent-specific questions (the Stop hook, the revisit skill) are gated by
