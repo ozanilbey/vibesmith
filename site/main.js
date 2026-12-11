@@ -38,7 +38,7 @@ const hero = document.querySelector("[data-hero]");
 const title = document.querySelector("[data-title]");
 const mark = document.querySelector("[data-mark]");
 const install = document.querySelector("[data-install]");
-const tabs = install ? [...install.querySelectorAll("[data-tab]")] : [];
+const tabs = [...document.querySelectorAll("[data-tab]")];
 const commands = document.querySelectorAll("[data-command]");
 const note = install?.querySelector("[data-install-note]");
 

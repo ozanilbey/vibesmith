@@ -108,7 +108,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .install__auto { margin-left: 0.5rem; }
 .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 72ch; margin: 1.5rem 0 2.25rem; }
 .install { max-width: 860px; }
-.install__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.install__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 0.3rem 0.8rem 0.3rem 0.5rem; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
 .install__tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .install__row { display: flex; align-items: stretch; gap: 0.5rem; }
