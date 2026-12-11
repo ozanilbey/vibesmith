@@ -126,7 +126,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .cycle-toggle__play, .cycle-toggle[aria-pressed="true"] .cycle-toggle__pause { display: none; }
 .cycle-toggle[aria-pressed="true"] .cycle-toggle__play { display: block; }
 .install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
-.install__tabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--border); color: var(--text); font-weight: 600; }
+.install__tabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--border); color: var(--text); }
 .install__row pre { display: flex; align-items: center; gap: 1rem; margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.6rem 0.7rem 1rem; font-size: 0.95rem; }
 .install__row pre code { flex: 1; overflow-x: auto; white-space: nowrap; }
 .install__row--center { display: flex; justify-content: center; }
