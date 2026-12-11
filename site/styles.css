@@ -109,10 +109,10 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .hero__title { display: flex; align-items: center; gap: 0.35em; max-width: none; font-family: var(--mono); font-weight: 600; letter-spacing: -0.04em; font-size: clamp(2rem, 5.6vw, 4rem); }
 .hero__command { display: grid; }
 .hero__word { grid-area: 1 / 1; white-space: nowrap; }
-.hero__word.is-leaving { animation: title-out 0.3s ease forwards; }
-.hero__word.is-entering { animation: title-in 0.35s ease; }
-@keyframes title-out { to { opacity: 0; transform: translateY(-0.35em); } }
-@keyframes title-in { from { opacity: 0; transform: translateY(0.35em); } }
+.hero__word.is-leaving { animation: title-out 0.6s linear forwards; }
+.hero__word.is-entering { animation: title-in 0.6s linear; }
+@keyframes title-out { to { opacity: 0; transform: translateY(-1em); } }
+@keyframes title-in { from { opacity: 0; transform: translateY(1em); } }
 .mark { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.1em; }
 .mark--xs { width: 1rem; height: 1rem; }
 .install__tabs .mark, .hero__title .mark { color: var(--text); }
