@@ -101,7 +101,8 @@ hooks file, context file and skills folder, every hook script unchanged behind o
 facts checked against each vendor's documentation and the unverified ones listed. The bank stopped
 naming Claude's files in the same pass. On 2026-12-11 the package became `vibesmith` with every
 command in it, the five scoped names became thin aliases under `packages/`, and the bare command
-learned to find the agent on its own (D27).
+learned to find the agent on its own (D27). All six published as `0.1.0-alpha.2` the same day and
+verified from the registry.
 
 ## Install
 

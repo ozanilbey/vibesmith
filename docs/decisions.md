@@ -464,7 +464,13 @@ the website already promises `npx vibesmith`. **Verified:** 173 tests; the matri
 `npm pack` of `vibesmith`, `@vibesmith/codex` and `@vibesmith/claude` installed into a clean
 prefix (the aliases resolve `vibesmith` from the tree, no registry), all six bins on `.bin`,
 `npx vibesmith` with no agent on the path writes the agent-free project, and `npx create-codex-app`
-runs the full scaffold, install and checks from there. **Not built:** `@vibesmith/auto` (dropped),
+runs the full scaffold, install and checks from there. **Published:** all six at `0.1.0-alpha.2`
+under the `next` tag on 2026-12-11, from Ozan's terminal with his second factor once per package
+(npm now stages a publish: a `0.0.0-stage` placeholder showed for about four minutes before the
+versions appeared). npm made `vibesmith`'s first version `latest` as well. Verified from the
+registry with a fresh cache: `npx vibesmith@next --help`, `npx @vibesmith/codex@next --help`
+(prints `create-codex-app`), and `npx vibesmith@next` with no agent on the path writes the
+agent-free project. Git tag `v0.1.0-alpha.2`. **Not built:** `@vibesmith/auto` (dropped),
 long `@vibesmith/create-<agent>-app` aliases for `npm create` (still later), the bare-name dispute.
 **Changes if:** a bare `create-<agent>-app` name is won, which makes that alias installable
 without the scope; or an agent's `--version` stops answering, which makes detection miss it.
