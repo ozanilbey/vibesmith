@@ -103,15 +103,8 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .hero__title { display: flex; align-items: center; gap: 0.35em; max-width: none; font-family: var(--mono); font-weight: 600; letter-spacing: -0.04em; font-size: clamp(2rem, 5.6vw, 4rem); }
 .hero__command { display: inline-block; transition: opacity 0.35s ease, transform 0.35s ease; }
 .hero__command.is-leaving { opacity: 0; transform: translateY(0.25em); }
-.mark { display: inline-grid; place-items: center; width: 1em; height: 1em; border-radius: 0.22em; font-family: var(--sans); font-weight: 700; font-size: 0.78em; line-height: 1; color: #fff; background: var(--mark, var(--accent)); flex: none; transition: background 0.35s ease; }
-.mark--xs { width: 1.1rem; height: 1.1rem; font-size: 0.65rem; border-radius: 4px; }
-.mark--claude { --mark: #d97757; }
-.mark--codex { --mark: #111113; }
-[data-theme="dark"] .mark--codex { --mark: #f5f5f4; color: #111113; }
-.mark--grok { --mark: #3a3a3f; }
-.mark--gemini { --mark: #3b82f6; }
-.mark--muse { --mark: #6366f1; }
-.mark--auto { --mark: var(--accent); }
+.mark { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.1em; }
+.mark--xs { width: 1rem; height: 1rem; }
 .install__auto { margin-left: 0.5rem; }
 .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 72ch; margin: 1.5rem 0 2.25rem; }
 .install { max-width: 860px; }
