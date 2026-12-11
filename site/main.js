@@ -94,13 +94,13 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     try {
       await navigator.clipboard.writeText(text.trim());
       button.dataset.copied = "1";
-      button.textContent = "Copied";
+      button.title = "Copied";
       setTimeout(() => {
         delete button.dataset.copied;
-        button.textContent = "Copy";
+        button.title = "Copy";
       }, 1600);
     } catch {
-      button.textContent = "Select and copy";
+      button.title = "Select the command and copy it";
     }
   });
 }

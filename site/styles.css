@@ -114,13 +114,17 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .install__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
 .install__tabs button[aria-selected="true"] { background: var(--code-bg); color: var(--text); font-weight: 600; }
-.install__row { display: flex; align-items: stretch; gap: 0.5rem; }
-.install__row pre { flex: 1; margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; overflow-x: auto; font-size: 0.95rem; }
-.install__row--center { display: inline-flex; margin-inline: auto; }
+.install__row pre { display: flex; align-items: center; gap: 1rem; margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.6rem 0.7rem 1rem; font-size: 0.95rem; }
+.install__row pre code { flex: 1; overflow-x: auto; white-space: nowrap; }
+.install__row--center { display: flex; justify-content: center; }
 .install__row--center pre { flex: none; }
-.copy { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; padding: 0 1rem; cursor: pointer; font: inherit; font-size: 0.85rem; }
-.copy:hover { border-color: var(--text); }
-.copy[data-copied] { color: var(--ok); border-color: var(--ok); }
+.copy { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; padding: 0; flex: none; }
+.copy:hover { color: var(--text); background: var(--surface); }
+.copy svg { width: 1rem; height: 1rem; }
+.copy__done { display: none; }
+.copy[data-copied] { color: var(--ok); }
+.copy[data-copied] .copy__icon { display: none; }
+.copy[data-copied] .copy__done { display: block; }
 .install__note { color: var(--muted); font-size: 0.78rem; margin: 0.6rem 0 0; }
 .install__note code { font-size: inherit; }
 
