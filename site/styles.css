@@ -210,7 +210,8 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .tier h3 { display: flex; align-items: baseline; gap: 0.6rem; font-weight: 500; color: var(--muted); }
 .tier__name { color: var(--text); font-weight: 600; font-size: 0.95rem; }
 .tier__means { color: var(--text) !important; font-size: 0.95rem !important; flex: 0 !important; margin: -0.3rem 0 0.2rem !important; }
-.tier p { margin: 0; color: var(--muted); font-size: 0.9rem; flex: 1; }
+.tier p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.tier pre { margin-top: 0.4rem; }
 .tier pre { margin: 0; background: var(--code-bg); border-radius: 8px; padding: 0.8rem 0.9rem; overflow-x: auto; font-size: 0.78rem; line-height: 1.55; white-space: pre-wrap; }
 .tier--blocked .tier__name { color: var(--refuse); }
 .t-call { display: block; }
