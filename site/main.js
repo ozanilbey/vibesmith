@@ -217,7 +217,7 @@ if (story) {
     consequence.textContent = q.then;
     for (const [n, label] of q.options.entries()) {
       const li = document.createElement("li");
-      li.innerHTML = `<i class="dot" aria-hidden="true"></i><span>${label}</span>${q.recommended === n ? '<span class="rec">recommended</span>' : ""}`;
+      li.innerHTML = `<i class="dot" aria-hidden="true"></i><span>${label}</span>${q.recommended === n ? '<span class="rec">(recommended)</span>' : ""}`;
       options.append(li);
     }
     const items = [...options.children];
