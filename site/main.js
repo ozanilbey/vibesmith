@@ -50,8 +50,12 @@ function show(agent, { animate = true } = {}) {
     title.classList.remove("is-leaving");
   };
   if (animate && !reduced) {
+    title.classList.remove("is-entering");
     title.classList.add("is-leaving");
-    setTimeout(swap, 350);
+    setTimeout(() => {
+      swap();
+      title.classList.add("is-entering");
+    }, 300);
   } else swap();
   for (const t of tabs) t.setAttribute("aria-selected", String(t.dataset.tab === agent.key));
   for (const el of commands) el.textContent = agent.install;
