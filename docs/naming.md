@@ -11,24 +11,23 @@ stay for the record, old scope names included. What is settled:
 
 | Package | Bin(s) | Role |
 | --- | --- | --- |
-| `@vibesmith/cli` | `vibe`, `create-vibe-app`, `create-claude-app`, `create-codex-app`, `create-muse-app` | all the code; the global install |
-| `@vibesmith/auto` | `create-vibe-app` | auto-select, for `npx` |
-| `@vibesmith/claude` | `create-claude-app` | this repository today; an alias of `cli` later |
-| `@vibesmith/codex`, `@vibesmith/muse` | `create-codex-app`, `create-muse-app` | likewise, once built |
+| `vibesmith` | `vibesmith`, `create-claude-app`, `create-codex-app`, `create-grok-app`, `create-gemini-app`, `create-muse-app` | all the code; `npx vibesmith` auto-selects; the global install (D27, 2026-12-11) |
+| `@vibesmith/claude`, `@vibesmith/codex`, `@vibesmith/grok`, `@vibesmith/gemini`, `@vibesmith/muse` | `create-<agent>-app` | thin one-bin aliases of `vibesmith`, under `packages/<agent>/` |
 
-- **One bin per `npx`-able package.** `npx <package>` runs a bin only when the package has exactly
-  one (or one named like the package); with several it fails. So `cli` is for global install only,
-  and every name people will `npx` is a one-bin alias of it.
+- **`npx` and several bins.** `npx <package>` runs a bin when the package has exactly one, or one
+  named like the package. `vibesmith` has a bin named `vibesmith`, so it carries every command and
+  still works under `npx`; the first draft of this table (2026-12-09) planned `@vibesmith/cli` for
+  global install only and `@vibesmith/auto` as the `npx` entry, which the name-match rule makes
+  unnecessary. The scoped aliases stay because `npx @vibesmith/codex` must resolve one bin.
 - **Long aliases later, if wanted:** `@vibesmith/create-claude-app` and friends, for the `npm create`,
   `yarn create` and `pnpm create` spellings, which prepend `create-` to what you type. The
   create-prefixed short form (`create-claude`) was considered and rejected as neither convention.
 - **Flags:** `--agent <name>` canonical, `--claude`, `--codex`, `--muse` as sugar for it.
-- **Auto-select:** the default of `vibe` and `create-vibe-app`; one agent installed means use it
-  and say so; several with a person present means ask; several under `--yes` means stop and name
-  the flag; none means offline with a generic `AGENTS.md` and no hooks.
-- **Repository:** one, named after the scope, with `packages/cli`, `packages/auto`,
-  `packages/claude`, `packages/codex`, `packages/muse` mirroring the npm names. This repository
-  becomes it at the core extraction (GitHub redirects the old name); `create-muse-app` stays frozen.
+- **Auto-select:** the default of `vibesmith` (built 2026-12-11, D27); one agent installed means
+  use it and say so; several with a person present means ask; several under `--yes` means stop
+  and name the flag; none means offline with a generic `AGENTS.md` and no hooks.
+- **Repository:** one, named after the scope. The root is the `vibesmith` package; the aliases
+  live in `packages/<agent>/`, three files each. `create-muse-app` stays frozen.
 - **Dispute of the bare name:** deferred until the other packages exist.
 
 **The scope is `vibesmith`**, registered by Ozan as an npm organisation on 2026-12-09 after the

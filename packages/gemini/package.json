@@ -1,0 +1,41 @@
+{
+  "name": "@vibesmith/gemini",
+  "version": "0.1.0-alpha.2",
+  "description": "create-gemini-app: vibesmith for Gemini CLI. Asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks.",
+  "keywords": [
+    "vibesmith",
+    "create-gemini-app",
+    "gemini",
+    "scaffold",
+    "nextjs",
+    "agent",
+    "hooks"
+  ],
+  "homepage": "https://github.com/ozanilbey/vibesmith#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ozanilbey/vibesmith.git",
+    "directory": "packages/gemini"
+  },
+  "bugs": {
+    "url": "https://github.com/ozanilbey/vibesmith/issues"
+  },
+  "author": "Ozan Ilbey Yilmaz",
+  "type": "module",
+  "bin": {
+    "create-gemini-app": "bin.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bin.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "vibesmith": "0.1.0-alpha.2"
+  },
+  "license": "MIT"
+}

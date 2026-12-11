@@ -2,7 +2,7 @@
 
 Written 2026-11-10, before the Claude version was finished. This is the plan for what comes after
 it: extracting the agent-agnostic core, adding Muse and Codex adapters, and shipping
-`create-vibe-app` as the router in front of all of them.
+`vibesmith` as the router in front of all of them.
 
 ## The decision this records
 
@@ -22,8 +22,8 @@ adapters/
   muse-code/    same four, ported from the frozen event repo
   codex/        same four, written after research
 bins/
-  create-vibe-app     the router: --agent claude|codex|muse, or auto-detect
-  create-claude-app   alias: create-vibe-app --agent claude
+  vibesmith           the router: --agent claude|codex|muse, or auto-detect
+  create-claude-app   alias: vibesmith --agent claude
   create-codex-app    alias
   create-muse-app     alias
 ```
@@ -132,23 +132,21 @@ cannot block, the degradation rule from phase 1 is what makes the Codex version 
 bank, fewer `blocked` tiers, and the generated project says which rules are advisory there.
 Then the four modules, the `codex` value for `--agent`, the alias bin.
 
-## Phase 4: create-vibe-app, the router
+## Phase 4: `vibesmith`, the router (done 2026-12-11, D27)
 
-- `--agent claude|codex|grok|gemini|muse` exists (D25), with `--<agent>` sugar and one bin file per
-  agent under `bin/`. Still to build: auto-detect without the flag (detect which agent binaries are
-  installed; one found means use it and say so; several means ask; none means offline with a
-  generic `AGENTS.md` and no hooks, which is what the null adapter already produces), and the
-  package split below.
-- The alias packages are one `package.json` and one bin each. They exist because `npx` runs a
-  package's bin only when it has exactly one, and for discoverability (`npx @vibesmith/claude`,
-  the bare command `create-claude-app`), and nothing else.
-- Naming, decided 2026-12-09 (`docs/decisions.md` D23, `docs/naming.md`): the project is
-  `vibesmith` and so is the npm scope. `@vibesmith/cli` holds all the code and every bin
-  (`vibesmith`, `create-vibe-app`, `create-<agent>-app`); `@vibesmith/auto` and
-  `@vibesmith/<agent>` are one-bin aliases of it. Grok Build joins Codex and Muse as a target. Claude, Codex and
-  Muse are three trademarks held by three companies, and the bare names are taken on npm anyway
-  (`create-claude-app` and `create-vibe-app` both, by placeholders), so nothing is squatted and
-  the scope is the one name that can be promoted.
+- `--agent claude|codex|grok|gemini|muse` exists (D25), with `--<agent>` sugar. Auto-detect without
+  the flag is built: the five binaries are probed in parallel; one found means use it and say so;
+  several means ask, or under `--yes` stop and name the flag; none means the null agent, which
+  writes a generic `AGENTS.md` and no hooks.
+- The package split: `vibesmith` (the root) holds all the code and six bins, `vibesmith` plus
+  `create-<agent>-app` for each agent; `npx vibesmith` works because npm runs the bin named like
+  the package. `packages/<agent>/` holds the five `@vibesmith/<agent>` aliases, one bin each,
+  pinned to the exact `vibesmith` version. `@vibesmith/auto` and `create-vibe-app` are gone:
+  `vibesmith` is the auto-selecting command.
+- Naming, decided 2026-12-09 (D23, `docs/naming.md`) and revised 2026-12-11 (D27): the project is
+  `vibesmith`, the npm scope and now the bare package too. Claude, Codex and Muse are three
+  trademarks held by three companies, and the bare `create-<agent>-app` names are taken on npm
+  anyway, so nothing is squatted and `vibesmith` is the one name that is promoted.
 - The bank is one bank. Agent-specific questions (the Stop hook, the revisit skill) are gated by
   capability, not by agent name, so a future agent with hooks gets them for free.
 

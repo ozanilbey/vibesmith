@@ -1,0 +1,41 @@
+{
+  "name": "@vibesmith/grok",
+  "version": "0.1.0-alpha.2",
+  "description": "create-grok-app: vibesmith for Grok Build. Asks the product questions a coding agent never asks, then turns every answer into code, checks and hooks.",
+  "keywords": [
+    "vibesmith",
+    "create-grok-app",
+    "grok",
+    "scaffold",
+    "nextjs",
+    "agent",
+    "hooks"
+  ],
+  "homepage": "https://github.com/ozanilbey/vibesmith#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ozanilbey/vibesmith.git",
+    "directory": "packages/grok"
+  },
+  "bugs": {
+    "url": "https://github.com/ozanilbey/vibesmith/issues"
+  },
+  "author": "Ozan Ilbey Yilmaz",
+  "type": "module",
+  "bin": {
+    "create-grok-app": "bin.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bin.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "vibesmith": "0.1.0-alpha.2"
+  },
+  "license": "MIT"
+}

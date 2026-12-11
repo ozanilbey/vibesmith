@@ -37,8 +37,9 @@ dependencies, scripts, rules in `CLAUDE.md`, checks in CI, and hooks and permiss
 library, a file or a rule.
 
 ```
-npx @vibesmith/claude
+npx vibesmith
 
+  Found Claude Code; the project is for it. --agent <name> picks another.
   What are you building? One line.
     a marketplace where researchers publish and sell fine-tuned models
   Project folder name                                           modelmarket
@@ -98,22 +99,26 @@ sees changed, and a test compares the two runs. Later still, the other four agen
 `docs/agents.md`): `--agent codex|grok|gemini|muse` writes the same project with that agent's
 hooks file, context file and skills folder, every hook script unchanged behind one shim, with the
 facts checked against each vendor's documentation and the unverified ones listed. The bank stopped
-naming Claude's files in the same pass.
+naming Claude's files in the same pass. On 2026-12-11 the package became `vibesmith` with every
+command in it, the five scoped names became thin aliases under `packages/`, and the bare command
+learned to find the agent on its own (D27).
 
 ## Install
 
 ```bash
-npx @vibesmith/claude                      # asks what you are building, then the folder name
-npx @vibesmith/claude <name> "<idea>"      # the same with both given up front, for scripts
-npm install -g @vibesmith/claude           # then: create-claude-app <name> "<idea>"
+npx vibesmith                          # finds the coding agent you have, asks what you are building
+npx vibesmith <name> "<idea>"          # the same with both given up front, for scripts
+npx vibesmith --codex                  # for one agent in particular (--claude, --grok, --gemini, --muse)
+npm install -g vibesmith               # then: vibesmith, or create-claude-app, create-codex-app, …
+npx @vibesmith/codex                   # the same as create-codex-app, one bin per scoped alias
 ```
 
-The bare `create-claude-app` name on npm belongs to someone else's empty placeholder, so the
-package lives in a scope with its future siblings for other agents; the command you type is
-`create-claude-app` either way. The scope is `vibesmith`, chosen on 2026-12-09 after the search
-recorded in `docs/naming.md`; its siblings for other agents will be `@vibesmith/codex`,
-`@vibesmith/grok`, `@vibesmith/muse` and the auto-selecting `@vibesmith/auto`. Until the first
-publish, work from a clone:
+`vibesmith` is the package and the command; with no flag it looks for the agents' binaries and
+uses the one it finds, asks when there are several, and writes an agent-free project with
+`AGENTS.md` and no hooks when there are none. `@vibesmith/claude`, `@vibesmith/codex`,
+`@vibesmith/grok`, `@vibesmith/gemini` and `@vibesmith/muse` are thin aliases of it, one command
+each (D27, `docs/naming.md`). The bare `create-<agent>-app` names on npm belong to other people's
+placeholders, so the commands come from `vibesmith` or the scoped aliases. To work from a clone:
 
 ```bash
 npm install
@@ -126,7 +131,8 @@ npm run check                                                       # validate b
 Flags: `--depth quick|standard|thorough`, `--yes`, `--domains pm,ad,ds,pe,do`,
 `--answers decisions.json` (replay; what the file does not answer is defaulted, or recommended with
 `--yes`), `--dry-run`, `--offline`, `--no-scaffold`, `--no-install`, `--build`, `--dir`,
-`--agent claude|codex|grok|gemini|muse` (or `--codex`, `--grok`, …). Personal defaults:
+`--agent claude|codex|grok|gemini|muse` (or `--codex`, `--grok`, …; with neither, auto-detect).
+Personal defaults:
 `~/.config/vibesmith/defaults.yaml` with `{ "<question id>": { default, recommended } }`.
 
 Model: if the chosen agent's binary is installed (`claude`, `codex`, `grok`, `gemini`, `muse`; or
@@ -151,8 +157,8 @@ beside them that translates its payload and enforces the permission denials befo
 so the blocked tier holds everywhere. Codex, Grok Build, Gemini CLI and Muse Code load project hooks
 only once you trust the folder; the generated rules file says how. Those four were built from the
 vendors' documentation on 2026-12-09 and not yet run against the binaries; `docs/agents.md` lists
-what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag for the future
-one-bin packages; this package still installs `create-claude-app` only.
+what a first run must confirm. `bin/create-<agent>-app.mjs` presets the flag; `vibesmith` installs
+all five commands and `vibesmith` itself, and `packages/<agent>/` holds the one-bin aliases.
 
 ## Website
 
@@ -177,6 +183,7 @@ functions, so a file reads top to bottom as a table of contents.
 | `src/` | the engine, which knows no agent: `bank.ts` load and validate, `resolve.ts` the pure state machine, `apply.ts` actions to a plan and the degradation rule, `materialize.ts` plan to disk, `aggregate.ts` the rules file, DECISIONS.md and friends, `prompts.ts` what is said to the model, `templates.ts`, `scaffold.ts`, `cli.ts` |
 | `src/adapters/` | `types.ts` the five interfaces (model, enforcement, context writer, hand-off, capability row); `none.ts` the null agent and the offline model; `index.ts` the registry behind `--agent` |
 | `src/adapters/claude-code/` | the only folder that knows Claude Code: `model.ts` the `claude -p` transport; `index.ts` the `.claude/settings.json` hooks and permissions format, the `CLAUDE.md` rendering, the `claude` launch and the capability row |
+| `packages/<agent>/` | the five `@vibesmith/<agent>` alias packages: a manifest, a one-line bin that presets `--agent` and imports `vibesmith/cli`, a short README |
 | `site/` | the website: one static page (`index.html`, `styles.css`, `main.js`), no build step; `.github/workflows/pages.yml` deploys it to GitHub Pages by hand once Pages is enabled |
 | `src/adapters/{codex,grok,gemini,muse}/` | the same two files per agent; `shim.ts` the Claude-shaped hooks file they share and the shim installer; `transport.ts` spawning a binary and reading JSON out of its output |
 | `questions/*.yaml` | the bank: base scaffold, always-on security, five gated domains |
@@ -201,7 +208,7 @@ functions, so a file reads top to bottom as a table of contents.
 | [docs/demo.md](docs/demo.md) | demo script |
 | [docs/decisions.md](docs/decisions.md) | decisions about this project |
 | [docs/naming.md](docs/naming.md) | package names, commands and the scope: the candidates, the registry facts, the reasoning |
-| [docs/roadmap-core.md](docs/roadmap-core.md) | what comes after: one core, Muse and Codex adapters, a `create-vibe-app` router |
+| [docs/roadmap-core.md](docs/roadmap-core.md) | the four phases from one agent to the `vibesmith` router, all done; what stays constant |
 
 ## Domains
 
