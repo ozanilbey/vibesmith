@@ -174,7 +174,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .story__then { display: flex; gap: 0.75rem; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 1.1rem; opacity: 0; transform: translateY(6px); transition: opacity 0.4s ease, transform 0.4s ease; }
 .story__then.is-in { opacity: 1; transform: none; }
 .story__arrow { color: var(--accent); font-size: 1.1rem; line-height: 1.4; }
-.story__then p { margin: 0.35rem 0 0; color: var(--text); font-size: 0.95rem; line-height: 1.55; }
+.story__then p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
 .tier-pill { font-size: 0.7rem; letter-spacing: 0.04em; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--faint); }
 .tier-pill[data-tier="gate"] { color: var(--text); }
 .tier-pill[data-tier="blocked"] { color: var(--refuse); }
