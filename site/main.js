@@ -70,10 +70,8 @@ let pinned = false;
 const toggle = document.querySelector("[data-cycle-toggle]");
 function setPinned(value) {
   pinned = value;
-  if (!toggle) return;
-  toggle.setAttribute("aria-pressed", String(value));
-  toggle.setAttribute("aria-label", value ? "Resume the title" : "Pause the title");
-  toggle.title = value ? "Resume" : "Pause";
+  // Once the title is still there is nothing left to pause, so the control goes
+  if (toggle) toggle.hidden = value;
 }
 function startCycle(delay = 2800) {
   if (reduced || pinned || cycle) return;
@@ -92,15 +90,10 @@ if (title && hero) {
   // No pause on hover: a pointer resting over the hero when the page loads would stop the cycle
   // before it starts, and the behaviour would differ from one refresh to the next. A click pins.
   startCycle(1200);
-  // The pause control shows the state a tab click already sets; play resumes from the selected tab
+  // Pause stops the cycle for good, as a tab click does; the control then disappears
   toggle?.addEventListener("click", () => {
-    if (pinned) {
-      setPinned(false);
-      startCycle(1200);
-    } else {
-      setPinned(true);
-      stopCycle();
-    }
+    setPinned(true);
+    stopCycle();
   });
   if (reduced) toggle?.remove();
   for (const tab of tabs) {

@@ -127,9 +127,8 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .install__tabs { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .cycle-toggle { margin-left: auto; display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; background: transparent; color: var(--muted); border-radius: 999px; cursor: pointer; padding: 0; }
 .cycle-toggle:hover { color: var(--text); }
-.cycle-toggle svg { width: 1rem; height: 1rem; }
-.cycle-toggle__play, .cycle-toggle[aria-pressed="true"] .cycle-toggle__pause { display: none; }
-.cycle-toggle[aria-pressed="true"] .cycle-toggle__play { display: block; }
+.cycle-toggle svg { width: 1.25rem; height: 1.25rem; }
+.cycle-toggle[hidden] { display: none; }
 .install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
 .install__tabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--border); color: var(--text); }
 .install__row pre { display: flex; align-items: center; gap: 1rem; margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.6rem 0.7rem 1rem; font-size: 0.95rem; }
