@@ -6,7 +6,7 @@
   <title>create-claude-app · the product decisions, before the agent writes a line</title>
   <meta name="description" content="create-claude-app, create-codex-app and friends: one command asks the product questions a coding agent never asks, then hands the agent a project where every answer is code, a check or a hook." />
   <meta name="color-scheme" content="light dark" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8590c'/%3E%3Cpath d='M9 22 L16 9 L23 22 M12.5 17 H19.5' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -45,19 +45,15 @@
           <button role="tab" aria-selected="false" data-tab="grok"><span class="mark mark--grok mark--xs" aria-hidden="true">G</span>Grok Build</button>
           <button role="tab" aria-selected="false" data-tab="gemini"><span class="mark mark--gemini mark--xs" aria-hidden="true">✦</span>Gemini CLI</button>
           <button role="tab" aria-selected="false" data-tab="muse"><span class="mark mark--muse mark--xs" aria-hidden="true">M</span>Muse Code</button>
+          <button role="tab" aria-selected="false" data-tab="auto" class="install__auto"><span class="mark mark--auto mark--xs" aria-hidden="true">A</span>Auto</button>
         </div>
         <div class="install__row">
-          <pre class="mono" aria-live="polite"><code><span class="dim">$ </span><span data-command>npx @vibesmith/claude</span></code></pre>
+          <pre class="mono" aria-live="polite"><code><span class="dim">$ </span><span data-command>npx create-claude-app</span></code></pre>
           <button class="copy" type="button" data-copy aria-label="Copy command">Copy</button>
         </div>
-        <p class="install__note mono" data-install-note>Add <code>--codex</code>, <code>--grok</code>, <code>--gemini</code> or <code>--muse</code> for another agent; each one's own command follows.</p>
+        <p class="install__note mono" data-install-note>Writes <code>CLAUDE.md</code>, <code>.claude/settings.json</code> and the hook scripts, then hands off to <code>claude --permission-mode plan</code>.</p>
       </div>
 
-      <div class="hero__actions">
-        <a class="button button--primary" href="#questions">See the questions</a>
-        <a class="button" href="#how">How it works</a>
-        <a class="button" href="https://github.com/ozanilbey/vibesmith#readme" rel="noopener">Read the docs</a>
-      </div>
     </section>
 
     <!-- Questions: one plays as a story, the others wait for a click -->
@@ -248,7 +244,7 @@
             <tr><th scope="row" class="mono">create-muse-app</th><td>Muse Code</td><td class="mono">AGENTS.md</td><td class="mono">.muse/hooks.json</td><td class="mono">muse --trust-workspace</td><td><span class="status">from the docs</span></td></tr>
           </tbody>
         </table>
-        <p class="caption">"From the docs" means built against the vendor's documentation and not yet run against the binary; the repository lists what a first run must confirm. Today every command runs from <code>@vibesmith/claude</code> with its agent flag.</p>
+        <p class="caption">"From the docs" means built against the vendor's documentation and not yet run against the binary; the repository lists what a first run must confirm. Until each package is published, every command runs from <code>@vibesmith/claude</code> with its flag, such as <code>--codex</code>.</p>
       </div>
     </section>
 
@@ -294,7 +290,7 @@
     <section class="container section cta reveal">
       <h2>Try it</h2>
       <div class="install__row install__row--center">
-        <pre class="mono"><code><span class="dim">$ </span><span data-command>npx @vibesmith/claude</span></code></pre>
+        <pre class="mono"><code><span class="dim">$ </span><span data-command>npx create-claude-app</span></code></pre>
         <button class="copy" type="button" data-copy aria-label="Copy command">Copy</button>
       </div>
       <p class="caption">Needs Node 20 or newer. <span data-agent-name>Claude Code</span> is optional; without it the run is offline with generic wording.</p>
@@ -314,6 +310,6 @@
     </div>
   </footer>
 
-  <script src="main.js?v=4" defer></script>
+  <script src="main.js?v=6" defer></script>
 </body>
 </html>

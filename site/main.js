@@ -17,17 +17,20 @@ document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
 
 // Agents: one command each; today every one runs from the published package with its flag
 const AGENTS = [
-  { key: "claude", name: "Claude Code", glyph: "C", command: "create-claude-app", install: "npx @vibesmith/claude", model: "claude-code", handoff: 'claude --permission-mode plan "$(cat BUILD_PROMPT.md)"',
-    note: "Add <code>--codex</code>, <code>--grok</code>, <code>--gemini</code> or <code>--muse</code> for another agent; each one's own command follows." },
-  { key: "codex", name: "Codex", glyph: "X", command: "create-codex-app", install: "npx @vibesmith/claude --codex", model: "codex", handoff: 'codex --sandbox read-only "$(cat BUILD_PROMPT.md)"',
-    note: "Writes <code>AGENTS.md</code>, <code>.codex/hooks.json</code> and the same hook scripts. <code>create-codex-app</code> as its own package follows once the Codex run is verified." },
-  { key: "grok", name: "Grok Build", glyph: "G", command: "create-grok-app", install: "npx @vibesmith/claude --grok", model: "grok", handoff: 'grok --trust --plan "$(cat BUILD_PROMPT.md)"',
-    note: "Writes <code>AGENTS.md</code> and <code>.grok/hooks/vibesmith.json</code>. <code>create-grok-app</code> as its own package follows once the Grok Build run is verified." },
-  { key: "gemini", name: "Gemini CLI", glyph: "✦", command: "create-gemini-app", install: "npx @vibesmith/claude --gemini", model: "gemini", handoff: 'gemini --approval-mode plan -i "$(cat BUILD_PROMPT.md)"',
-    note: "Writes <code>GEMINI.md</code> and hooks in <code>.gemini/settings.json</code>. <code>create-gemini-app</code> as its own package follows once the Gemini CLI run is verified." },
-  { key: "muse", name: "Muse Code", glyph: "M", command: "create-muse-app", install: "npx @vibesmith/claude --muse", model: "muse", handoff: "muse --trust-workspace   # then paste BUILD_PROMPT.md",
-    note: "Writes <code>AGENTS.md</code> and <code>.muse/hooks.json</code>. <code>create-muse-app</code> as its own package follows once the Muse Code run is verified." },
+  { key: "claude", name: "Claude Code", glyph: "C", command: "create-claude-app", install: "npx create-claude-app", model: "claude-code", handoff: 'claude --permission-mode plan "$(cat BUILD_PROMPT.md)"',
+    note: "Writes <code>CLAUDE.md</code>, <code>.claude/settings.json</code> and the hook scripts, then hands off to <code>claude --permission-mode plan</code>." },
+  { key: "codex", name: "Codex", glyph: "X", command: "create-codex-app", install: "npx create-codex-app", model: "codex", handoff: 'codex --sandbox read-only "$(cat BUILD_PROMPT.md)"',
+    note: "Writes <code>AGENTS.md</code>, <code>.codex/hooks.json</code> and the hook scripts, then hands off to <code>codex --sandbox read-only</code>." },
+  { key: "grok", name: "Grok Build", glyph: "G", command: "create-grok-app", install: "npx create-grok-app", model: "grok", handoff: 'grok --trust --plan "$(cat BUILD_PROMPT.md)"',
+    note: "Writes <code>AGENTS.md</code>, <code>.grok/hooks/vibesmith.json</code> and the hook scripts, then hands off to <code>grok --trust --plan</code>." },
+  { key: "gemini", name: "Gemini CLI", glyph: "✦", command: "create-gemini-app", install: "npx create-gemini-app", model: "gemini", handoff: 'gemini --approval-mode plan -i "$(cat BUILD_PROMPT.md)"',
+    note: "Writes <code>GEMINI.md</code>, <code>.gemini/settings.json</code> and the hook scripts, then hands off to <code>gemini --approval-mode plan</code>." },
+  { key: "muse", name: "Muse Code", glyph: "M", command: "create-muse-app", install: "npx create-muse-app", model: "muse", handoff: "muse --trust-workspace   # then paste BUILD_PROMPT.md",
+    note: "Writes <code>AGENTS.md</code>, <code>.muse/hooks.json</code> and the hook scripts, then hands off to <code>muse --trust-workspace</code>." },
 ];
+// Auto is a tab, not a step in the cycle: it finds the coding agents on the machine and picks or asks
+const AUTO = { key: "auto", name: "A coding agent", glyph: "A", command: "vibesmith", install: "npx vibesmith",
+  note: "Finds the coding agents installed on your machine. One: runs its command. Several: asks which. Then the run is the same." };
 let current = AGENTS[0];
 
 // The hero title cycles through the agents until a tab pins one; the install block and the terminal follow
@@ -55,6 +58,7 @@ function show(agent, { animate = true } = {}) {
   for (const el of commands) el.textContent = agent.install;
   for (const el of document.querySelectorAll("[data-agent-name]")) el.textContent = agent.name;
   if (note) note.innerHTML = agent.note;
+  if (!agent.model) return;
   for (const el of document.querySelectorAll("[data-terminal-name]")) el.textContent = agent.command;
   for (const el of document.querySelectorAll("[data-terminal-model]")) el.textContent = agent.model;
   for (const el of document.querySelectorAll("[data-terminal-handoff]")) el.textContent = agent.handoff;
@@ -81,7 +85,7 @@ if (title && hero) {
     tab.addEventListener("click", () => {
       pinned = true;
       stopCycle();
-      show(AGENTS.find((a) => a.key === tab.dataset.tab));
+      show(tab.dataset.tab === "auto" ? AUTO : AGENTS.find((a) => a.key === tab.dataset.tab));
     });
   }
 }
@@ -146,7 +150,7 @@ const QUESTIONS = [
     options: ["Yes", "No, or not yet"], pick: 0,
     then: "A consent banner gating analytics, account export and deletion endpoints, a retention note in DECISIONS.md, and a test that deletion removes the user's rows." },
   { id: "do.stop-check", domain: "DevOps", short: "Stop while a check fails?", tier: "blocked",
-    prompt: () => `When ${current.name} thinks it is done, should it be allowed to stop while a check fails?`,
+    prompt: () => `When ${current.model ? current.name : "the agent"} thinks it is done, should it be allowed to stop while a check fails?`,
     options: ["No, keep working until the checks pass", "Yes, but show me the failing check"], pick: 0,
     then: "A Stop hook runs npm run check:fast and refuses to end the turn while it fails, feeding the output back to the agent. The slow checks stay with npm run check and CI." },
 ];
