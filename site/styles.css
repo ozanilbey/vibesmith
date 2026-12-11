@@ -147,12 +147,12 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 /* Story: six questions, one playing */
 .story { display: grid; grid-template-columns: 260px 1fr; gap: 1rem; align-items: start; }
 .story__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.story__list button { width: 100%; text-align: left; display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 10px; padding: 0.6rem 0.8rem; font: inherit; font-size: 0.9rem; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; }
+.story__list button { width: 100%; text-align: left; display: flex; align-items: center; gap: 0.6rem; border: 0; background: transparent; color: var(--muted); border-radius: 10px; padding: 0.6rem 0.8rem; font: inherit; font-size: 0.9rem; cursor: pointer; transition: color 0.2s ease; }
 .story__list button:hover { color: var(--text); }
-.story__list button[aria-selected="true"] { color: var(--text); background: var(--code-bg); font-weight: 600; }
+.story__list button[aria-selected="true"] { color: var(--text); background: var(--code-bg); }
 .story__list button .story__n { font-size: 0.72rem; color: var(--faint); letter-spacing: 0.06em; min-width: 1.4rem; }
 .story__list button[aria-selected="true"] .story__n { color: var(--accent); }
-.story__stage { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 1.5rem 1.75rem 1.75rem; min-height: 22rem; }
+.story__stage { padding: 0.6rem 0 0 1rem; min-height: 22rem; }
 .story__where { color: var(--faint); font-size: 0.78rem; letter-spacing: 0.04em; margin: 0 0 1rem; }
 .story__q { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; margin: 0 0 1.25rem; min-height: 2.6em; }
 .caret { display: inline-block; width: 0.08em; height: 1em; background: var(--accent); margin-left: 0.1em; vertical-align: -0.15em; animation: blink 1s steps(2) infinite; }
@@ -176,7 +176,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
   .story { grid-template-columns: 1fr; }
   .story__list { flex-direction: row; flex-wrap: wrap; }
   .story__list li { flex: 1 1 45%; }
-  .story__stage { min-height: 0; }
+  .story__stage { min-height: 0; padding: 1rem 0 0; }
 }
 
 /* Sections */
@@ -208,8 +208,8 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 
 
 /* Tiers */
-.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-.tier { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+.tier { display: flex; flex-direction: column; gap: 0.6rem; }
 .tier h3 { display: flex; align-items: baseline; gap: 0.6rem; font-weight: 500; color: var(--muted); }
 .tier__name { color: var(--text); font-weight: 600; font-size: 0.95rem; }
 .tier__means { color: var(--text) !important; font-size: 0.95rem !important; flex: 0 !important; margin: -0.3rem 0 0.2rem !important; }
@@ -222,7 +222,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .tier--blocked.is-visible .t-refuse { opacity: 0; transform: translateY(6px); animation: t-in 0.4s ease 0.9s forwards; }
 @keyframes t-in { to { opacity: 1; transform: none; } }
 @keyframes strike { to { text-decoration: line-through; color: var(--muted); } }
-@media (max-width: 900px) { .tiers { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .tiers { grid-template-columns: 1fr; gap: 2rem; } }
 
 /* Agents */
 .agents table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
