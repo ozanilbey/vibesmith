@@ -94,7 +94,7 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 .icon-button:hover { color: var(--text); opacity: 0.7; }
 .icon-button svg { width: 1rem; height: 1rem; }
 .theme__sun { display: none; }
-.theme__sun, .theme__moon { width: 1rem; height: 1rem; }
+.theme__sun, .theme__moon { width: 1.05rem; height: 1.05rem; }
 [data-theme="dark"] .theme__sun { display: block; }
 [data-theme="dark"] .theme__moon { display: none; }
 @media (prefers-color-scheme: dark) {
