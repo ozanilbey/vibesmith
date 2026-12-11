@@ -108,6 +108,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .hero__command.is-leaving { opacity: 0; transform: translateY(0.25em); }
 .mark { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.1em; }
 .mark--xs { width: 1rem; height: 1rem; }
+.install__tabs .mark { color: var(--text); }
 .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 72ch; margin: 1.5rem 0 2.25rem; }
 .install { max-width: 860px; }
 .install__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
