@@ -75,12 +75,9 @@ function stopCycle() {
   cycle = null;
 }
 if (title && hero) {
+  // No pause on hover: a pointer resting over the hero when the page loads would stop the cycle
+  // before it starts, and the behaviour would differ from one refresh to the next. A click pins.
   startCycle(1200);
-  // Pause only where a pause helps: over the tabs and over the command being read or copied
-  for (const el of hero.querySelectorAll("[role=tablist], .install")) {
-    el.addEventListener("mouseenter", stopCycle);
-    el.addEventListener("mouseleave", () => startCycle());
-  }
   for (const tab of tabs) {
     tab.addEventListener("click", () => {
       pinned = true;
