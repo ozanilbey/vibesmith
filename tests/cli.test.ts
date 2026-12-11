@@ -13,7 +13,7 @@ let dir: string;
 
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "cca-e2e-"));
-  await run("npx", ["tsx", "src/cli.ts", "demo", "a marketplace where researchers publish and sell fine-tuned models", "--yes", "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
+  await run("npx", ["tsx", "src/cli.ts", "demo", "a marketplace where researchers publish and sell fine-tuned models", "--claude", "--yes", "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
 }, 150_000);
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
@@ -64,7 +64,7 @@ describe("create-claude-app --yes --offline", () => {
     const fake = join(dir, "fake-claude");
     await writeFile(fake, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi\ncat > /dev/null\nexit 1\n');
     await chmod(fake, 0o755);
-    const out = await run("npx", ["tsx", "src/cli.ts", "fallback", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1", CLAUDE_BIN: fake } });
+    const out = await run("npx", ["tsx", "src/cli.ts", "fallback", "a simple game I can play with my friends online", "--claude", "--yes", "--depth", "quick", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1", CLAUDE_BIN: fake } });
     const plain = out.stdout.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "");
     expect(plain).toMatch(/BUILD_PROMPT\.md written \(templated; the model call failed\)/);
     const prompt = await readFile(join(dir, "fallback/BUILD_PROMPT.md"), "utf8");
@@ -74,7 +74,7 @@ describe("create-claude-app --yes --offline", () => {
   it("--answers without --yes defaults the questions the file does not answer, instead of accepting recommended", async () => {
     const answers = join(dir, "partial-answers.json");
     await writeFile(answers, JSON.stringify({ decisions: [{ id: "pe.database", value: "sqlite", status: "answered" }, { id: "pe.rendering", value: "ssr", status: "answered" }] }));
-    await run("npx", ["tsx", "src/cli.ts", "partial", "a notebook for my own garden", "--answers", answers, "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
+    await run("npx", ["tsx", "src/cli.ts", "partial", "a notebook for my own garden", "--claude", "--answers", answers, "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
     const decisions = JSON.parse(await readFile(join(dir, "partial/decisions.json"), "utf8")) as { decisions: { id: string; value: string; status: string; source?: string }[] };
     const by = new Map(decisions.decisions.map((d) => [d.id, d]));
     expect(by.get("pe.database")).toMatchObject({ value: "sqlite", status: "answered" });
@@ -83,7 +83,7 @@ describe("create-claude-app --yes --offline", () => {
     expect(decisions.decisions.filter((d) => d.status === "answered")).toHaveLength(2);
   }, 150_000);
 
-  it("--agent claude is the default and writes the same project (roadmap phase 1: nothing user-visible changes)", async () => {
+  it("--agent claude and --claude write the same project (roadmap phase 1: nothing user-visible changes)", async () => {
     await run("npx", ["tsx", "src/cli.ts", "agented", "a marketplace where researchers publish and sell fine-tuned models", "--agent", "claude", "--yes", "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
     for (const f of ["CLAUDE.md", "AGENTS.md", "BUILD_PROMPT.md", ".claude/settings.json", "package.json"]) {
       expect((await readFile(join(dir, "agented", f), "utf8")).replaceAll("agented", "demo"), f).toBe(await readFile(join(dir, "demo", f), "utf8"));
@@ -104,7 +104,7 @@ describe("create-claude-app --yes --offline", () => {
   }, 150_000);
 
   it("--dry-run writes nothing", async () => {
-    const out = await run("npx", ["tsx", "src/cli.ts", "dry", "a simple game I can play with my friends online", "--yes", "--depth", "quick", "--offline", "--dry-run", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
+    const out = await run("npx", ["tsx", "src/cli.ts", "dry", "a simple game I can play with my friends online", "--claude", "--yes", "--depth", "quick", "--offline", "--dry-run", "--dir", dir], { cwd: join(import.meta.dirname, ".."), timeout: 120_000, env: { ...process.env, CI: "1" } });
     expect(out.stdout).toContain("Dry run");
     await expect(readFile(join(dir, "dry/package.json"))).rejects.toThrow();
   }, 150_000);

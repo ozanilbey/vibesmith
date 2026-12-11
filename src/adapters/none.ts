@@ -25,8 +25,8 @@ export const offlineAdapter: ModelAdapter = {
 /** Generic names: AGENTS.md and the cross-agent .agents/ folder (agentskills.io; Codex, Gemini and Grok Build read it). */
 export const noWords: AgentWords = {
   agent: "the coding agent",
-  generator: "create-vibe-app",
-  package: "@vibesmith/auto",
+  generator: "vibesmith",
+  package: "vibesmith",
   rulesFile: "AGENTS.md",
   skillsDir: ".agents/skills",
   settingsFile: ".agents/hooks.json",

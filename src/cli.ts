@@ -14,7 +14,7 @@ import pc from "picocolors";
 import YAML from "yaml";
 
 // Engine and adapters
-import { AGENT_NAMES, agentByName, offlineAdapter, type AgentAdapter, type ModelAdapter, type SelectResult } from "./adapters/index.js";
+import { AGENT_NAMES, agentByName, detectAgents, noAgent, offlineAdapter, type AgentAdapter, type ModelAdapter, type SelectResult } from "./adapters/index.js";
 import { renderDecisionsMd, type RunMeta } from "./aggregate.js";
 import { buildPlan, type Plan } from "./apply.js";
 import { BankError, gatedDomains, loadBank, recommendedValue } from "./bank.js";
@@ -49,18 +49,19 @@ const { values: flags, positionals } = parseArgs({
 });
 
 // The agent: every agent-specific decision from here on goes through this adapter. --agent <name> is
-// the flag; --claude, --codex, --grok, --gemini and --muse are sugar for it (docs/naming.md).
-let agent: AgentAdapter;
+// the flag; --claude, --codex, --grok, --gemini and --muse are sugar for it (docs/naming.md). With
+// neither, the run starts by looking for the agents' binaries (chooseAgent below).
+let namedAgent: AgentAdapter | null = null;
 try {
   const sugar = AGENT_NAMES.filter((n) => flags[n as keyof typeof flags] === true);
   const named = [...(flags.agent ? [String(flags.agent)] : []), ...sugar];
   if (new Set(named).size > 1) throw new Error(`One agent at a time: ${named.map((n) => `--${n}`).join(" and ")} name different ones.`);
-  agent = agentByName(named[0] ?? "claude");
+  if (named[0]) namedAgent = agentByName(named[0]);
 } catch (e) {
   p.cancel(e instanceof Error ? e.message : String(e));
   process.exit(1);
 }
-const words = agent.context.words;
+let words = (namedAgent ?? noAgent).context.words;
 
 // Help
 if (flags.help) {
@@ -76,7 +77,7 @@ if (flags.help) {
   --no-scaffold                     skip create-next-app (for tests)
   --no-install                      skip npm install and the final check
   --build                           hand off to the agent in build mode instead of plan mode
-  --agent ${AGENT_NAMES.join("|").padEnd(25)} the coding agent the project is for (default: claude)
+  --agent ${AGENT_NAMES.join("|").padEnd(25)} the coding agent the project is for (default: the one installed; asked if several)
   ${AGENT_NAMES.map((n) => `--${n}`).join(" ").padEnd(33)} the same, one flag per agent
   --dir <path>                      parent directory (default: cwd)
 
@@ -91,6 +92,10 @@ const DOMAIN_ALIASES: Record<string, string> = { pm: "product-management", ad: "
 // The run
 async function main() {
   p.intro(pc.bgCyan(pc.black(` ${words.generator} `)) + pc.dim("  the model asks, rules decide, hooks enforce"));
+
+  // 0a. The agent, when no flag named one
+  const agent = namedAgent ?? (await chooseAgent());
+  words = agent.context.words;
 
   let bank: Bank;
   try {
@@ -422,7 +427,31 @@ async function reviewDecisions(bank: Bank, run: RunState, model: ModelAdapter, i
   }
 }
 
-// Model and personal defaults
+// Agent, model and personal defaults
+/**
+ * Auto-detect: the agents whose binary is installed. One means use it and say so; none means the
+ * null agent (AGENTS.md, no hooks); several means ask, or with nobody to ask stop and name the flag.
+ */
+async function chooseAgent(): Promise<AgentAdapter> {
+  const found = await detectAgents();
+  if (found.length === 1) {
+    const chosen = agentByName(found[0]!);
+    p.log.info(pc.dim(`Found ${chosen.handoff.label}; the project is for it. --agent <name> picks another.`));
+    return chosen;
+  }
+  if (found.length === 0) {
+    p.log.info(pc.dim(`No coding agent found (${AGENT_NAMES.join(", ")}); writing AGENTS.md with no hooks. --agent <name> names one.`));
+    return noAgent;
+  }
+  if (flags.yes || flags.answers || !process.stdin.isTTY) {
+    p.cancel(`Several coding agents installed: ${found.join(", ")}. Say which: ${found.map((n) => `--agent ${n}`).join(" or ")}.`);
+    process.exit(1);
+  }
+  const v = await p.select<string>({ message: "Which coding agent is this project for?", options: found.map((n) => ({ value: n, label: agentByName(n).handoff.label })) });
+  exitIfCancelled(v);
+  return agentByName(String(v));
+}
+
 /** The agent's own model transport when it can answer headless and is installed; offline otherwise. */
 async function pickModel(agent: AgentAdapter, forceOffline: boolean): Promise<ModelAdapter> {
   if (forceOffline || !agent.capabilities.headless) return offlineAdapter;

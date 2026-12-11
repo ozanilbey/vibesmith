@@ -23,6 +23,12 @@ export type AgentName = keyof typeof AGENTS;
 /** The valid values of --agent, in the order help lists them. */
 export const AGENT_NAMES = Object.keys(AGENTS) as AgentName[];
 
+/** The agents whose binary answers on this machine, in registry order. Probed in parallel. */
+export async function detectAgents(): Promise<AgentName[]> {
+  const found = await Promise.all(AGENT_NAMES.map(async (name) => ((await AGENTS[name].available()) ? name : null)));
+  return found.filter((n): n is AgentName => n !== null);
+}
+
 /** The adapter for an --agent value; throws with the valid values when the name is unknown. */
 export function agentByName(name: string): AgentAdapter {
   const agent = (AGENTS as Record<string, AgentAdapter>)[name];

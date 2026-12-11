@@ -139,7 +139,7 @@ async function fidelity(tree, answers) {
 async function generate(combo, parentDir, answersDir) {
   const file = join(answersDir, `${combo.name}.json`);
   await writeFile(file, JSON.stringify({ name: combo.name, idea: IDEA, decisions: Object.entries(combo.answers).map(([id, value]) => ({ id, value, status: "answered" })) }, null, 2) + "\n");
-  const args = ["tsx", "src/cli.ts", combo.name, IDEA, "--answers", file, "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", parentDir];
+  const args = ["tsx", "src/cli.ts", combo.name, IDEA, "--claude", "--answers", file, "--depth", "thorough", "--offline", "--no-scaffold", "--no-install", "--dir", parentDir];
   if (combo.base === "recommended") args.push("--yes");
   const r = await run("npx", args, root);
   return r.code === 0 ? { ok: true } : { ok: false, error: r.output.slice(-1500) };
