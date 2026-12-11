@@ -103,8 +103,8 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 }
 @media (max-width: 720px) {
   .nav nav { display: none; }
-  .install__tabs button[aria-selected="false"] .install__label { display: none; }
-  .install__tabs button[aria-selected="false"] { padding-right: 0.5rem; }
+  .install__tabs [role="tab"][aria-selected="false"] .install__label { display: none; }
+  .install__tabs [role="tab"][aria-selected="false"] { padding-right: 0.5rem; }
 }
 
 /* Hero */
@@ -120,7 +120,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .mark { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.1em; }
 .mark--xs { width: 1rem; height: 1rem; }
 .install__tabs .mark, .hero__title .mark { color: var(--text); }
-.install__tabs button[aria-selected="false"] .mark { filter: grayscale(1); opacity: 0.75; }
+.install__tabs [role="tab"][aria-selected="false"] .mark { filter: grayscale(1); opacity: 0.75; }
 .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 72ch; margin: 1.5rem 0 2.25rem; }
 .install { display: flex; align-items: center; gap: 1.25rem 1.9rem; flex-wrap: wrap; }
 .install__row--hero pre { flex: none; width: 320px; max-width: 100%; }
@@ -129,8 +129,8 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .cycle-toggle:hover { color: var(--text); }
 .cycle-toggle svg { width: 1.6rem; height: 1.6rem; }
 .cycle-toggle[hidden] { display: none; }
-.install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
-.install__tabs button[aria-selected="true"] { background: var(--code-bg); border-color: var(--border); color: var(--text); }
+.install__tabs [role="tab"] { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
+.install__tabs [role="tab"][aria-selected="true"] { background: var(--code-bg); border-color: var(--border); color: var(--text); }
 .install__row pre { display: flex; align-items: center; gap: 1rem; margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.6rem 0.7rem 1rem; font-size: 0.95rem; }
 .install__row pre code { flex: 1; overflow-x: auto; white-space: nowrap; }
 .install__row--center { display: flex; justify-content: center; }
