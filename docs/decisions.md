@@ -1,6 +1,6 @@
 # Decision log for this project
 
-Decisions about create-claude-app itself, newest last. Each has what was decided, why, and what
+Decisions about vibesmith itself (create-claude-app until D23), newest last. Each has what was decided, why, and what
 would change it. Where a decision is inherited from create-muse-app it says so; the reasoning
 there still holds and is not repeated.
 

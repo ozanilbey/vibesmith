@@ -1,7 +1,8 @@
-# create-claude-app
+# vibesmith
 
-The first package of **vibesmith**: a scaffolder that asks the product questions a coding agent
-never asks, before the agent writes a line.
+A scaffolder that asks the product questions a coding agent never asks, before the agent writes a
+line. One command, `npx vibesmith`, for Claude Code, Codex, Grok Build, Gemini CLI or Muse Code;
+`create-claude-app` and its siblings are the same command with the agent chosen.
 
 ## Why it exists
 

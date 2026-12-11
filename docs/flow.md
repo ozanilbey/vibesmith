@@ -1,6 +1,6 @@
 # A run, step by step
 
-What `create-claude-app <name> ["<one-line idea>"]` (`npx @vibesmith/claude`) does, in order. This is the spec for the
+What `vibesmith <name> ["<one-line idea>"]` (`npx vibesmith`, or `create-<agent>-app`) does, in order. This is the spec for the
 CLI's main loop (`src/cli.ts`).
 
 0. **The idea comes first.** If no idea was given on the command line, the first prompt asks for
@@ -11,7 +11,7 @@ CLI's main loop (`src/cli.ts`).
    (every domain multiselect, pre-ticked), `thorough` (everything ticked). `--depth` sets it
    without asking; `--yes`, `--domains`, `--answers`, `--dry-run`, `--offline`, `--build` and the
    rest are listed in `README.md`. A user defaults file
-   (`~/.config/create-claude-app/defaults.yaml`) may override any question's default or
+   (`~/.config/vibesmith/defaults.yaml`) may override any question's default or
    recommended value.
 1. **Load and validate the bank.** Same validator as `npm run validate`. A broken bank stops
    the run before any question.
