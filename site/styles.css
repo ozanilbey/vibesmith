@@ -117,7 +117,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 .mark--xs { width: 1rem; height: 1rem; }
 .install__tabs .mark, .hero__title .mark { color: var(--text); }
 .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 72ch; margin: 1.5rem 0 2.25rem; }
-.install { display: flex; align-items: center; gap: 1.25rem 2.5rem; flex-wrap: wrap; }
+.install { display: flex; align-items: center; gap: 1.25rem 1.9rem; flex-wrap: wrap; }
 .install__row--hero pre { flex: none; width: 320px; max-width: 100%; }
 .install__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .install__tabs button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 999px; padding: 0 0.8rem 0 0.5rem; height: 2rem; line-height: 1; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
