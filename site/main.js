@@ -1,5 +1,5 @@
 // vibesmith site: theme toggle, the cycling command title, install tabs, copy buttons, scroll reveal,
-// the question story, the typed terminal and the flow highlight. Plain DOM, no dependencies; everything
+// the question story and the flow highlight. Plain DOM, no dependencies; everything
 // degrades to static content without it.
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,23 +17,23 @@ document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
 
 // Agents: one command each; today every one runs from the published package with its flag
 const AGENTS = [
-  { key: "claude", name: "Claude Code", command: "create-claude-app", install: "npx create-claude-app", model: "claude-code", handoff: 'claude --permission-mode plan "$(cat BUILD_PROMPT.md)"',
+  { key: "claude", name: "Claude Code", command: "create-claude-app", install: "npx create-claude-app",
     note: "Writes <code>CLAUDE.md</code>, <code>.claude/settings.json</code> and the hook scripts, then hands off to <code>claude --permission-mode plan</code>." },
-  { key: "codex", name: "Codex", command: "create-codex-app", install: "npx create-codex-app", model: "codex", handoff: 'codex --sandbox read-only "$(cat BUILD_PROMPT.md)"',
+  { key: "codex", name: "Codex", command: "create-codex-app", install: "npx create-codex-app",
     note: "Writes <code>AGENTS.md</code>, <code>.codex/hooks.json</code> and the hook scripts, then hands off to <code>codex --sandbox read-only</code>." },
-  { key: "grok", name: "Grok Build", command: "create-grok-app", install: "npx create-grok-app", model: "grok", handoff: 'grok --trust --plan "$(cat BUILD_PROMPT.md)"',
+  { key: "grok", name: "Grok Build", command: "create-grok-app", install: "npx create-grok-app",
     note: "Writes <code>AGENTS.md</code>, <code>.grok/hooks/vibesmith.json</code> and the hook scripts, then hands off to <code>grok --trust --plan</code>." },
-  { key: "gemini", name: "Gemini CLI", command: "create-gemini-app", install: "npx create-gemini-app", model: "gemini", handoff: 'gemini --approval-mode plan -i "$(cat BUILD_PROMPT.md)"',
+  { key: "gemini", name: "Gemini CLI", command: "create-gemini-app", install: "npx create-gemini-app",
     note: "Writes <code>GEMINI.md</code>, <code>.gemini/settings.json</code> and the hook scripts, then hands off to <code>gemini --approval-mode plan</code>." },
-  { key: "muse", name: "Muse Code", command: "create-muse-app", install: "npx create-muse-app", model: "muse", handoff: "muse --trust-workspace   # then paste BUILD_PROMPT.md",
+  { key: "muse", name: "Muse Code", command: "create-muse-app", install: "npx create-muse-app",
     note: "Writes <code>AGENTS.md</code>, <code>.muse/hooks.json</code> and the hook scripts, then hands off to <code>muse --trust-workspace</code>." },
 ];
-// Auto is a tab, not a step in the cycle: it finds the coding agents on the machine and picks or asks
-const AUTO = { key: "auto", name: "A coding agent", command: "vibesmith", install: "npx vibesmith",
-  note: "Finds the coding agents installed on your machine. One: runs its command. Several: asks which. Then the run is the same." };
+// vibesmith itself comes first: it finds the coding agents on the machine and runs the one or asks
+AGENTS.unshift({ key: "vibesmith", name: "A coding agent", command: "vibesmith", install: "npx vibesmith",
+  note: "Finds the coding agents installed on your machine. One: runs its command. Several: asks which. Then the run is the same." });
 let current = AGENTS[0];
 
-// The hero title cycles through the agents until a tab pins one; the install block and the terminal follow
+// The hero title cycles through the commands until a tab pins one; the install block follows
 const hero = document.querySelector("[data-hero]");
 const title = document.querySelector("[data-title]");
 const mark = document.querySelector("[data-mark]");
@@ -57,34 +57,32 @@ function show(agent, { animate = true } = {}) {
   for (const el of commands) el.textContent = agent.install;
   for (const el of document.querySelectorAll("[data-agent-name]")) el.textContent = agent.name;
   if (note) note.innerHTML = agent.note;
-  if (!agent.model) return;
-  for (const el of document.querySelectorAll("[data-terminal-name]")) el.textContent = agent.command;
-  for (const el of document.querySelectorAll("[data-terminal-model]")) el.textContent = agent.model;
-  for (const el of document.querySelectorAll("[data-terminal-handoff]")) el.textContent = agent.handoff;
 }
 
 let cycle = null;
 let pinned = false;
-function startCycle() {
+function startCycle(delay = 2800) {
   if (reduced || pinned || cycle) return;
-  cycle = setInterval(() => {
+  cycle = setTimeout(() => {
+    cycle = null;
     const i = AGENTS.indexOf(current);
     show(AGENTS[(i + 1) % AGENTS.length]);
-  }, 2800);
+    startCycle();
+  }, delay);
 }
 function stopCycle() {
-  clearInterval(cycle);
+  clearTimeout(cycle);
   cycle = null;
 }
 if (title && hero) {
-  startCycle();
+  startCycle(1200);
   hero.addEventListener("mouseenter", stopCycle);
   hero.addEventListener("mouseleave", startCycle);
   for (const tab of tabs) {
     tab.addEventListener("click", () => {
       pinned = true;
       stopCycle();
-      show(tab.dataset.tab === "auto" ? AUTO : AGENTS.find((a) => a.key === tab.dataset.tab));
+      show(AGENTS.find((a) => a.key === tab.dataset.tab));
     });
   }
 }
@@ -149,7 +147,7 @@ const QUESTIONS = [
     options: ["Yes", "No, or not yet"], pick: 0,
     then: "A consent banner gating analytics, account export and deletion endpoints, a retention note in DECISIONS.md, and a test that deletion removes the user's rows." },
   { id: "do.stop-check", domain: "DevOps", short: "Stop while a check fails?", tier: "blocked",
-    prompt: () => `When ${current.model ? current.name : "the agent"} thinks it is done, should it be allowed to stop while a check fails?`,
+    prompt: () => `When ${current.key === "vibesmith" ? "the agent" : current.name} thinks it is done, should it be allowed to stop while a check fails?`,
     options: ["No, keep working until the checks pass", "Yes, but show me the failing check"], pick: 0,
     then: "A Stop hook runs npm run check:fast and refuses to end the turn while it fails, feeding the output back to the agent. The slow checks stay with npm run check and CI." },
 ];
@@ -240,20 +238,6 @@ if (story) {
   else io.observe(story);
 }
 
-// The terminal types itself once it scrolls in
-const terminal = document.querySelector("[data-terminal]");
-if (terminal && !reduced) {
-  terminal.querySelectorAll(".t-line").forEach((line, i) => line.style.setProperty("--i", String(i)));
-  const io = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      terminal.classList.add("typing");
-      io.disconnect();
-    },
-    { threshold: 0.2 },
-  );
-  io.observe(terminal);
-}
 
 // The flow lights up step by step, then rests on the last one; hovering a step moves the light
 const flow = document.querySelector("[data-flow]");

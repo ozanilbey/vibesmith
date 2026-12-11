@@ -6,7 +6,7 @@
   <title>create-claude-app · the product decisions, before the agent writes a line</title>
   <meta name="description" content="create-claude-app, create-codex-app and friends: one command asks the product questions a coding agent never asks, then hands the agent a project where every answer is code, a check or a hook." />
   <meta name="color-scheme" content="light dark" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8590c'/%3E%3Cpath d='M9 22 L16 9 L23 22 M12.5 17 H19.5' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -17,7 +17,7 @@
     <symbol id="mark-grok" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"></path></symbol>
     <symbol id="mark-gemini" viewBox="0 0 24 24"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-lobe-icons-gemini-0-_R_0_)"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-lobe-icons-gemini-1-_R_0_)"></path><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-lobe-icons-gemini-2-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="gemini-lobe-icons-gemini-0-_R_0_" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08B962"></stop><stop offset="1" stop-color="#08B962" stop-opacity="0"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gemini-lobe-icons-gemini-1-_R_0_" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#F94543"></stop><stop offset="1" stop-color="#F94543" stop-opacity="0"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="gemini-lobe-icons-gemini-2-_R_0_" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#FABC12"></stop><stop offset=".46" stop-color="#FABC12" stop-opacity="0"></stop></linearGradient></defs></symbol>
     <symbol id="mark-muse" viewBox="0 0 24 24"><path d="M5.91 3.869C6.777 3.869 7.396 4.546 7.396 5.607 7.396 6.669 7.225 7.626 6.941 9.659 6.738 11.084 6.389 13.258 6.243 14.162 6.523 13.628 7.178 12.378 7.294 12.144 8.666 9.375 10.096 6.901 10.508 6.246 11.054 5.372 11.535 5.021 12.278 5.021 12.664 5.022 13.124 5.217 13.352 5.477 13.66 5.829 13.725 6.398 13.714 7.019 13.698 7.97 13.574 9.486 13.405 11.177 13.33 11.929 13.185 13.466 13.087 14.496 13.965 12.925 15.591 10.035 16.246 9.025 16.817 8.146 17.392 7.579 18.164 7.579 18.83 7.579 19.651 8.05 19.603 9.302 19.531 11.149 19.264 15.174 19.143 16.979 19.96 15.79 21.033 14.029 21.436 13.367 21.842 12.698 22.26 12.157 22.894 12.139 23.544 12.12 23.979 12.562 23.999 13.244 24.019 13.927 23.612 14.694 23.072 15.565 22.486 16.511 21.831 17.523 21.033 18.468 20.236 19.413 19.502 20.131 18.384 20.131 17.382 20.131 16.677 19.465 16.628 18.246 16.602 17.607 16.723 16.234 16.814 15.16 16.92 13.917 17.048 12.717 17.137 11.923 16.256 13.535 14.402 16.912 13.568 18.23 12.752 19.52 12.355 19.974 11.493 19.975 10.631 19.975 10.253 19.354 10.241 18.42 10.227 17.407 10.988 11.324 11.246 9.297 10.828 10.191 9.801 12.385 9.157 13.69 8.534 14.953 7.489 17.135 6.73 18.393 6.184 19.298 5.57 19.975 4.66 19.975 3.75 19.975 3.236 19.363 3.236 18.379 3.236 17.395 3.521 15.756 3.827 13.723 3.98 12.739 4.155 11.667 4.352 10.53 4.496 9.708 4.746 8.26 4.9 7.371 4.2 8.461 2.941 10.423 2.558 11.014 2.131 11.671 1.749 12.15 1.115 12.15 0.416 12.15 0 11.605 0 10.971 0 10.337 0.322 9.848 0.846 8.988 1.518 7.883 2.726 6.377 3.388 5.586 4.168 4.654 4.947 3.869 5.91 3.869Z" fill="url(#muse-lobe-icons-muse-_R_0_)"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="muse-lobe-icons-muse-_R_0_" x1="31.979" x2="5.981" y1="26.171" y2="-3.014"><stop offset=".255" stop-color="#0082FB"></stop><stop offset=".697" stop-color="#0064E0"></stop><stop offset="1" stop-color="#0040DC"></stop></linearGradient></defs></symbol>
-    <symbol id="mark-auto" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#e8590c"/><path d="M9 22 L16 9 L23 22 M12.5 17 H19.5" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="mark-vibesmith" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#e8590c"/><path d="M9 22 L16 9 L23 22 M12.5 17 H19.5" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
   </svg>
   <a class="skip" href="#main">Skip to content</a>
 
@@ -42,25 +42,25 @@
     <!-- Hero: the command is the title; it cycles through the agents until a tab pins one -->
     <section class="hero container" id="top" data-hero>
       <div class="install__tabs" role="tablist" aria-label="Agent">
-        <button role="tab" aria-selected="true" data-tab="claude" aria-label="Claude Code" title="Claude Code"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-claude"/></svg><span class="install__label">Claude</span></button>
+        <button role="tab" aria-selected="true" data-tab="vibesmith" aria-label="vibesmith: the agent it finds" title="vibesmith: the agent it finds"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-vibesmith"/></svg><span class="install__label">vibesmith</span></button>
+        <button role="tab" aria-selected="false" data-tab="claude" aria-label="Claude Code" title="Claude Code"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-claude"/></svg><span class="install__label">Claude</span></button>
         <button role="tab" aria-selected="false" data-tab="codex" aria-label="Codex" title="Codex"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-codex"/></svg><span class="install__label">Codex</span></button>
         <button role="tab" aria-selected="false" data-tab="grok" aria-label="Grok Build" title="Grok Build"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-grok"/></svg><span class="install__label">Grok</span></button>
         <button role="tab" aria-selected="false" data-tab="gemini" aria-label="Gemini CLI" title="Gemini CLI"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-gemini"/></svg><span class="install__label">Gemini</span></button>
         <button role="tab" aria-selected="false" data-tab="muse" aria-label="Muse Code" title="Muse Code"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-muse"/></svg><span class="install__label">Muse</span></button>
-        <button role="tab" aria-selected="false" data-tab="auto" aria-label="Auto: the agent it finds" title="Auto: the agent it finds"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-auto"/></svg><span class="install__label">Auto</span></button>
       </div>
       <h1 class="hero__title">
-        <svg class="mark" data-mark aria-hidden="true"><use href="#mark-claude"/></svg>
-        <span class="hero__command" data-title>create-claude-app</span>
+        <svg class="mark" data-mark aria-hidden="true"><use href="#mark-vibesmith"/></svg>
+        <span class="hero__command" data-title>vibesmith</span>
       </h1>
-      <p class="lede">The create-react-app of the agent era. One command asks the product questions your coding agent never asks, then hands it a project where every answer is already code, a check or a hook.</p>
+      <p class="lede">The <code class="ref">create-react-app</code> of the agent era. One command asks the product questions your coding agent never asks, then hands it a project where every answer is already code, a check or a hook.</p>
 
       <div class="install" data-install>
         <div class="install__row">
-          <pre class="mono" aria-live="polite"><code><span class="dim">$ </span><span data-command>npx create-claude-app</span></code></pre>
+          <pre class="mono" aria-live="polite"><code><span class="dim">$ </span><span data-command>npx vibesmith</span></code></pre>
           <button class="copy" type="button" data-copy aria-label="Copy command">Copy</button>
         </div>
-        <p class="install__note mono" data-install-note>Writes <code>CLAUDE.md</code>, <code>.claude/settings.json</code> and the hook scripts, then hands off to <code>claude --permission-mode plan</code>.</p>
+        <p class="install__note mono" data-install-note>Finds the coding agents installed on your machine. One: runs its command. Several: asks which. Then the run is the same.</p>
       </div>
 
     </section>
@@ -142,24 +142,6 @@
       <p class="legend reveal mono"><span class="tag">model</span> marks the two steps where the model is used, never to decide. The other three are rules only.</p>
     </section>
 
-    <!-- Under the hood: the sentence -->
-    <section class="container section" id="principle" aria-label="The principle">
-      <h2 class="statement reveal">The model asks.<br />Rules decide.<br />Hooks enforce.</h2>
-      <div class="principle reveal">
-        <div class="principle__col">
-          <span class="principle__word">The model asks</span>
-          <p>It reads your idea, picks the questions that matter and words them in your product's terms. It proposes; it never chooses an option, a file or a rule. Offline, the bank's wording stands in and the run is the same.</p>
-        </div>
-        <div class="principle__col">
-          <span class="principle__word">Rules decide</span>
-          <p>Each option is a list of actions in a YAML bank: write this file, add that check, deny this permission. Implications chain, conflicts are recorded, and the engine is pure functions over a run.</p>
-        </div>
-        <div class="principle__col">
-          <span class="principle__word">Hooks enforce</span>
-          <p>Where an answer must hold, a hook refuses the agent's tool call before it runs and says why, in the words of the decision. The agent reads the reason and reaches for the revisit skill, not a workaround.</p>
-        </div>
-      </div>
-    </section>
 
     <!-- Tiers -->
     <section class="container section" id="tiers">
@@ -192,46 +174,6 @@
       </div>
     </section>
 
-    <!-- A whole run -->
-    <section class="container section" id="run">
-      <h2 class="reveal">A whole run</h2>
-      <p class="section__lede reveal">From the idea to the hand-off, as it looks in the terminal.</p>
-      <div class="terminal mono reveal" data-terminal>
-        <div class="terminal__bar" aria-hidden="true"><span></span><span></span><span></span><em data-terminal-name>create-claude-app</em></div>
-        <pre><code><span class="t-line"><b class="accent">┌</b>  <span class="badge" data-terminal-name>create-claude-app</span>  <span class="dim">the model asks, rules decide, hooks enforce</span></span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">◇</b>  What are you building? One line.</span>
-<span class="t-line">│  <span class="user">a marketplace where researchers publish and sell fine-tuned models</span></span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">◇</b>  How thorough?  <span class="user">Standard</span>  <span class="dim">each area shows its topics, pre-ticked for your idea</span></span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">●</b>  <span class="dim">Model: <span data-terminal-model>claude-code</span>. It picks and words questions; it decides nothing.</span></span>
-<span class="t-line"><b class="accent">◇</b>  Pre-selected 29 of 39 questions for this idea</span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">◇</b>  <span class="dim">1 of ~12</span>  Should Google find the model pages?</span>
-<span class="t-line">│  <span class="user">● Yes, index model pages</span> <span class="ok">(recommended)</span>  <span class="dim">server rendering for public pages, a sitemap, metadata  [blocked]</span></span>
-<span class="t-line">│  <span class="dim">○ No, it is behind a login                               client rendering is fine  [advisory]</span></span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">◇</b>  <span class="dim">2 of ~12</span>  Who pays, and how?</span>
-<span class="t-line">│  <span class="user">● Per seat</span>  <span class="dim">plans, entitlements and a billing check; implies teams  [gate]</span></span>
-<span class="t-line">│  <span class="dim">⋮</span></span>
-<span class="t-line"><b class="ok">◆</b>  39 decisions: 12 answered, 6 implied, 19 defaulted, 2 not applicable. 27 checks, 8 hooks, 8 denials.</span>
-<span class="t-line"><b class="ok">◇</b>  Scaffolded with create-next-app</span>
-<span class="t-line"><b class="ok">◇</b>  Wrote 120 files</span>
-<span class="t-line"><b class="ok">◇</b>  Dependencies installed</span>
-<span class="t-line"><b class="ok">◇</b>  All checks pass on the fresh scaffold</span>
-<span class="t-line"><b class="ok">◇</b>  BUILD_PROMPT.md written</span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">◇</b>  Next ─────────────────────────────────────────────</span>
-<span class="t-line">│  cd fine-tuned-models</span>
-<span class="t-line">│  cat DECISIONS.md    <span class="dim"># what was decided and why</span></span>
-<span class="t-line">│  npm run check       <span class="dim"># the gates</span></span>
-<span class="t-line">│  <span data-terminal-handoff>claude --permission-mode plan "$(cat BUILD_PROMPT.md)"</span></span>
-<span class="t-line">│</span>
-<span class="t-line"><b class="accent">└</b>  Done. <span class="dim">However many questions you answered, it decided.</span></span></code></pre>
-      </div>
-      <p class="caption reveal">A run with the agent attached. Offline, the same run asks the same questions in the bank's own words.</p>
-    </section>
 
     <!-- Agents -->
     <section class="container section" id="agents">
@@ -286,9 +228,9 @@
     <section class="container section section--narrow" id="why">
       <h2 class="reveal">Why it exists</h2>
       <div class="prose reveal">
-        <p>Every generation of web tooling has had a wall, and a tool that took it down. For React the wall was the build: Webpack, Babel, a dev server, a dozen config files nobody could explain. In 2016 create-react-app ended that with one command, and people wrote the app instead of the plumbing.</p>
+        <p>Every generation of web tooling has had a wall, and a tool that took it down. For React the wall was the build: Webpack, Babel, a dev server, a dozen config files nobody could explain. In 2016 <code class="ref">create-react-app</code> ended that with one command, and people wrote the app instead of the plumbing.</p>
         <p>Coding assistants have taken that wall down for good and raised a different one. The setup is no longer the problem; the product is. Someone types "a marketplace where researchers sell fine-tuned models" and has a working site within the hour. Nowhere in that sentence did anyone decide whether Google should index the model pages, which languages the site speaks, how it charges, who administers it, or what happens to a user's data when they close their account. So the assistant decided, silently, one file at a time. Those decisions are the product. Made by accident, they come back months later as the rewrite nobody budgeted for.</p>
-        <p>create-claude-app asks them first, in a few minutes, each one skippable, and writes every answer down as code, a check or a hook. create-react-app let you skip the setup. This lets you skip the regret.</p>
+        <p><code class="ref">create-claude-app</code> asks them first, in a few minutes, each one skippable, and writes every answer down as code, a check or a hook. <code class="ref">create-react-app</code> let you skip the setup. This lets you skip the regret.</p>
       </div>
     </section>
 
@@ -296,10 +238,10 @@
     <section class="container section cta reveal">
       <h2>Try it</h2>
       <div class="install__row install__row--center">
-        <pre class="mono"><code><span class="dim">$ </span><span data-command>npx create-claude-app</span></code></pre>
+        <pre class="mono"><code><span class="dim">$ </span><span data-command>npx vibesmith</span></code></pre>
         <button class="copy" type="button" data-copy aria-label="Copy command">Copy</button>
       </div>
-      <p class="caption">Needs Node 20 or newer. <span data-agent-name>Claude Code</span> is optional; without it the run is offline with generic wording.</p>
+      <p class="caption">Needs Node 20 or newer. <span data-agent-name>A coding agent</span> is optional; without it the run is offline with generic wording.</p>
     </section>
   </main>
 
@@ -316,6 +258,6 @@
     </div>
   </footer>
 
-  <script src="main.js?v=8" defer></script>
+  <script src="main.js?v=12" defer></script>
 </body>
 </html>
