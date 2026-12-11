@@ -44,19 +44,20 @@ const note = install?.querySelector("[data-install-note]");
 
 function show(agent, { animate = true } = {}) {
   current = agent;
-  const swap = () => {
-    title.textContent = agent.command;
-    mark.querySelector("use").setAttribute("href", `#mark-${agent.key}`);
-    title.classList.remove("is-leaving");
-  };
-  if (animate && !reduced) {
-    title.classList.remove("is-entering");
-    title.classList.add("is-leaving");
-    setTimeout(() => {
-      swap();
-      title.classList.add("is-entering");
-    }, 300);
-  } else swap();
+  mark.querySelector("use").setAttribute("href", `#mark-${agent.key}`);
+  const old = title.querySelector(".hero__word:not(.is-leaving)");
+  const word = document.createElement("span");
+  word.className = "hero__word";
+  word.textContent = agent.command;
+  if (animate && !reduced && old) {
+    // The old word rises out while the new one rises in; the old is dropped when its animation ends
+    old.classList.add("is-leaving");
+    old.addEventListener("animationend", () => old.remove(), { once: true });
+    word.classList.add("is-entering");
+  } else {
+    title.textContent = "";
+  }
+  title.append(word);
   for (const t of tabs) t.setAttribute("aria-selected", String(t.dataset.tab === agent.key));
   for (const el of commands) el.textContent = agent.install;
   for (const el of document.querySelectorAll("[data-agent-name]")) el.textContent = agent.name;
