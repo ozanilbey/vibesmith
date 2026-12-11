@@ -184,7 +184,6 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 /* Sections */
 .section { padding: clamp(4rem, 8vw, 6.5rem) 0; }
 .section--tight { padding-top: 0; }
-.section--narrow { max-width: 900px; }
 .section__lede { color: var(--muted); max-width: 84ch; margin: 0.75rem 0 2.5rem; font-size: 1.05rem; }
 
 /* Steps: a numbered list with a rail, lines between rows, no boxes */
@@ -243,6 +242,7 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
 
 /* Prose */
+.prose { max-width: 80ch; margin-top: 2rem; }
 .prose p { color: var(--muted); font-size: 1.05rem; line-height: 1.7; margin: 0 0 1.25rem; }
 .prose p:last-child { color: var(--text); }
 
