@@ -76,8 +76,11 @@ function stopCycle() {
 }
 if (title && hero) {
   startCycle(1200);
-  hero.addEventListener("mouseenter", stopCycle);
-  hero.addEventListener("mouseleave", startCycle);
+  // Pause only where a pause helps: over the tabs and over the command being read or copied
+  for (const el of hero.querySelectorAll("[role=tablist], .install")) {
+    el.addEventListener("mouseenter", stopCycle);
+    el.addEventListener("mouseleave", () => startCycle());
+  }
   for (const tab of tabs) {
     tab.addEventListener("click", () => {
       pinned = true;
