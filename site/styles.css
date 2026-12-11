@@ -223,10 +223,11 @@ h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -
 @media (max-width: 900px) { .tiers { grid-template-columns: 1fr; gap: 2rem; } }
 
 /* Agents */
-.agents table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.agents th, .agents td { text-align: left; padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.agents table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.agents th, .agents td { text-align: left; padding: 0.75rem 0.9rem; vertical-align: top; }
+.agents thead tr { border-bottom: 1px solid var(--border); }
+.agents tbody tr:nth-child(odd) { background: var(--code-bg); }
 .agents thead th { color: var(--faint); font-weight: 500; font-size: 0.8rem; }
-.agents tbody tr:last-child td, .agents tbody tr:last-child th { border-bottom: 0; }
 .agents tbody th { font-weight: 600; white-space: nowrap; }
 .agents td.mono { font-size: 0.8rem; }
 .status { font-size: 0.75rem; color: var(--faint); border: 1px solid var(--border); border-radius: 999px; padding: 0.1rem 0.55rem; white-space: nowrap; }
