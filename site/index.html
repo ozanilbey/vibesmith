@@ -6,7 +6,7 @@
   <title>create-claude-app · the product decisions, before the agent writes a line</title>
   <meta name="description" content="create-claude-app, create-codex-app and friends: one command asks the product questions a coding agent never asks, then hands the agent a project where every answer is code, a check or a hook." />
   <meta name="color-scheme" content="light dark" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8590c'/%3E%3Cpath d='M9 22 L16 9 L23 22 M12.5 17 H19.5' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -42,12 +42,12 @@
     <!-- Hero: the command is the title; it cycles through the agents until a tab pins one -->
     <section class="hero container" id="top" data-hero>
       <div class="install__tabs" role="tablist" aria-label="Agent">
-        <button role="tab" aria-selected="true" data-tab="claude"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-claude"/></svg>Claude Code</button>
-        <button role="tab" aria-selected="false" data-tab="codex"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-codex"/></svg>Codex</button>
-        <button role="tab" aria-selected="false" data-tab="grok"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-grok"/></svg>Grok Build</button>
-        <button role="tab" aria-selected="false" data-tab="gemini"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-gemini"/></svg>Gemini CLI</button>
-        <button role="tab" aria-selected="false" data-tab="muse"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-muse"/></svg>Muse Code</button>
-        <button role="tab" aria-selected="false" data-tab="auto" class="install__auto"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-auto"/></svg>Auto</button>
+        <button role="tab" aria-selected="true" data-tab="claude" aria-label="Claude Code" title="Claude Code"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-claude"/></svg><span class="install__label">Claude</span></button>
+        <button role="tab" aria-selected="false" data-tab="codex" aria-label="Codex" title="Codex"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-codex"/></svg><span class="install__label">Codex</span></button>
+        <button role="tab" aria-selected="false" data-tab="grok" aria-label="Grok Build" title="Grok Build"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-grok"/></svg><span class="install__label">Grok</span></button>
+        <button role="tab" aria-selected="false" data-tab="gemini" aria-label="Gemini CLI" title="Gemini CLI"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-gemini"/></svg><span class="install__label">Gemini</span></button>
+        <button role="tab" aria-selected="false" data-tab="muse" aria-label="Muse Code" title="Muse Code"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-muse"/></svg><span class="install__label">Muse</span></button>
+        <button role="tab" aria-selected="false" data-tab="auto" aria-label="Auto: the agent it finds" title="Auto: the agent it finds"><svg class="mark mark--xs" aria-hidden="true"><use href="#mark-auto"/></svg><span class="install__label">Auto</span></button>
       </div>
       <h1 class="hero__title">
         <svg class="mark" data-mark aria-hidden="true"><use href="#mark-claude"/></svg>
