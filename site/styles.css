@@ -107,7 +107,7 @@ h3 { font-size: 1.125rem; font-weight: 600; }
 .hero { padding: clamp(4rem, 10vw, 7.5rem) 0 3rem; }
 h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 650; letter-spacing: -0.03em; max-width: 14ch; }
 .hero__title { display: flex; align-items: center; gap: 0.35em; max-width: none; font-family: var(--mono); font-weight: 600; letter-spacing: -0.04em; font-size: clamp(2rem, 5.6vw, 4rem); }
-.hero__command { display: grid; overflow: hidden; padding: 0.12em 0; margin: -0.12em 0; mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); }
+.hero__command { display: grid; overflow: hidden; padding: 0.3em 0; margin: -0.3em 0; mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); }
 .hero__word { grid-area: 1 / 1; white-space: nowrap; }
 .hero__word.is-leaving { animation: title-out 0.4s linear forwards; }
 .hero__word.is-entering { animation: title-in 0.4s linear; }
