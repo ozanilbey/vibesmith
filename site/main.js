@@ -67,6 +67,14 @@ function show(agent, { animate = true } = {}) {
 
 let cycle = null;
 let pinned = false;
+const toggle = document.querySelector("[data-cycle-toggle]");
+function setPinned(value) {
+  pinned = value;
+  if (!toggle) return;
+  toggle.setAttribute("aria-pressed", String(value));
+  toggle.setAttribute("aria-label", value ? "Resume the title" : "Pause the title");
+  toggle.title = value ? "Resume" : "Pause";
+}
 function startCycle(delay = 2800) {
   if (reduced || pinned || cycle) return;
   cycle = setTimeout(() => {
@@ -84,9 +92,20 @@ if (title && hero) {
   // No pause on hover: a pointer resting over the hero when the page loads would stop the cycle
   // before it starts, and the behaviour would differ from one refresh to the next. A click pins.
   startCycle(1200);
+  // The pause control shows the state a tab click already sets; play resumes from the selected tab
+  toggle?.addEventListener("click", () => {
+    if (pinned) {
+      setPinned(false);
+      startCycle(1200);
+    } else {
+      setPinned(true);
+      stopCycle();
+    }
+  });
+  if (reduced) toggle?.remove();
   for (const tab of tabs) {
     tab.addEventListener("click", () => {
-      pinned = true;
+      setPinned(true);
       stopCycle();
       show(AGENTS.find((a) => a.key === tab.dataset.tab));
     });
